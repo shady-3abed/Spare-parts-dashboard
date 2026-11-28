@@ -257,6 +257,14 @@ input.count-num{width:150px;padding:8px 12px;border:2px solid var(--accent);bord
 .draft-subs{display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:8px;font-size:.88rem;color:var(--muted)}
 .draft-msg{color:var(--red);font-weight:600;margin:8px 0 0}
 .draft-msg:empty{display:none}
+.note-marker{font-size:.8rem;color:var(--accent);font-weight:700;white-space:nowrap}
+.notes-form{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;margin:8px 0}
+.notes-form textarea{flex:1 1 220px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--surface);color:var(--ink)}
+.notes-list{list-style:none;margin:6px 0 0;padding:0}
+.notes-list li{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;border-top:1px solid var(--line);padding:7px 0}
+.notes-list .note-when{color:var(--muted);font-size:.82rem}
+.tpl-row{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
+.tpl-row .draft-actions{margin-top:0}
 .health-panel{border-color:var(--accent)}
 .health-pct{font-size:2rem;font-weight:700;line-height:1.1;color:var(--accent)}
 .health-bar{height:10px;border-radius:6px;background:var(--surface2);overflow:hidden;margin:8px 0}
@@ -266,11 +274,76 @@ input.count-num{width:150px;padding:8px 12px;border:2px solid var(--accent);bord
 .price-chart canvas{display:block;width:100%}
 .price-chart-legend{list-style:none;margin:6px 0 0;padding:0;font-size:.85rem}
 .price-chart-legend li{margin:.2rem 0}
+.price-savings{margin:8px 0 4px}
+.price-savings p{margin:.25rem 0}
 input.draft-qty{width:84px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);min-height:2rem;font-variant-numeric:tabular-nums}
 input.draft-check{width:18px;height:18px;accent-color:var(--accent);cursor:pointer;vertical-align:middle}
+
+/* ===== Dark mode (manual toggle, idea 9) + Backup tab (idea 6) =====
+   The whole page is painted from the CSS variables in :root, so the manual
+   dark scheme only re-points those variables on <body class="dark"> — plus
+   the explicit surface overrides below — and changes no data or behaviour.
+   body.force-light is the stored explicit light choice: it re-points the
+   same variables back to the light palette so an explicit «off» wins over a
+   dark system setting (the pre-existing prefers-color-scheme block). The
+   printable shelf card and the QR box keep their white background in both
+   modes on purpose (paper contrast / scan contrast). */
+body.dark{
+  --bg:#121715; --surface:#1b2220; --surface2:#232c29; --ink:#e6edea; --muted:#9db0a9;
+  --line:#33403b; --accent:#2ea88f; --accent-ink:#0b1512; --accent-soft:#173b33;
+  --red:#f0928a; --red-soft:#45201d; --amber:#eec26a; --amber-soft:#42340f;
+  --green:#8fd79b; --green-soft:#1d3a24; --gray-soft:#2a332f;
+  --shadow:0 1px 3px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+body.force-light{
+  --bg:#f4f6f5; --surface:#ffffff; --surface2:#eef2f0; --ink:#1c2422; --muted:#5b6a66;
+  --line:#d8e0dc; --accent:#0f6b5c; --accent-ink:#ffffff; --accent-soft:#dcefe9;
+  --red:#b3261e; --red-soft:#fbe7e5; --amber:#8a5a00; --amber-soft:#fdf0d3;
+  --green:#1e6b2e; --green-soft:#e2f2e4; --gray-soft:#e8ecea;
+  --shadow:0 1px 3px rgba(20,40,35,.12);
+  color-scheme:light;
+}
+body.dark header.top{background:var(--surface)}
+body.dark .card,body.dark .panel,body.dark .walk-card,body.dark .draft-bar,body.dark .report-sheet{background:var(--surface);border-color:var(--line);color:var(--ink)}
+body.dark .table-wrap{background:var(--surface);border-color:var(--line)}
+body.dark th{background:var(--surface2);color:var(--ink)}
+body.dark th,body.dark td{border-bottom-color:var(--line)}
+body.dark tbody tr.clickable:hover{background:var(--accent-soft)}
+body.dark tr.group-row td{background:var(--accent-soft)}
+body.dark nav.tabs button{color:var(--muted)}
+body.dark nav.tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+body.dark .btn{background:var(--accent);color:var(--accent-ink)}
+body.dark .btn.ghost{background:var(--surface);color:var(--accent);border-color:var(--accent)}
+body.dark input,body.dark select,body.dark textarea{background:var(--surface);color:var(--ink);border-color:var(--line)}
+body.dark dialog{background:var(--surface);color:var(--ink);border-color:var(--line)}
+body.dark .sub,body.dark .small,body.dark .count-note,body.dark .card .lbl,body.dark .kv span{color:var(--muted)}
+body.dark a{color:var(--accent)}
+body.dark .health-bar{background:var(--surface2)}
+body.dark .health-bar>div{background:var(--green)}
+body.dark .statusbar{border-color:var(--line)}
+body.dark .prog{background:var(--surface2);border-color:var(--line)}
+body.dark .prog div{background:var(--accent)}
+.darkbar{display:flex;align-items:center;margin-top:10px}
+.dark-toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:.9rem;font-weight:600;color:var(--ink)}
+.dark-toggle input{width:18px;height:18px;min-height:0;accent-color:var(--accent);cursor:pointer;margin:0}
+.backup-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.backup-actions label{display:flex;flex-direction:column;gap:3px;font-size:.83rem;color:var(--muted)}
+.backup-actions input[type=file]{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
 </style>
 </head>
 <body>
+<script>
+/* Dark mode (idea 9): apply the stored choice (spd-dark-mode) to <body>
+   before the header and content paint, so there is no light flash. "1"
+   forces dark; "0" forces light (it must also win over a dark system
+   setting); no stored value keeps the page exactly as before. */
+try{
+  var spdDarkPref = localStorage.getItem('spd-dark-mode');
+  if(spdDarkPref === '1'){ document.body.classList.add('dark'); }
+  else if(spdDarkPref === '0'){ document.body.classList.add('force-light'); }
+}catch(e){}
+</script>
 <header class="top">
   <div class="wrap">
     <h1>قطع غيار الماكينات</h1>
@@ -303,11 +376,15 @@ input.draft-check{width:18px;height:18px;accent-color:var(--accent);cursor:point
         <span id="chgCount" class="small"></span>
       </div>
     </div>
+    <div class="darkbar">
+      <label class="dark-toggle" for="darkModeToggle"><input type="checkbox" id="darkModeToggle"> الوضع الداكن</label>
+    </div>
     <div class="searchbar">
       <input type="search" id="globalSearch" placeholder="ابحث باسم القطعة أو بأي كود: New SAP / SAP / W&H / Lemo / Kampf / رقم PR…" aria-label="بحث شامل">
       <button type="button" class="btn ghost voice-btn" id="voiceGlobalBtn" aria-label="بحث صوتي"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 19v3"></path></svg><span>بحث صوتي</span></button>
       <span class="voice-note" id="voiceGlobalNote" role="status" aria-live="polite"></span>
       <span class="hint" id="searchHint">البحث يشمل الكتالوج الموحّد وكل الأكواد</span>
+      <span class="hint" id="advSearchHint">جرّب: code:6012 للبحث بالكود، name:motor للبحث بالاسم، أو كلمتين مع بعض</span>
       <a class="btn" href="https://inventory-live-deb.pages.dev/" target="_blank" rel="noopener">اطلب قطعة — موقع المخزن</a>
     </div>
     <nav class="tabs" role="tablist" aria-label="أقسام الموقع">
@@ -320,6 +397,7 @@ input.draft-check{width:18px;height:18px;accent-color:var(--accent);cursor:point
       <button role="tab" data-tab="priority" aria-selected="false">أولوية النواقص</button>
       <button role="tab" data-tab="buy" aria-selected="false">قائمة الشراء حسب المورّد</button>
       <button role="tab" data-tab="budget" aria-selected="false">حاسبة الميزانية</button>
+      <button role="tab" data-tab="savings" aria-selected="false">فرص التوفير</button>
       <button role="tab" data-tab="pr" aria-selected="false">متابعة طلبات الشراء</button>
       <button role="tab" data-tab="reports" aria-selected="false">التقارير</button>
       <button role="tab" data-tab="quality" aria-selected="false">جودة البيانات</button>
@@ -329,6 +407,8 @@ input.draft-check{width:18px;height:18px;accent-color:var(--accent);cursor:point
       <button role="tab" data-tab="stocktake" aria-selected="false">وضع الجرد</button>
       <button role="tab" data-tab="minfill" aria-selected="false">استكمال الحدود الدنيا</button>
       <button role="tab" data-tab="pm" aria-selected="false">خطة الصيانة الوقائية</button>
+      <button role="tab" data-tab="invcheck" aria-selected="false">مطابقة المخزن</button>
+      <button role="tab" data-tab="backup" aria-selected="false">نسخة احتياطية</button>
     </nav>
   </div>
 </header>
@@ -578,6 +658,15 @@ input.draft-check{width:18px;height:18px;accent-color:var(--accent);cursor:point
       </div>
       <p class="draft-msg" id="draftMsg"></p>
     </div>
+    <div class="draft-bar" id="tplBar">
+      <div><b>قوالب طلبيات محفوظة</b> <span class="small">— احفظ مسودة الطلبية الحالية (الأصناف المحددة وكمياتها) باسم، ورجّعها في أي وقت من غير ما تعلّم من الأول. القوالب محفوظة على هذا الجهاز فقط.</span></div>
+      <div class="draft-actions">
+        <label>اسم القالب <input type="text" id="tplName" placeholder="مثال: طلبية شهرية"></label>
+        <button class="btn" id="tplSave">حفظ كقالب</button>
+      </div>
+      <p class="draft-msg" id="tplMsg"></p>
+      <div id="tplList"></div>
+    </div>
     <p class="count-note" id="buyCount"></p>
     <div class="table-wrap"><table id="buyTable">
       <thead><tr><th>للطلب</th><th>اسم القطعة</th><th>New SAP</th><th>كود المورّد</th><th class="num">المخزون</th><th class="num">الحد الأدنى</th><th class="num">إجمالي PCS</th><th class="num">كمية الطلب المقترحة</th><th class="num">كمية الطلب</th><th class="num">سعر الوحدة ($)</th><th class="num">التكلفة الإجمالية ($)</th><th>الأولوية</th><th>أرقام PR</th></tr></thead>
@@ -599,6 +688,24 @@ input.draft-check{width:18px;height:18px;accent-color:var(--accent);cursor:point
       <button type="button" class="btn ghost" id="budgetCopy">نسخ الاقتراح</button>
     </form>
     <div id="budgetResults"><p class="small">اكتب الميزانية واضغط «اقترح» عشان اللوحة ترتّب لك قائمة شراء حسب الأولوية في حدود المبلغ.</p></div>
+  </section>
+
+  <!-- ===== Savings opportunities: latest price vs cheapest recorded price ===== -->
+  <section class="view" id="view-savings">
+    <h2>فرص التوفير — أرخص مورد للصنف</h2>
+    <p class="count-note">يقارن آخر سعر مسجل بأرخص سعر مسجل لنفس الصنف من أوامر الشراء</p>
+    <p class="count-note">ملحوظة: الأسعار هنا من النسخة المدمجة في الصفحة — تحديث البيانات الحية من GitHub يحدّث المخزون والكتالوج فقط، ولا يحدّث الأسعار.</p>
+    <div class="filters">
+      <button class="btn ghost" id="savCsv">تصدير CSV</button>
+      <button class="btn" id="savXlsx">تصدير Excel (.xlsx)</button>
+    </div>
+    <p class="count-note" id="savCount"></p>
+    <div class="table-wrap"><table id="savTable">
+      <thead><tr><th>اسم القطعة</th><th>New SAP</th><th class="num">آخر سعر ($)</th><th>مورّد آخر سعر</th><th>تاريخ آخر سعر</th><th class="num">أرخص سعر ($)</th><th>مورّد أرخص سعر</th><th>تاريخ أرخص سعر</th><th class="num">التوفير ($)</th><th class="num">التوفير (%)</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div class="pager" id="savPager"></div>
+    <p class="small">تظهر هنا فقط الأصناف اللي ليها سعران مسجلان على الأقل وآخر سعر ليها أعلى من أرخص سعر — مرتبة تنازلياً حسب مبلغ التوفير الأكبر. اضغط على أي صف لفتح تفاصيل القطعة.</p>
   </section>
 
   <section class="view" id="view-pr">
@@ -874,6 +981,56 @@ input.draft-check{width:18px;height:18px;accent-color:var(--accent);cursor:point
     <div class="empty">لا توجد بنود صيانة وقائية مسجلة حالياً — الخطة فاضية لحد ما يتضاف شيت الصيانة للملف.</div>
   </section>
 
+  <!-- ===== Store match: dashboard (workbook) stock vs inventory site team view ===== -->
+  <section class="view" id="view-invcheck">
+    <h2>مطابقة المخزن</h2>
+    <p class="count-note">يقارن مخزون الورك بوك (اللوحة) برصيد فريق موقع المخزن المنشور — آخر مقارنة بتاريخ <span id="icmLastRun">—</span></p>
+    <p class="count-note" id="icmSiteMeta"></p>
+    <div class="filters">
+      <button class="btn" id="icmRun">قارن الآن</button>
+      <button class="btn ghost" id="icmCsv" disabled>تصدير CSV — جدول الفروقات</button>
+    </div>
+    <p class="count-note">المطابقة تتم أولاً بكود <span class="ltr">New SAP</span>، وعند غياب الكود تُستخدم مطابقة الاسم بالظبط. المقارنة تُجرى عند الضغط على «قارن الآن» فقط، ونتيجتها في ذاكرة الصفحة لهذا التشغيل فقط ولا تُحفظ في أي مكان.</p>
+    <p class="export-msg" id="icmMsg" role="status"></p>
+    <div id="icmError" hidden>
+      <p class="export-msg err" id="icmErrorText" role="alert"></p>
+      <p><button class="btn" id="icmRetry">إعادة المحاولة</button></p>
+    </div>
+    <div id="icmResults" hidden>
+      <div class="cards" id="icmCards"></div>
+      <p class="count-note" id="icmCollisions"></p>
+      <h3>جدول الفروقات — أصناف متطابقة اختلف مخزونها</h3>
+      <p class="count-note">مرتبة تنازلياً حسب القيمة المطلقة للفرق. الفرق = مخزون اللوحة − مخزون الموقع، والمخزون الفارغ يُعامل صفراً في الطرفين.</p>
+      <div class="table-wrap"><table id="icmDiffTable">
+        <thead><tr><th>اسم الصنف</th><th>New SAP</th><th class="num">مخزون اللوحة</th><th class="num">مخزون الموقع</th><th class="num">الفرق</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <h3 style="margin-top:26px">موجود في اللوحة فقط (<span id="icmDashOnlyCount">0</span>)</h3>
+      <div class="table-wrap"><table id="icmDashOnlyTable">
+        <thead><tr><th>اسم الصنف</th><th>New SAP</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <h3 style="margin-top:26px">موجود في الموقع فقط (<span id="icmSiteOnlyCount">0</span>)</h3>
+      <div class="table-wrap"><table id="icmSiteOnlyTable">
+        <thead><tr><th>اسم الصنف</th><th>New SAP</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-backup">
+    <h2>نسخة احتياطية واستعادة</h2>
+    <p class="count-note">النسخة بتحفظ قائمة المراقبة ومسودة الطلبية والقوالب والملاحظات وإعداداتك — استرجعها على أي جهاز</p>
+    <h3>المحفوظ حالياً على هذا الجهاز</h3>
+    <div class="kv" id="backupSummary"></div>
+    <div class="backup-actions">
+      <button type="button" class="btn" id="backupDownload">تنزيل نسخة احتياطية</button>
+      <label>استعادة من ملف<input type="file" id="backupFile" accept=".json,application/json"></label>
+    </div>
+    <p class="export-msg" id="backupMsg" role="status"></p>
+    <p class="small">التنزيل يتم من لوحة الحفظ/المشاركة زي باقي صادرات اللوحة: من هناك تقدر تحفظ ملف النسخة <span class="ltr">spare-parts-backup.json</span> على الجهاز أو تنسخ نصه وتحفظه في ملف بامتداد <span class="ltr">.json</span>. الاستعادة بتستبدل المحفوظ حالياً على هذا الجهاز بمحتوى الملف بعد التحقق منه كاملاً.</p>
+  </section>
+
   <footer>
     البيانات مستخرجة من ملف <span class="ltr">All Machines Spareparts Final.xlsm</span> كما هي مسجلة فيه (لقطة 27 نوفمبر 2026). الموقع يعمل بالكامل بدون خادم وبدون اتصال خارجي — كل البحث والفلترة والتصدير يتم داخل المتصفح.
   </footer>
@@ -973,6 +1130,39 @@ var MACHINES = DATA.machines, CAT = DATA.catalog, USAGE = DATA.usage;
 var PRICES = {};
 try{ PRICES = JSON.parse(document.getElementById('PRICES').textContent) || {}; }catch(e){ PRICES = {}; }
 function priceOf(c){ if(!c || c.newsap===null || c.newsap===undefined || c.newsap==='') return null; return PRICES[String(c.newsap)] || null; }
+/* Cheapest recorded price for an item: scans the full price history
+   (p.prices) for the minimum numeric price_usd. Returns the history entry
+   {price_usd, price_eur, supplier, pr_no, pr_date} or null when the item
+   has no priced history. priceOf() semantics stay unchanged. */
+function cheapestOf(c){
+  var p = priceOf(c);
+  if(!p || !p.prices || !p.prices.length) return null;
+  var best = null;
+  for(var i=0;i<p.prices.length;i++){
+    var x = p.prices[i];
+    if(x === null || x === undefined) continue;
+    var v = Number(x.price_usd);
+    if(isNaN(v)) continue;
+    if(best === null || v < Number(best.price_usd)) best = x;
+  }
+  return best;
+}
+/* Latest recorded price: the history entry with the most recent pr_date
+   (ties keep the first entry, matching the newest-first order of
+   p.prices). Falls back to the primary price fields when there is no
+   history array. */
+function latestPriceOf(c){
+  var p = priceOf(c);
+  if(!p) return null;
+  if(!p.prices || !p.prices.length) return {price_usd:p.price_usd, price_eur:p.price_eur, supplier:p.supplier, pr_no:'', pr_date:''};
+  var best = null;
+  for(var i=0;i<p.prices.length;i++){
+    var x = p.prices[i];
+    if(x === null || x === undefined) continue;
+    if(best === null || String(x.pr_date || '') > String(best.pr_date || '')) best = x;
+  }
+  return best;
+}
 function fmtMoney(v){ if(v===null || v===undefined || v==='' || isNaN(v)) return '—'; return Number(v).toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2}); }
 var PAGE = 25;
 var STATUS_AR = {'Critical':'حرجة','Below Min':'تحت الحد','Reorder Soon':'قرب إعادة الطلب','Healthy':'سليمة','No Min':'بدون حد'};
@@ -995,14 +1185,49 @@ function buildIndexes(){
   USAGE.forEach(function(u){ (usageByCat[u[0]] = usageByCat[u[0]]||[]).push(u); (usageByMach[u[1]] = usageByMach[u[1]]||[]).push(u); machCounts[u[1]]++; });
 }
 buildIndexes();
-function matchesPart(c, q){
-  if(!q) return true; q = q.toLowerCase();
-  if(c.name && c.name.toLowerCase().indexOf(q)>-1) return true;
+/* Default single-term match — exactly the historical behaviour: the term
+   may appear in the name, New SAP, SAP, vendor code, any PR number, or the
+   successor code. */
+function matchTermDefault(c, t){
+  if(c.name && c.name.toLowerCase().indexOf(t)>-1) return true;
   var fields=[c.newsap,c.sap,c.vendor];
-  for(var i=0;i<fields.length;i++){ if(fields[i] && String(fields[i]).toLowerCase().indexOf(q)>-1) return true; }
-  for(var j=0;j<c.prs.length;j++){ if(c.prs[j].toLowerCase().indexOf(q)>-1) return true; }
-  if(c.succ && String(c.succ).toLowerCase().indexOf(q)>-1) return true;
+  for(var i=0;i<fields.length;i++){ if(fields[i] && String(fields[i]).toLowerCase().indexOf(t)>-1) return true; }
+  for(var j=0;j<c.prs.length;j++){ if(c.prs[j].toLowerCase().indexOf(t)>-1) return true; }
+  if(c.succ && String(c.succ).toLowerCase().indexOf(t)>-1) return true;
   return false;
+}
+/* code: scope — New SAP + vendor/company codes only. */
+function matchTermCode(c, t){
+  var fields=[c.newsap,c.vendor];
+  for(var i=0;i<fields.length;i++){ if(fields[i] && String(fields[i]).toLowerCase().indexOf(t)>-1) return true; }
+  return false;
+}
+/* name: scope — item name only. */
+function matchTermName(c, t){
+  return !!(c.name && c.name.toLowerCase().indexOf(t)>-1);
+}
+/* Advanced search: the query is split into space-separated tokens and ALL
+   tokens must match (AND). A token may carry a case-insensitive field
+   prefix — code:XXXX searches codes only, name:XXXX searches the name
+   only; unprefixed tokens use the default scope above. A query with no
+   prefix and one word behaves exactly as the old single-term search. */
+function matchesPart(c, q){
+  if(!q) return true;
+  var tokens = String(q).toLowerCase().split(/\s+/).filter(function(t){ return t !== ''; });
+  if(!tokens.length) return true;
+  for(var k=0;k<tokens.length;k++){
+    var tok = tokens[k];
+    if(tok.indexOf('code:')===0){
+      var cv = tok.slice(5);
+      if(cv && !matchTermCode(c, cv)) return false;
+    }else if(tok.indexOf('name:')===0){
+      var nv = tok.slice(5);
+      if(nv && !matchTermName(c, nv)) return false;
+    }else{
+      if(!matchTermDefault(c, tok)) return false;
+    }
+  }
+  return true;
 }
 
 /* tabs */
@@ -1341,10 +1566,10 @@ function exportXlsx(filename, sheetName, headers, rows, widths){
   }
 }
 document.getElementById('catXlsx').addEventListener('click', function(){
-  var rows=(catState.current||[]).map(function(i){ var c=CAT[i]; return [c.name,c.newsap,c.sap,c.vendor,c.vtype,c.pcs,c.stock,c.ext,c.min,STATUS_AR[c.status]||c.status,c.n_machines,c.machines.map(function(m){return MACHINES[m];}).join(' | '),c.succ,c.prs.join(' | ')]; });
+  var rows=(catState.current||[]).map(function(i){ var c=CAT[i]; var pr=priceOf(c); return [c.name,c.newsap,c.sap,c.vendor,c.vtype,c.pcs,c.stock,c.ext,c.min,STATUS_AR[c.status]||c.status,c.n_machines,c.machines.map(function(m){return MACHINES[m];}).join(' | '),c.succ,c.prs.join(' | '),pr? pr.price_usd : '',pr? pr.supplier||'' : '']; });
   exportXlsx('catalog.xlsx', 'الكتالوج الموحّد',
-    ['اسم القطعة','New SAP','SAP','كود المورّد','النوع','إجمالي PCS','المخزون','المخزون الخارجي','الحد الأدنى','الحالة','عدد الماكينات','الماكينات','البديل','أرقام PR'],
-    rows, [46,13,13,15,12,11,10,13,11,14,11,30,16,16]);
+    ['اسم القطعة','New SAP','SAP','كود المورّد','النوع','إجمالي PCS','المخزون','المخزون الخارجي','الحد الأدنى','الحالة','عدد الماكينات','الماكينات','البديل','أرقام PR','سعر الوحدة ($)','مورّد السعر'],
+    rows, [46,13,13,15,12,11,10,13,11,14,11,30,16,16,13,24]);
 });
 document.getElementById('alXlsx').addEventListener('click', function(){
   var rows=(alState.current||[]).map(function(i){ var c=CAT[i]; return [c.name,c.newsap,c.vendor,c.vtype,c.pcs,effStock(c),c.ext,c.min,STATUS_AR[c.status]||c.status,c.prs.join(' | '),c.n_machines]; });
@@ -1732,7 +1957,7 @@ function drawPriceChart(c){
   var ctx = cv.getContext('2d');
   if(!ctx) return;
   ctx.scale(dpr, dpr);
-  var css = getComputedStyle(document.documentElement);
+  var css = getComputedStyle(document.body);
   function vcol(name, fb){ var v = (css.getPropertyValue(name) || '').trim(); return v || fb; }
   var ink = vcol('--ink', '#222'), muted = vcol('--muted', '#777'),
       accent = vcol('--accent', '#0b6bcb'), line = vcol('--line', '#ccc');
@@ -1789,6 +2014,20 @@ function priceSectionHtml(c){
           }).join('')
         + '</ul></div>';
     }
+    var cheap = cheapestOf(c);
+    if(cheap){
+      h += '<div class="price-savings">'
+        + '<p>أرخص سعر مسجل: <b class="ltr">$' + fmtMoney(cheap.price_usd) + '</b> عند <span dir="auto">' + esc(cheap.supplier || '—') + '</span> بتاريخ <span class="ltr">' + esc(cheap.pr_date || '—') + '</span></p>';
+      if(p.prices.length >= 2){
+        var latest = latestPriceOf(c);
+        if(latest && Number(latest.price_usd) > Number(cheap.price_usd)){
+          var saveAmt = Number(latest.price_usd) - Number(cheap.price_usd);
+          var savePct = saveAmt / Number(latest.price_usd) * 100;
+          h += '<p>وفّر <b class="ltr">$' + fmtMoney(saveAmt) + '</b> (<span class="ltr">' + fmtMoney(savePct) + '%</span>) لو اشتريت من <span dir="auto">' + esc(cheap.supplier || '—') + '</span> بدل آخر سعر (<b class="ltr">$' + fmtMoney(latest.price_usd) + '</b> عند <span dir="auto">' + esc(latest.supplier || '—') + '</span>)</p>';
+        }
+      }
+      h += '</div>';
+    }
     h += '<div class="table-wrap"><table><thead><tr><th class="num">السعر ($)</th><th class="num">السعر (€)</th><th>المورّد</th><th>رقم PR</th><th>تاريخ PR</th></tr></thead><tbody>'
       + p.prices.map(function(x){
           return '<tr><td class="num ltr">' + fmtMoney(x.price_usd) + '</td><td class="num ltr">' + fmtMoney(x.price_eur) + '</td><td dir="auto">' + esc(x.supplier || '—') + '</td><td class="ltr">' + esc(x.pr_no || '—') + '</td><td class="ltr">' + esc(x.pr_date || '—') + '</td></tr>';
@@ -1827,6 +2066,94 @@ function partShareText(ci){
   if(c.vtype) lines.push('المورّد المسجل في الشيت: '+c.vtype);
   if(c.prs && c.prs.length) lines.push('أرقام PR: '+c.prs.join(', '));
   return lines.join('\n');
+}
+
+/* ===== Per-item notes (dialog) =====
+   Free-text notes per catalog item, keyed by the SAME itemKey as the
+   order draft (New SAP when present, else the item name) and kept on
+   this device only in localStorage under spd-notes-v1:
+   {itemKey: [{text, at}, ...]}. Storage is re-read on every use, so
+   notes survive applyRemote data refreshes (which swap DATA/CAT but
+   never localStorage) and never depend on a row index. */
+var NOTES_KEY='spd-notes-v1';
+function notesAll(){
+  try{
+    var v=localStorage.getItem(NOTES_KEY);
+    var o=v? JSON.parse(v) : null;
+    if(!o || typeof o!=='object' || Array.isArray(o)) return {};
+    var out={};
+    Object.keys(o).forEach(function(k){
+      if(!Array.isArray(o[k])) return;
+      out[k]=o[k].filter(function(n){ return n && typeof n.text==='string'; }).map(function(n){ return {text:n.text, at:Number(n.at)||0}; });
+    });
+    return out;
+  }catch(e){ return {}; }
+}
+function notesSaveAll(o){ try{ localStorage.setItem(NOTES_KEY, JSON.stringify(o)); }catch(e){} }
+function noteWhen(at){
+  var d=new Date(at);
+  if(isNaN(d)) return '—';
+  return d.toLocaleString('ar-EG-u-nu-latn',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+function notesListHtml(k){
+  var list=notesAll()[k]||[];
+  if(!list.length) return '<p class="small">لا توجد ملاحظات محفوظة لهذا الصنف بعد.</p>';
+  var h='<ul class="notes-list">';
+  for(var i=list.length-1;i>=0;i--){
+    h+='<li><span dir="auto">'+esc(list[i].text)+'<br><span class="note-when">'+esc(noteWhen(list[i].at))+'</span></span>'
+      +'<button type="button" class="btn ghost note-del" data-idx="'+i+'">حذف</button></li>';
+  }
+  return h+'</ul>';
+}
+function notesSectionHtml(c){
+  var k=itemKey(c);
+  return '<h3>ملاحظات</h3>'
+    + '<p class="small" style="margin-top:0">الملاحظات محفوظة على هذا الجهاز فقط</p>'
+    + '<div class="notes-form"><textarea id="noteText" rows="2" placeholder="اكتب ملاحظة عن هذا الصنف…"></textarea>'
+    + '<button type="button" class="btn" id="noteSave">حفظ الملاحظة</button></div>'
+    + '<p class="draft-msg" id="noteMsg"></p>'
+    + '<div id="notesList">'+notesListHtml(k)+'</div>';
+}
+function bindNoteDeletes(k){
+  document.querySelectorAll('#notesList .note-del').forEach(function(b){
+    b.addEventListener('click', function(){
+      var all=notesAll();
+      var idx=+b.dataset.idx;
+      if(all[k] && all[k][idx]!==undefined){
+        all[k].splice(idx,1);
+        if(!all[k].length) delete all[k];
+        notesSaveAll(all);
+      }
+      refreshNotesList(k);
+      renderCatalog();
+    });
+  });
+}
+function refreshNotesList(k){
+  var box=document.getElementById('notesList');
+  if(!box) return;
+  box.innerHTML=notesListHtml(k);
+  bindNoteDeletes(k);
+}
+function bindNotesSection(ci){
+  var c=CAT[ci]; if(!c) return;
+  var k=itemKey(c);
+  var saveBtn=document.getElementById('noteSave');
+  if(saveBtn) saveBtn.addEventListener('click', function(){
+    var ta=document.getElementById('noteText');
+    var msg=document.getElementById('noteMsg');
+    var txt=ta? ta.value.trim() : '';
+    if(!txt){ if(msg) msg.textContent='اكتب الملاحظة الأول'; return; }
+    var all=notesAll();
+    if(!all[k]) all[k]=[];
+    all[k].push({text:txt, at:Date.now()});
+    notesSaveAll(all);
+    if(ta) ta.value='';
+    if(msg) msg.textContent='';
+    refreshNotesList(k);
+    renderCatalog();
+  });
+  bindNoteDeletes(k);
 }
 
 /* ===== Part detail dialog ===== */
@@ -1875,6 +2202,7 @@ function openPart(ci){
     + '<div><b dir="auto">'+esc(extraField(c,['leadtime','lead_time','leadTime','Lead Time','lead']))+'</b><span>مدة التوريد (Lead Time)</span></div>'
     + '</div>'
     + priceSectionHtml(c)
+    + notesSectionHtml(c)
     + ((c.labels && c.labels.length) ? '<p><b>مواضع التركيب المسجلة (Labels):</b> '+c.labels.map(function(x){return '<span class="tag ltr">'+esc(x)+'</span>';}).join(' ')+'</p>' : '')
     + '<h3>أين تُستخدم هذه القطعة؟</h3>'
     + '<div class="table-wrap"><table><thead><tr><th>الماكينة</th><th class="num">PCS</th><th class="num">المخزون</th><th class="num">مخزون خارجي</th><th>ملاحظات الورقة</th></tr></thead><tbody>'
@@ -1901,6 +2229,7 @@ function openPart(ci){
   if(shareWaBtn) shareWaBtn.addEventListener('click', function(){ openWhatsApp(partShareText(ci)); });
   var shareCopyBtn = document.getElementById('dlgShareCopy');
   if(shareCopyBtn) shareCopyBtn.addEventListener('click', function(){ copyPlainText(partShareText(ci), shareCopyBtn, 'part-share.txt'); });
+  bindNotesSection(ci);
   if(editMode){
     var ab=document.getElementById('dlgApplyEdit');
     if(ab) ab.addEventListener('click', function(){
@@ -1942,10 +2271,12 @@ function renderCatalog(){
   var pages = Math.max(1, Math.ceil(idxs.length/PAGE));
   if(catState.page>pages) catState.page=pages; if(catState.page<1) catState.page=1;
   var slice = pageSlice(idxs, catState.page);
+  var allNotes = notesAll();
   document.querySelector('#catTable tbody').innerHTML = slice.map(function(i){
     var c=CAT[i];
     var pr=priceOf(c);
-    return '<tr class="clickable" data-ci="'+i+'"><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="ltr">'+num(c.sap)+'</td><td class="ltr">'+num(c.vendor)+'</td><td>'+esc(c.vtype||'—')+'</td><td class="num">'+num(c.pcs)+'</td><td class="num">'+num(c.stock)+'</td><td class="num">'+num(c.ext)+'</td><td class="num">'+num(c.min)+'</td><td>'+badge(c.status)+'</td><td class="num">'+c.n_machines+'</td>'+(pr? '<td class="num ltr">$'+fmtMoney(pr.price_usd)+'</td><td dir="auto">'+esc(pr.supplier||'—')+'</td>' : '<td class="num">—</td><td>—</td>')+(editMode?editCellsHtml(i):'')+'</tr>';
+    var noteN=(allNotes[itemKey(c)]||[]).length;
+    return '<tr class="clickable" data-ci="'+i+'"><td dir="auto">'+esc(c.name)+(noteN? ' <span class="note-marker">ملاحظات ('+noteN+')</span>' : '')+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="ltr">'+num(c.sap)+'</td><td class="ltr">'+num(c.vendor)+'</td><td>'+esc(c.vtype||'—')+'</td><td class="num">'+num(c.pcs)+'</td><td class="num">'+num(c.stock)+'</td><td class="num">'+num(c.ext)+'</td><td class="num">'+num(c.min)+'</td><td>'+badge(c.status)+'</td><td class="num">'+c.n_machines+'</td>'+(pr? '<td class="num ltr">$'+fmtMoney(pr.price_usd)+'</td><td dir="auto">'+esc(pr.supplier||'—')+'</td>' : '<td class="num">—</td><td>—</td>')+(editMode?editCellsHtml(i):'')+'</tr>';
   }).join('') || '<tr><td colspan="'+(editMode?15:13)+'" class="empty">لا توجد نتائج مطابقة</td></tr>';
   document.getElementById('catCount').textContent = document.getElementById('catPricedOnly').checked
     ? 'عرض '+idxs.length.toLocaleString('en-US')+' بنداً ليهم سعر من أصل '+CAT.length.toLocaleString('en-US')+' في الكتالوج الموحّد'
@@ -1966,8 +2297,8 @@ document.getElementById('globalSearch').addEventListener('input', function(){
   if(v) showTab('catalog');
 });
 document.getElementById('catCsv').addEventListener('click', function(){
-  var rows=(catState.current||[]).map(function(i){ var c=CAT[i]; return [c.name,c.newsap,c.sap,c.vendor,c.vtype,c.pcs,c.stock,c.ext,c.min,STATUS_AR[c.status]||c.status,c.n_machines,c.machines.map(function(m){return MACHINES[m];}).join(' | '),c.succ,c.prs.join(' | ')]; });
-  downloadCSV('catalog.csv', ['Name','New SAP','SAP','Vendor Code','Vendor Type','Total PCS','Stock','EXT Stock','Min Stock','Status','Machines Count','Machines','Successor','PR Numbers'], rows);
+  var rows=(catState.current||[]).map(function(i){ var c=CAT[i]; var pr=priceOf(c); return [c.name,c.newsap,c.sap,c.vendor,c.vtype,c.pcs,c.stock,c.ext,c.min,STATUS_AR[c.status]||c.status,c.n_machines,c.machines.map(function(m){return MACHINES[m];}).join(' | '),c.succ,c.prs.join(' | '),pr? pr.price_usd : '',pr? pr.supplier||'' : '']; });
+  downloadCSV('catalog.csv', ['Name','New SAP','SAP','Vendor Code','Vendor Type','Total PCS','Stock','EXT Stock','Min Stock','Status','Machines Count','Machines','Successor','PR Numbers','Unit Price ($)','Price Supplier'], rows);
 });
 
 /* ===== Machine view ===== */
@@ -2746,6 +3077,114 @@ document.getElementById('draftClear').addEventListener('click', function(){
   renderBuy();
 });
 
+/* ===== Saved order templates (buy tab) =====
+   Named snapshots of the order draft (selected item keys + edited
+   quantities), kept on this device only in localStorage under
+   spd-order-templates-v1: [{name, created, items:{itemKey: qty}}].
+   They reuse the draft's itemKey identity and its DRAFT/draftSave/
+   renderBuy machinery — loading a template replaces DRAFT wholesale,
+   so the buy table and the summary bar reflect it immediately. Item
+   keys that no longer exist in the current catalog are skipped on
+   load and reported. Storage helpers mirror draftLoad/draftSave. */
+var TPL_KEY='spd-order-templates-v1';
+function tplLoad(){
+  try{
+    var v=localStorage.getItem(TPL_KEY);
+    var a=v? JSON.parse(v) : null;
+    if(!Array.isArray(a)) return [];
+    return a.filter(function(t){ return t && typeof t.name==='string' && t.items && typeof t.items==='object' && !Array.isArray(t.items); })
+      .map(function(t){
+        var items={};
+        Object.keys(t.items).forEach(function(k){ var n=Number(t.items[k]); if(k && isFinite(n) && n>0) items[k]=n; });
+        return {name:t.name, created:Number(t.created)||0, items:items};
+      });
+  }catch(e){ return []; }
+}
+function tplSaveAll(a){ try{ localStorage.setItem(TPL_KEY, JSON.stringify(a)); }catch(e){} }
+function tplMsg(txt){
+  var m=document.getElementById('tplMsg');
+  if(m) m.textContent=txt||'';
+}
+function tplCost(t){
+  var byKey={};
+  CAT.forEach(function(c){ var k=itemKey(c); if(!(k in byKey)) byKey[k]=c; });
+  var total=0, unpriced=0, count=0;
+  Object.keys(t.items).forEach(function(k){
+    count++;
+    var c=byKey[k];
+    var pr=c? priceOf(c) : null;
+    if(pr) total+=pr.price_usd*t.items[k]; else unpriced++;
+  });
+  return {total:total, unpriced:unpriced, count:count};
+}
+function renderTplList(){
+  var box=document.getElementById('tplList');
+  if(!box) return;
+  var tpls=tplLoad();
+  if(!tpls.length){
+    box.innerHTML='<p class="small" style="margin:8px 0 0">لا توجد قوالب محفوظة بعد — حدّد أصنافاً في مسودة الطلبية بالأعلى واحفظها كقالب.</p>';
+    return;
+  }
+  box.innerHTML=tpls.map(function(t,i){
+    var cost=tplCost(t);
+    return '<div class="tpl-row"><span><b dir="auto">'+esc(t.name)+'</b> · '+(t.created? fmtDay(new Date(t.created).toISOString()) : '—')
+      +' · '+cost.count.toLocaleString('en-US')+' صنف · التكلفة التقديرية: <b class="ltr">$'+fmtMoney(cost.total)+'</b>'
+      +(cost.unpriced? ' + '+cost.unpriced.toLocaleString('en-US')+' بدون سعر' : '')+'</span>'
+      +'<span class="draft-actions"><button type="button" class="btn" data-tpl-load="'+i+'">تحميل</button>'
+      +'<button type="button" class="btn ghost" data-tpl-del="'+i+'">حذف</button></span></div>';
+  }).join('');
+  box.querySelectorAll('[data-tpl-load]').forEach(function(b){
+    b.addEventListener('click', function(){ tplApply(+b.dataset.tplLoad); });
+  });
+  box.querySelectorAll('[data-tpl-del]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var tpls2=tplLoad();
+      tpls2.splice(+b.dataset.tplDel,1);
+      tplSaveAll(tpls2);
+      tplMsg('');
+      renderTplList();
+    });
+  });
+}
+function tplApply(idx){
+  var t=tplLoad()[idx];
+  if(!t) return;
+  var alive={};
+  CAT.forEach(function(c){ alive[itemKey(c)]=1; });
+  var nd={}, skipped=0;
+  Object.keys(t.items).forEach(function(k){
+    if(alive[k]) nd[k]=t.items[k]; else skipped++;
+  });
+  DRAFT=nd;
+  draftSave();
+  renderBuy();
+  tplMsg(skipped? skipped.toLocaleString('en-US')+' أصناف من القالب غير موجودة في الكتالوج الحالي'
+    : 'تم تحميل القالب «'+t.name+'» في مسودة الطلبية.');
+}
+document.getElementById('tplSave').addEventListener('click', function(){
+  var nameEl=document.getElementById('tplName');
+  var name=nameEl? nameEl.value.trim() : '';
+  if(!name){ tplMsg('اكتب اسم القالب الأول'); return; }
+  var keys=Object.keys(DRAFT);
+  if(!keys.length){ tplMsg('المسودة فاضية — اختار أصناف الأول'); return; }
+  var items={};
+  keys.forEach(function(k){ items[k]=DRAFT[k]; });
+  var tpls=tplLoad();
+  var existing=-1;
+  tpls.forEach(function(t,i){ if(t.name===name) existing=i; });
+  if(existing>=0){
+    tpls[existing]={name:name, created:Date.now(), items:items};
+    tplSaveAll(tpls);
+    tplMsg('تم تحديث القالب');
+  } else {
+    tpls.push({name:name, created:Date.now(), items:items});
+    tplSaveAll(tpls);
+    tplMsg('تم حفظ القالب «'+name+'».');
+  }
+  renderTplList();
+});
+renderTplList();
+
 /* ===== Data quality (catalog level) =====
    Checks run per catalog item (one merged item across machines), unlike
    the sheet-row integrity report in the Reports tab. «Duplicate codes»
@@ -3148,6 +3587,209 @@ document.getElementById('osCsv').addEventListener('click', function(){
   downloadCSV('overstock.csv', ['Name','New SAP','Vendor Code','Vendor Type','Stock','Need (Total PCS)','Surplus','Stock/Need Ratio','Min Stock','Status','Machines Count'], rows);
 });
 
+/* ===== Savings opportunities (idea 2) =====
+   Priced items whose latest recorded price is higher than their cheapest
+   recorded price, sorted by the USD saving, biggest first. Only items
+   with at least two recorded prices and a positive saving appear. */
+var savState = {page:1, current:[]};
+function savingsList(){
+  var out = [];
+  CAT.forEach(function(c, i){
+    var p = priceOf(c);
+    if(!p || !p.prices || p.prices.length < 2) return;
+    var cheap = cheapestOf(c), latest = latestPriceOf(c);
+    if(!cheap || !latest) return;
+    var lv = Number(latest.price_usd), cv = Number(cheap.price_usd);
+    if(isNaN(lv) || isNaN(cv)) return;
+    var saving = lv - cv;
+    if(!(saving > 0)) return;
+    out.push({ci:i, latest:latest, cheapest:cheap, saving:saving, pct:(lv > 0 ? saving / lv * 100 : 0)});
+  });
+  out.sort(function(a, b){
+    if(b.saving !== a.saving) return b.saving - a.saving;
+    if(b.pct !== a.pct) return b.pct - a.pct;
+    return String(CAT[a.ci].name || '').localeCompare(String(CAT[b.ci].name || ''));
+  });
+  return out;
+}
+function renderSavings(){
+  var list = savingsList();
+  var pages = Math.max(1, Math.ceil(list.length / PAGE));
+  if(savState.page > pages) savState.page = pages; if(savState.page < 1) savState.page = 1;
+  document.querySelector('#savTable tbody').innerHTML = pageSlice(list, savState.page).map(function(o){
+    var c = CAT[o.ci];
+    return '<tr class="clickable" data-ci="' + o.ci + '"><td dir="auto">' + esc(c.name) + '</td><td class="ltr">' + num(c.newsap) + '</td>'
+      + '<td class="num ltr">$' + fmtMoney(o.latest.price_usd) + '</td><td dir="auto">' + esc(o.latest.supplier || '—') + '</td><td class="ltr">' + esc(o.latest.pr_date || '—') + '</td>'
+      + '<td class="num ltr">$' + fmtMoney(o.cheapest.price_usd) + '</td><td dir="auto">' + esc(o.cheapest.supplier || '—') + '</td><td class="ltr">' + esc(o.cheapest.pr_date || '—') + '</td>'
+      + '<td class="num ltr"><b>$' + fmtMoney(o.saving) + '</b></td><td class="num ltr">' + fmtMoney(o.pct) + '%</td></tr>';
+  }).join('') || '<tr><td colspan="10" class="empty">لا توجد فرص توفير — لا يوجد صنف آخر سعر له أعلى من أرخص سعر مسجل له</td></tr>';
+  var totSave = 0; list.forEach(function(o){ totSave += o.saving; });
+  document.getElementById('savCount').textContent = 'عرض ' + list.length.toLocaleString('en-US') + ' صنفاً يمكن توفير فرق سعره — إجمالي التوفير المحتمل ' + '$' + fmtMoney(totSave) + ' لو اتشرى كل صنف بسعر أرخص مورد مسجل له بدل آخر سعر';
+  document.querySelectorAll('#savTable tbody tr.clickable').forEach(function(tr){
+    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+  });
+  savState.page = renderPager(document.getElementById('savPager'), list.length, savState.page, function(p){ savState.page = p; renderSavings(); });
+  savState.current = list;
+}
+function savExportRows(){
+  return (savState.current || []).map(function(o){
+    var c = CAT[o.ci];
+    return [c.name, c.newsap, o.latest.price_usd, o.latest.supplier || '', o.latest.pr_date || '', o.cheapest.price_usd, o.cheapest.supplier || '', o.cheapest.pr_date || '', Math.round(o.saving * 100) / 100, Math.round(o.pct * 100) / 100];
+  });
+}
+var SAV_HEADERS = ['Name','New SAP','Latest Price ($)','Latest Supplier','Latest Date','Cheapest Price ($)','Cheapest Supplier','Cheapest Date','Saving ($)','Saving (%)'];
+document.getElementById('savCsv').addEventListener('click', function(){
+  downloadCSV('savings-opportunities.csv', SAV_HEADERS, savExportRows());
+});
+document.getElementById('savXlsx').addEventListener('click', function(){
+  exportXlsx('savings-opportunities.xlsx', 'فرص التوفير', SAV_HEADERS, savExportRows(), [46,13,13,24,12,13,24,12,11,11]);
+});
+
+/* ===== Store match (مطابقة المخزن): dashboard (workbook) stock vs the
+   inventory site's published team view. Manual only — nothing is fetched
+   until «قارن الآن» is pressed. The fetch is a plain POST to the site's
+   public team-view RPC (inventory_live_team) with the publishable key that
+   the site itself ships in its own code; it reads the public team view
+   only — no owner functions, no login. The result is kept in memory for
+   this run only and is never written to any storage. On any fetch failure
+   the tab shows an error with a retry button and never a fake/empty
+   comparison (the WhatsApp in-app webview blocks page fetches). ===== */
+var ICM_URL = 'https://qharorkwslpnyfhdvliz.supabase.co/rest/v1/rpc/inventory_live_team';
+var ICM_KEY = 'sb_publishable_b_1sH4wBl2qUM4oSJfCrWA_reSY8isz';
+var icmState = {diffs: [], busy: false};
+function icmTrim(v){ return (v===null||v===undefined) ? '' : String(v).trim(); }
+function icmStock(v){ if(v===null||v===undefined||v==='') return 0; var n=Number(v); return isNaN(n) ? 0 : n; }
+function icmCodes(item){
+  var out=[], arr=(item && item.newSap) || [];
+  for(var i=0;i<arr.length;i++){ var c=icmTrim(arr[i]); if(c) out.push(c); }
+  return out;
+}
+function icmCompare(siteItems){
+  var codeMap={}, nameMap={}, i, c, code, key;
+  for(i=0;i<CAT.length;i++){
+    c=CAT[i]; code=icmTrim(c.newsap);
+    if(code){ (codeMap[code] = codeMap[code] || []).push(i); }
+    key=icmTrim(c.name).toLowerCase();
+    (nameMap[key] = nameMap[key] || []).push(i);
+  }
+  var used={}, pair={}, collisions=0, si, k, j;
+  /* pass 1 — primary match: any code in the site item's newSap array equals
+     the dashboard item's New SAP (trimmed string compare) */
+  for(si=0; si<siteItems.length; si++){
+    var codes=icmCodes(siteItems[si]);
+    for(k=0;k<codes.length;k++){
+      var cands=codeMap[codes[k]] || [];
+      if(cands.length>1) collisions++;
+      for(j=0;j<cands.length;j++){
+        if(!used[cands[j]]){ used[cands[j]]=1; pair[si]=cands[j]; break; }
+      }
+      if(pair[si]!==undefined) break;
+    }
+  }
+  /* pass 2 — fallback: exact name match (trimmed, case-normalised) against
+     still-unmatched dashboard items; first match wins, one-to-one.
+     Name is a fallback ONLY when neither side carries a usable New SAP
+     code: the site item must have no usable code in its newSap array AND
+     the dashboard candidate must have an empty newsap. If either side has
+     a usable code and the codes did not match, the pair is not matched by
+     name and each side stays in its own "only" list. */
+  for(si=0; si<siteItems.length; si++){
+    if(pair[si]!==undefined) continue;
+    if(icmCodes(siteItems[si]).length) continue;
+    var nc=nameMap[icmTrim(siteItems[si] && siteItems[si].name).toLowerCase()] || [];
+    for(j=0;j<nc.length;j++){
+      if(used[nc[j]]) continue;
+      if(icmTrim(CAT[nc[j]].newsap)) continue;
+      used[nc[j]]=1; pair[si]=nc[j]; break;
+    }
+  }
+  var diffs=[], dashOnly=[], siteOnly=[], matched=0;
+  for(si=0; si<siteItems.length; si++){
+    var s=siteItems[si];
+    if(pair[si]===undefined){ siteOnly.push(s); continue; }
+    matched++;
+    var d=CAT[pair[si]], ds=icmStock(d.stock), ss=icmStock(s && s.stock);
+    if(ds!==ss){
+      diffs.push({name: d.name || (s && s.name) || '', code: icmTrim(d.newsap) || icmCodes(s)[0] || '', dash: ds, site: ss, diff: ds-ss});
+    }
+  }
+  for(i=0;i<CAT.length;i++){ if(!used[i]) dashOnly.push(CAT[i]); }
+  diffs.sort(function(a,b){ return Math.abs(b.diff)-Math.abs(a.diff); });
+  return {matched: matched, diffs: diffs, dashOnly: dashOnly, siteOnly: siteOnly, collisions: collisions};
+}
+function icmRender(res, data){
+  document.getElementById('icmLastRun').textContent = fmtDate(new Date().toISOString());
+  var meta=[];
+  if(data.generation!==undefined && data.generation!==null) meta.push('جيل بيانات الموقع: ' + data.generation);
+  if(data.publishedAt) meta.push('نُشرت بيانات الموقع: ' + fmtDate(data.publishedAt));
+  meta.push('عناصر الموقع: ' + data.items.length.toLocaleString('en-US'));
+  meta.push('عناصر اللوحة: ' + CAT.length.toLocaleString('en-US'));
+  document.getElementById('icmSiteMeta').textContent = meta.join(' · ');
+  function card(n, lbl, cls){ return '<div class="card' + (cls ? ' ' + cls : '') + '"><div class="num">' + Number(n).toLocaleString('en-US') + '</div><div class="lbl">' + lbl + '</div></div>'; }
+  document.getElementById('icmCards').innerHTML =
+      card(res.matched, 'متطابق (له نظير في الطرفين)')
+    + card(res.diffs.length, 'فيه فرق مخزون', res.diffs.length ? 'warn' : '')
+    + card(res.dashOnly.length, 'موجود في اللوحة فقط')
+    + card(res.siteOnly.length, 'موجود في الموقع فقط');
+  document.getElementById('icmCollisions').textContent = res.collisions
+    ? 'تصادمات الأكواد: ' + res.collisions.toLocaleString('en-US') + ' — كود طابق أكثر من عنصر في اللوحة، وأُخذت أول مطابقة.'
+    : '';
+  document.querySelector('#icmDiffTable tbody').innerHTML = res.diffs.map(function(d){
+    return '<tr><td dir="auto">' + esc(d.name) + '</td><td class="ltr">' + (d.code ? esc(d.code) : '—') + '</td>'
+      + '<td class="num">' + d.dash.toLocaleString('en-US') + '</td><td class="num">' + d.site.toLocaleString('en-US') + '</td>'
+      + '<td class="num ltr"><b>' + (d.diff>0 ? '+' : '') + d.diff.toLocaleString('en-US') + '</b></td></tr>';
+  }).join('') || '<tr><td colspan="5" class="empty">لا توجد فروقات — مخزون كل الأصناف المتطابقة واحد في الطرفين</td></tr>';
+  document.getElementById('icmDashOnlyCount').textContent = res.dashOnly.length.toLocaleString('en-US');
+  document.querySelector('#icmDashOnlyTable tbody').innerHTML = res.dashOnly.map(function(d){
+    return '<tr><td dir="auto">' + esc(d.name) + '</td><td class="ltr">' + (icmTrim(d.newsap) ? esc(icmTrim(d.newsap)) : '—') + '</td></tr>';
+  }).join('') || '<tr><td colspan="2" class="empty">لا يوجد — كل أصناف اللوحة لها نظير في الموقع</td></tr>';
+  document.getElementById('icmSiteOnlyCount').textContent = res.siteOnly.length.toLocaleString('en-US');
+  document.querySelector('#icmSiteOnlyTable tbody').innerHTML = res.siteOnly.map(function(s){
+    var codes=icmCodes(s);
+    return '<tr><td dir="auto">' + esc(s && s.name) + '</td><td class="ltr">' + (codes.length ? esc(codes.join(', ')) : '—') + '</td></tr>';
+  }).join('') || '<tr><td colspan="2" class="empty">لا يوجد — كل أصناف الموقع لها نظير في اللوحة</td></tr>';
+}
+function icmFail(){
+  document.getElementById('icmResults').hidden = true;
+  document.getElementById('icmCsv').disabled = true;
+  document.getElementById('icmErrorText').textContent = 'تعذّر الاتصال بموقع المخزن من هذا المتصفح — جرّب فتح اللينك في كروم';
+  document.getElementById('icmError').hidden = false;
+}
+function icmRun(){
+  if(icmState.busy) return;
+  icmState.busy = true;
+  var btn=document.getElementById('icmRun');
+  btn.disabled = true; btn.textContent = 'جارٍ جلب بيانات الموقع…';
+  document.getElementById('icmError').hidden = true;
+  var msg=document.getElementById('icmMsg'); msg.textContent=''; msg.className='export-msg';
+  fetch(ICM_URL, {method:'POST', headers:{'apikey': ICM_KEY, 'Content-Type':'application/json'}, body:'{}'})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(data){
+      icmState.busy = false; btn.disabled = false; btn.textContent = 'قارن الآن';
+      if(!data || !Array.isArray(data.items) || data.items.length===0){
+        document.getElementById('icmResults').hidden = true;
+        document.getElementById('icmCsv').disabled = true;
+        msg.textContent = 'لا توجد بيانات من الموقع'; msg.className = 'export-msg err';
+        return;
+      }
+      var res = icmCompare(data.items);
+      icmState.diffs = res.diffs;
+      icmRender(res, data);
+      document.getElementById('icmResults').hidden = false;
+      document.getElementById('icmCsv').disabled = false;
+    })
+    .catch(function(){
+      icmState.busy = false; btn.disabled = false; btn.textContent = 'قارن الآن';
+      icmFail();
+    });
+}
+document.getElementById('icmRun').addEventListener('click', icmRun);
+document.getElementById('icmRetry').addEventListener('click', icmRun);
+document.getElementById('icmCsv').addEventListener('click', function(){
+  var rows = icmState.diffs.map(function(d){ return [d.name, d.code, d.dash, d.site, d.diff]; });
+  downloadCSV('store-match-diffs.csv', ['اسم الصنف','New SAP','مخزون اللوحة','مخزون الموقع','الفرق'], rows);
+});
+
 /* ===== Shelf card (printable) ===== */
 var cardState = {ci:null};
 function shelfCardInner(c){
@@ -3203,7 +3845,7 @@ function renderAll(){
   renderDashboard();
   renderWatchlist(); renderOverstock();
   renderCatalog(); renderMachine(); renderByMachine(); renderAlerts(); renderPriority(); renderBuy(); renderPr(); renderPcs(); renderSa(); renderInt(); renderSync(); renderLog(); renderQuality(); renderMgmt(); renderHistory(); renderStocktake(); renderMinfill();
-  renderHealth(); renderBudget();
+  renderHealth(); renderBudget(); renderSavings();
   if(detailState.kind){ detailState.data=getDetailData(detailState.kind); renderDetail(); }
 }
 /* ===== Batch 3: what-changed diff, changelog timeline, management report =====
@@ -4658,6 +5300,167 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
 
   wire('voiceGlobalBtn', 'globalSearch', 'voiceGlobalNote');
   wire('voiceCatBtn', 'catQuery', 'voiceCatNote');
+})();
+</script>
+
+<script>
+/* ===== Backup & restore (idea 6) + dark-mode toggle wiring (idea 9) =====
+   Backup: one JSON file {version:1, exportedAt, dataDate, state:{key:value}}
+   holding ONLY this dashboard's own localStorage keys — the spd- prefixed
+   ones actually used by the page (inventoried in the code: spd-watchlist-v1,
+   spd-order-draft-v1, spd-order-templates-v1, spd-notes-v1) plus the new
+   spd-dark-mode preference. Download goes through the same save/share panel
+   as every other export (exportFile), so the JSON can be saved as a file or
+   copied as text from that panel. Restore validates the WHOLE file before
+   writing anything: any defect shows «ملف النسخة غير صالح» and leaves the
+   current state untouched. */
+var DARK_KEY = 'spd-dark-mode';
+var BACKUP_KEYS = ['spd-watchlist-v1','spd-order-draft-v1','spd-order-templates-v1','spd-notes-v1','spd-dark-mode'];
+function backupCollect(){
+  var state = {}, seen = {};
+  function add(k){
+    if(!k || seen[k]) return; seen[k] = 1;
+    var raw = null;
+    try{ raw = localStorage.getItem(k); }catch(e){}
+    if(raw === null || raw === undefined) return;
+    var val;
+    try{ val = JSON.parse(raw); }catch(e){ val = raw; }
+    state[k] = val;
+  }
+  BACKUP_KEYS.forEach(add);
+  try{
+    for(var i = 0; i < localStorage.length; i++){
+      var k = localStorage.key(i);
+      if(k && k.indexOf('spd-') === 0) add(k);
+    }
+  }catch(e){}
+  return state;
+}
+function backupBuild(){
+  return {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    dataDate: (typeof DATA !== 'undefined' && DATA && DATA.generated) ? DATA.generated : null,
+    state: backupCollect()
+  };
+}
+function backupValidate(obj){
+  if(!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+  if(!('version' in obj)) return null;
+  if(!obj.state || typeof obj.state !== 'object' || Array.isArray(obj.state)) return null;
+  var keys = Object.keys(obj.state);
+  for(var i = 0; i < keys.length; i++){
+    var k = keys[i], v = obj.state[k];
+    if(k.indexOf('spd-') !== 0) return null;
+    if(v === undefined) return null;
+    if(k === 'spd-watchlist-v1' && !Array.isArray(v)) return null;
+    if(k === 'spd-order-templates-v1' && !Array.isArray(v)) return null;
+    if(k === 'spd-order-draft-v1' && (typeof v !== 'object' || v === null || Array.isArray(v))) return null;
+    if(k === 'spd-notes-v1' && (typeof v !== 'object' || v === null || Array.isArray(v))) return null;
+    if(k === DARK_KEY && !(v === '1' || v === '0' || v === 1 || v === 0)) return null;
+    try{ JSON.stringify(v); }catch(e){ return null; }
+  }
+  return keys;
+}
+function backupMsg(txt, ok){
+  var m = document.getElementById('backupMsg');
+  if(!m) return;
+  m.textContent = txt || '';
+  m.className = 'export-msg ' + (ok === true ? 'ok' : ok === false ? 'err' : '');
+}
+function renderBackupSummary(){
+  var box = document.getElementById('backupSummary');
+  if(!box) return;
+  var notes = notesAll(), noteCount = 0;
+  Object.keys(notes).forEach(function(k){ noteCount += (notes[k] || []).length; });
+  var rows = [
+    {n: wlLoad().length, l: 'عنصر في قائمة المراقبة'},
+    {n: Object.keys(draftLoad()).length, l: 'عنصر في مسودة الطلبية'},
+    {n: tplLoad().length, l: 'قالب طلبية محفوظ'},
+    {n: noteCount, l: 'ملاحظة على الأصناف'}
+  ];
+  box.innerHTML = rows.map(function(r){
+    return '<div><b>' + r.n.toLocaleString('en-US') + '</b><span>' + esc(r.l) + '</span></div>';
+  }).join('');
+}
+function backupDownload(){
+  var obj = backupBuild();
+  var n = Object.keys(obj.state).length;
+  exportFile('spare-parts-backup.json', JSON.stringify(obj, null, 2), 'application/json;charset=utf-8',
+    'نسخة احتياطية من حالة اللوحة على هذا الجهاز — ' + n.toLocaleString('en-US') + ' مفتاح محفوظ · تاريخ البيانات: ' + (obj.dataDate || '—'));
+}
+function backupRestoreFile(file){
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var obj = null;
+    try{ obj = JSON.parse(String(reader.result || '')); }catch(e){ obj = null; }
+    var keys = obj ? backupValidate(obj) : null;
+    if(!keys){
+      backupMsg('ملف النسخة غير صالح', false);
+      return;
+    }
+    /* Fully validated above — only now is anything written. */
+    try{
+      keys.forEach(function(k){
+        var v = obj.state[k];
+        localStorage.setItem(k, (typeof v === 'string') ? v : JSON.stringify(v));
+      });
+    }catch(e){
+      backupMsg('ملف النسخة غير صالح', false);
+      return;
+    }
+    WATCH = wlLoad();
+    DRAFT = draftLoad();
+    applyDarkModeFromStorage();
+    renderAll();
+    renderTplList();
+    renderBackupSummary();
+    backupMsg('تمت الاستعادة — ' + keys.length.toLocaleString('en-US') + ' عناصر', true);
+  };
+  reader.onerror = function(){ backupMsg('ملف النسخة غير صالح', false); };
+  reader.readAsText(file);
+}
+/* --- Dark mode toggle --- */
+function darkIsOn(){
+  if(document.body.classList.contains('dark')) return true;
+  if(document.body.classList.contains('force-light')) return false;
+  try{ return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); }catch(e){ return false; }
+}
+function darkSet(on, store){
+  document.body.classList.toggle('dark', !!on);
+  document.body.classList.toggle('force-light', !on);
+  if(store){ try{ localStorage.setItem(DARK_KEY, on ? '1' : '0'); }catch(e){} }
+  var tg = document.getElementById('darkModeToggle');
+  if(tg) tg.checked = !!on;
+}
+function applyDarkModeFromStorage(){
+  var pref = null;
+  try{ pref = localStorage.getItem(DARK_KEY); }catch(e){}
+  if(pref === '1') darkSet(true, false);
+  else if(pref === '0') darkSet(false, false);
+  else {
+    document.body.classList.remove('dark'); document.body.classList.remove('force-light');
+    var tg = document.getElementById('darkModeToggle');
+    if(tg) tg.checked = darkIsOn();
+  }
+}
+(function(){
+  var tg = document.getElementById('darkModeToggle');
+  if(tg){
+    tg.checked = darkIsOn();
+    tg.addEventListener('change', function(){ darkSet(tg.checked, true); });
+  }
+  var dl = document.getElementById('backupDownload');
+  if(dl) dl.addEventListener('click', backupDownload);
+  var fi = document.getElementById('backupFile');
+  if(fi) fi.addEventListener('change', function(){
+    backupRestoreFile(fi.files && fi.files[0]);
+    fi.value = '';
+  });
+  var tabBtn = document.querySelector('nav.tabs button[data-tab="backup"]');
+  if(tabBtn) tabBtn.addEventListener('click', renderBackupSummary);
+  renderBackupSummary();
 })();
 </script>
 
