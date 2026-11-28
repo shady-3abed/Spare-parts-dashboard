@@ -5223,6 +5223,13 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
    failed or stale check retries with backoff, and coming back online or
    returning to the tab triggers a fresh check right away. If every attempt
    fails, the embedded copy simply stays in place, so the page never breaks.
+   The last copy that was actually applied is also kept on this device
+   (localStorage, key spd-live-data-v1): a reload always boots from the
+   copy embedded in the page, so without that cache a refresh fell back
+   to the embedded 27 November snapshot even right after a successful
+   update. On load, a cached copy newer than the embedded one is
+   restored before the GitHub check runs, and the check then proceeds
+   exactly as before for anything newer still.
    The «تحديث البيانات» button in the header forces a fresh fetch on demand
    (even after a successful one), and the status line next to it always says
    whether the data on screen is live from GitHub or the embedded fallback,
@@ -5312,6 +5319,24 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
       try { return JSON.parse(fromBase64Utf8(d.content)); } catch(e){ return null; }
     }
     return d;
+  }
+  /* Device cache of the last applied dataset — see the header comment of
+     this block. Saves and reads are fully guarded: a full quota, blocked
+     storage (some in-app webviews), or a corrupt entry simply disables
+     the cache and the page behaves exactly as it did without it. */
+  var CACHE_KEY = 'spd-live-data-v1';
+  function cacheSave(d){
+    try{
+      if(d && d.generated) localStorage.setItem(CACHE_KEY, JSON.stringify(d));
+    }catch(e){}
+  }
+  function cacheLoad(){
+    try{
+      var raw = localStorage.getItem(CACHE_KEY);
+      if(!raw) return null;
+      var d = JSON.parse(raw);
+      return looksValid(d) ? d : null;
+    }catch(e){ return null; }
   }
   function fetchJson(url, ctrl){
     return new Promise(function(resolve, reject){
@@ -5531,6 +5556,10 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
     var keys = ['machines','catalog','usage','stock_analysis','integrity','watchlist','sync_preview','changelog_recent','search_history'];
     for(var i=0;i<keys.length;i++){ if(!remote || !Array.isArray(remote[keys[i]])) return false; }
     if(JSON.stringify(remote)===JSON.stringify(DATA)) return 'same';
+    /* Keep the raw fetched copy on the device BEFORE the merges and the
+       local stock changes below mutate it, so a reload restores exactly
+       this version instead of falling back to the embedded snapshot. */
+    cacheSave(remote);
     DATA = remote; MACHINES = DATA.machines; CAT = DATA.catalog; USAGE = DATA.usage;
     RAW_CAT = DATA.catalog; RAW_USAGE = DATA.usage;
     applyCatalogMerges();
@@ -5603,11 +5632,28 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
         if(live) statusLive(' — تعذّر الاتصال بـ GitHub الآن، فما زلت ترى آخر بيانات تم جلبها. جرّب مرة أخرى بعد قليل.' + diag);
         else statusEmbedded(' — تعذّر الاتصال بـ GitHub الآن، فما زلت ترى النسخة المدمجة. جرّب مرة أخرى بعد قليل.' + diag);
       } else {
-        if(!live) statusEmbedded('');
+        if(live && fromCache) statusLive(' — هذه آخر نسخة محفوظة على هذا الجهاز من آخر تحديث ناجح، وتعذّر التحقق من GitHub الآن.');
+        else if(!live) statusEmbedded('');
         scheduleRetry(); /* network hiccup: keep the current data for now, try again shortly */
       }
     });
   }
+  /* Restore the last applied copy first when it is newer than the copy
+     embedded in the page, so a refresh keeps the newest data the reader
+     already fetched instead of reverting to the embedded snapshot. The
+     GitHub check below still runs and can offer or apply anything newer. */
+  var fromCache = false;
+  (function(){
+    var cached = cacheLoad();
+    if(cached && cached.generated && DATA.generated && String(cached.generated) > String(DATA.generated)){
+      try{
+        if(applyRemote(cached) === 'applied'){
+          fromCache = true; live = true;
+          try{ onRemoteUpdateApplied(); }catch(e){}
+        }
+      }catch(e){}
+    }
+  })();
   setStatus('busy', 'جارٍ التحقق من أحدث البيانات على GitHub…');
   loadRemote(false);
   if(btn) btn.addEventListener('click', function(){ attempt = 0; loadRemote(true); });
