@@ -5234,8 +5234,17 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
    (even after a successful one), and the status line next to it always says
    whether the data on screen is live from GitHub or the embedded fallback,
    plus the date of the data being shown.
-   Three independent channels race to get the file, and the first complete,
-   valid copy from any of them wins:
+   Three independent channels race to get the file, and the NEWEST valid
+   copy wins — never simply the fastest. That distinction turned out to be
+   the whole bug behind «التحديث واقف على 27 نوفمبر»: the CDN mirrors
+   (jsDelivr and githack) keep serving a cached older copy of the file
+   long after GitHub itself has the new one (verified directly against
+   the live repo: both mirrors still served the 27 November file while
+   raw.githubusercontent.com already had 28 November), and in a
+   first-response-wins race the fast stale mirror beat the authoritative
+   sources almost every time, so the check kept "updating" to the old
+   copy and reporting that there was nothing new. Now every channel's
+   copy is compared by its «generated» date and the newest one is used:
    1. fetch() in parallel from four sources — GitHub's raw host, the jsDelivr
       CDN, the GitHub API itself, and the githack mirror. (A fifth source,
       the Statically CDN, was dropped: it answers this repo's URL with
@@ -5268,7 +5277,9 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
     if(box){ box.classList.toggle('live', mode==='live'); box.classList.toggle('busy', mode==='busy'); }
     if(txt) txt.innerHTML = html;
     if(btn){
-      btn.disabled = (mode==='busy');
+      /* The button is never disabled: a disabled button swallows taps
+         entirely, and a tap on «تحديث البيانات» during a long automatic
+         check must still register (it is queued — see loadRemote). */
       btn.textContent = (mode==='busy') ? 'جارٍ التحديث…' : '↻ تحديث البيانات';
     }
   }
@@ -5353,37 +5364,77 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
       }).then(function(d){ resolve(normalizeData(d)); }, function(err){ if(to) clearTimeout(to); reject(err); });
     });
   }
-  function fetchFirst(notes){
-    /* All sources race in parallel and the first complete, valid file wins,
-       so one slow or black-holed host can neither delay nor sink the update. */
+  function pickNewest(list){
+    var best = null;
+    for(var i=0;i<list.length;i++){
+      var d = list[i];
+      if(!d) continue;
+      if(!best || String(d.generated || '') > String(best.generated || '')) best = d;
+    }
+    return best;
+  }
+  /* Resolve with the NEWEST valid dataset among several competing
+     promises, compared by the «generated» date inside the data — see the
+     header comment of this block for why the fastest answer cannot be
+     trusted (stale CDN mirrors). Normally waits until every promise
+     settles; finishes early (after graceMs) once a copy strictly newer
+     than hurryGen — the date of the data already on screen — has
+     arrived, since a not-newer copy proves nothing and must not cut the
+     wait short while an authoritative channel is still answering; a
+     hard deadline (hardMs) resolves with the best copy available so
+     far. Rejects only when every promise failed or returned invalid
+     data. */
+  function newestOf(promises, graceMs, hardMs, hurryGen){
     return new Promise(function(resolve, reject){
-      var remaining = SOURCES.length, finished = false;
-      var ctrls = [];
-      for(var k=0;k<SOURCES.length;k++) ctrls.push(('AbortController' in window) ? new AbortController() : null);
-      function abortRest(){
-        for(var i=0;i<ctrls.length;i++){ if(ctrls[i]) try{ ctrls[i].abort(); }catch(e){} }
+      var results = [], left = promises.length, done = false;
+      var graceTimer = null, hardTimer = null;
+      function finish(){
+        if(done) return;
+        done = true;
+        if(graceTimer) clearTimeout(graceTimer);
+        if(hardTimer) clearTimeout(hardTimer);
+        var best = pickNewest(results);
+        if(best) resolve(best);
+        else reject(new Error('فشلت كل قنوات الجلب'));
       }
-      function failed(err){
-        if(finished) return;
-        remaining--;
-        if(remaining <= 0){ finished = true; reject(err || new Error('تعذّر جلب البيانات من كل المصادر')); }
-      }
-      SOURCES.forEach(function(url, idx){
-        fetchJson(url, ctrls[idx]).then(function(d){
-          if(finished) return;
-          if(!looksValid(d)){
-            if(notes) notes.push(hostLabel(url) + ' (fetch): بيانات غير مكتملة');
-            failed(new Error('بيانات غير مكتملة من ' + url));
-            return;
+      if(!left){ reject(new Error('لا توجد قنوات جلب')); return; }
+      hardTimer = setTimeout(function(){ if(results.length) finish(); }, hardMs);
+      promises.forEach(function(p){
+        p.then(function(d){
+          if(d && looksValid(d)) results.push(d);
+          left--;
+          if(left <= 0){ finish(); return; }
+          var best = pickNewest(results);
+          if(best && String(best.generated || '') > String(hurryGen || '') && !graceTimer){
+            graceTimer = setTimeout(finish, graceMs);
           }
-          finished = true; abortRest(); resolve(d);
-        }, function(err){
-          if(window.console && console.warn) console.warn('تعذّر جلب البيانات من ' + url, err && err.message ? err.message : err);
-          if(notes) notes.push(hostLabel(url) + ' (fetch): ' + errText(err));
-          failed(err);
+        }, function(){
+          left--;
+          if(left <= 0) finish();
         });
       });
     });
+  }
+  function fetchNewest(notes){
+    /* All sources load in parallel, but the winner is the newest valid
+       copy, not the fastest one (see newestOf above), so one slow or
+       black-holed host can neither delay the update past its own
+       timeout nor let a stale mirror copy win the race. */
+    var promises = SOURCES.map(function(url){
+      var ctrl = ('AbortController' in window) ? new AbortController() : null;
+      return fetchJson(url, ctrl).then(function(d){
+        if(!looksValid(d)){
+          if(notes) notes.push(hostLabel(url) + ' (fetch): بيانات غير مكتملة');
+          throw new Error('بيانات غير مكتملة من ' + url);
+        }
+        return d;
+      }, function(err){
+        if(window.console && console.warn) console.warn('تعذّر جلب البيانات من ' + url, err && err.message ? err.message : err);
+        if(notes) notes.push(hostLabel(url) + ' (fetch): ' + errText(err));
+        throw err;
+      });
+    });
+    return newestOf(promises, 4000, 20000, DATA && DATA.generated);
   }
   function xhrJson(url){
     return new Promise(function(resolve, reject){
@@ -5407,14 +5458,18 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
       }catch(e){ reject(e); }
     });
   }
+  /* XHR fallback order: the authoritative GitHub hosts first, the CDN
+     mirrors (which may serve a stale cached copy) only as a last resort. */
+  var XHR_ORDER = [0, 2, 1, 3];
   function xhrFirst(idx, notes){
-    return xhrJson(SOURCES[idx]).then(function(d){
-      if(!looksValid(d)) throw new Error('بيانات غير مكتملة من ' + SOURCES[idx]);
+    var url = SOURCES[XHR_ORDER[idx]];
+    return xhrJson(url).then(function(d){
+      if(!looksValid(d)) throw new Error('بيانات غير مكتملة من ' + url);
       return d;
     }).catch(function(err){
-      if(window.console && console.warn) console.warn('تعذّر جلب البيانات (XHR) من ' + SOURCES[idx], err && err.message ? err.message : err);
-      if(notes) notes.push(hostLabel(SOURCES[idx]) + ' (XHR): ' + errText(err));
-      if(idx + 1 < SOURCES.length) return xhrFirst(idx + 1, notes);
+      if(window.console && console.warn) console.warn('تعذّر جلب البيانات (XHR) من ' + url, err && err.message ? err.message : err);
+      if(notes) notes.push(hostLabel(url) + ' (XHR): ' + errText(err));
+      if(idx + 1 < XHR_ORDER.length) return xhrFirst(idx + 1, notes);
       throw err;
     });
   }
@@ -5475,31 +5530,17 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
       throw err;
     });
   }
-  function firstSuccess(list){
-    return new Promise(function(resolve, reject){
-      var left = list.length, done = false, lastErr = null;
-      if(!left){ reject(new Error('لا توجد قنوات جلب')); return; }
-      list.forEach(function(p){
-        p.then(function(v){
-          if(!done){ done = true; resolve(v); }
-        }, function(e){
-          lastErr = e;
-          left--;
-          if(left <= 0 && !done){ done = true; reject(lastErr || new Error('فشلت كل قنوات الجلب')); }
-        });
-      });
-    });
-  }
   function fetchRemote(){
-    /* fetch() across the sources and the script-tag channel race; if both
-       fail, the sources are retried over XMLHttpRequest before giving up.
-       Every failure is noted, and the final error carries the notes so the
-       status line can show exactly what each source reported. */
+    /* fetch() across the sources and the script-tag channel compete, and
+       the NEWEST valid copy wins (see newestOf); if both channels fail,
+       the sources are retried over XMLHttpRequest before giving up.
+       Every failure is noted, and the final error carries the notes so
+       the status line can show exactly what each source reported. */
     var notes = [];
     var channels = [];
-    channels.push(window.fetch ? fetchFirst(notes) : Promise.reject(new Error('fetch unavailable')));
+    channels.push(window.fetch ? fetchNewest(notes) : Promise.reject(new Error('fetch unavailable')));
     channels.push(jsonpRemote(notes));
-    return firstSuccess(channels).catch(function(){
+    return newestOf(channels, 4000, 60000, DATA && DATA.generated).catch(function(){
       return xhrFirst(0, notes);
     }).catch(function(){
       var err = new Error('تعذّر جلب البيانات من كل المصادر والقنوات');
@@ -5578,8 +5619,17 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
     renderAll();
     return 'applied';
   }
+  var queuedManual = false;
   function loadRemote(manual){
-    if(inFlight) return;
+    if(inFlight){
+      /* A tap during an in-flight check used to be silently dropped here,
+         so «تحديث البيانات» appeared completely dead whenever the
+         automatic check (or a retry) was still running. Queue it instead:
+         it runs as a full manual update the moment the current check
+         settles (see the end of this function). */
+      if(manual){ queuedManual = true; setStatus('busy', 'جارٍ جلب أحدث البيانات من GitHub…'); }
+      return;
+    }
     if(!manual && settled) return;
     inFlight = true;
     if(manual) setStatus('busy', 'جارٍ جلب أحدث البيانات من GitHub…');
@@ -5636,6 +5686,9 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
         else if(!live) statusEmbedded('');
         scheduleRetry(); /* network hiccup: keep the current data for now, try again shortly */
       }
+    }).then(function(){
+      /* Run a manual update that was queued by a tap during this check. */
+      if(queuedManual){ queuedManual = false; loadRemote(true); }
     });
   }
   /* Restore the last applied copy first when it is newer than the copy
