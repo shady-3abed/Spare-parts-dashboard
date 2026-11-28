@@ -4,7 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:,">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b2220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="قطع الغيار">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2720%27%20fill%3D%27%230f6b5c%27%2F%3E%3Cg%20fill%3D%27%23ffffff%27%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%280%2050%2050%29%27%2F%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%2845%2050%2050%29%27%2F%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%2890%2050%2050%29%27%2F%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%28135%2050%2050%29%27%2F%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%28180%2050%2050%29%27%2F%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%28225%2050%2050%29%27%2F%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%28270%2050%2050%29%27%2F%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%28315%2050%2050%29%27%2F%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%2717%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%277.5%27%20fill%3D%27%230f6b5c%27%2F%3E%3C%2Fsvg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2720%27%20fill%3D%27%230f6b5c%27%2F%3E%3Cg%20fill%3D%27%23ffffff%27%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%280%2050%2050%29%27%2F%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%2845%2050%2050%29%27%2F%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%2890%2050%2050%29%27%2F%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%28135%2050%2050%29%27%2F%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%28180%2050%2050%29%27%2F%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%28225%2050%2050%29%27%2F%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%28270%2050%2050%29%27%2F%3E%3Crect%20x%3D%2746%27%20y%3D%2723%27%20width%3D%278%27%20height%3D%2714%27%20rx%3D%272%27%20transform%3D%27rotate%28315%2050%2050%29%27%2F%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%2717%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%277.5%27%20fill%3D%27%230f6b5c%27%2F%3E%3C%2Fsvg%3E">
+<style>
+.voice-btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.voice-btn svg{flex:0 0 auto}
+.voice-btn.listening{background:var(--red);color:#fff;border-color:var(--red);animation:voicepulse 1.2s ease-in-out infinite}
+@keyframes voicepulse{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion: reduce){.voice-btn.listening{animation:none}}
+.voice-note{color:var(--red);font-size:.85rem;align-self:center}
+.voice-note:empty{display:none}
+</style>
 <title>لوحة قطع الغيار — Spare Parts Dashboard</title>
 <style>
 :root{
@@ -236,6 +252,22 @@ input.count-num{width:150px;padding:8px 12px;border:2px solid var(--accent);bord
 .walk-actions label{display:flex;flex-direction:column;gap:3px;font-size:.83rem;color:var(--muted)}
 .diff-pos{color:var(--green);font-weight:700}
 .diff-neg{color:var(--red);font-weight:700}
+.draft-bar{background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:12px 14px;margin:0 0 14px;box-shadow:var(--shadow)}
+.draft-bar .draft-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.draft-subs{display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:8px;font-size:.88rem;color:var(--muted)}
+.draft-msg{color:var(--red);font-weight:600;margin:8px 0 0}
+.draft-msg:empty{display:none}
+.health-panel{border-color:var(--accent)}
+.health-pct{font-size:2rem;font-weight:700;line-height:1.1;color:var(--accent)}
+.health-bar{height:10px;border-radius:6px;background:var(--surface2);overflow:hidden;margin:8px 0}
+.health-bar>div{height:100%;background:var(--green);transition:width .3s ease}
+@media (prefers-reduced-motion: reduce){.health-bar>div{transition:none}}
+.price-chart{margin:10px 0 4px}
+.price-chart canvas{display:block;width:100%}
+.price-chart-legend{list-style:none;margin:6px 0 0;padding:0;font-size:.85rem}
+.price-chart-legend li{margin:.2rem 0}
+input.draft-qty{width:84px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);min-height:2rem;font-variant-numeric:tabular-nums}
+input.draft-check{width:18px;height:18px;accent-color:var(--accent);cursor:pointer;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -273,6 +305,8 @@ input.count-num{width:150px;padding:8px 12px;border:2px solid var(--accent);bord
     </div>
     <div class="searchbar">
       <input type="search" id="globalSearch" placeholder="ابحث باسم القطعة أو بأي كود: New SAP / SAP / W&H / Lemo / Kampf / رقم PR…" aria-label="بحث شامل">
+      <button type="button" class="btn ghost voice-btn" id="voiceGlobalBtn" aria-label="بحث صوتي"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 19v3"></path></svg><span>بحث صوتي</span></button>
+      <span class="voice-note" id="voiceGlobalNote" role="status" aria-live="polite"></span>
       <span class="hint" id="searchHint">البحث يشمل الكتالوج الموحّد وكل الأكواد</span>
       <a class="btn" href="https://inventory-live-deb.pages.dev/" target="_blank" rel="noopener">اطلب قطعة — موقع المخزن</a>
     </div>
@@ -285,6 +319,7 @@ input.count-num{width:150px;padding:8px 12px;border:2px solid var(--accent);bord
       <button role="tab" data-tab="overstock" aria-selected="false">المخزون الزائد</button>
       <button role="tab" data-tab="priority" aria-selected="false">أولوية النواقص</button>
       <button role="tab" data-tab="buy" aria-selected="false">قائمة الشراء حسب المورّد</button>
+      <button role="tab" data-tab="budget" aria-selected="false">حاسبة الميزانية</button>
       <button role="tab" data-tab="pr" aria-selected="false">متابعة طلبات الشراء</button>
       <button role="tab" data-tab="reports" aria-selected="false">التقارير</button>
       <button role="tab" data-tab="quality" aria-selected="false">جودة البيانات</button>
@@ -322,6 +357,16 @@ input.count-num{width:150px;padding:8px 12px;border:2px solid var(--accent);bord
     <div class="crit-banner" id="critBanner" hidden role="alert">
       <span class="cb-text" id="critBannerText"></span>
       <button type="button" class="btn" id="critBannerBtn">عرض التنبيهات الجديدة</button>
+    </div>
+    <div class="panel health-panel" id="healthPanel">
+      <div class="detail-top" style="margin-bottom:4px">
+        <h2 style="margin:0">مؤشر صحة المخزون</h2>
+        <span class="health-pct" id="healthPct">—</span>
+      </div>
+      <div class="health-bar" aria-hidden="true"><div id="healthBarFill" style="width:0%"></div></div>
+      <p id="healthDetail" style="margin:4px 0"></p>
+      <p class="small" id="healthFormula" style="margin:2px 0"></p>
+      <p class="small" id="healthTrend" style="margin:2px 0 0"></p>
     </div>
     <div class="panel" id="watchPanel" style="border-color:var(--accent)">
       <div class="detail-top" style="margin-bottom:8px">
@@ -390,6 +435,8 @@ input.count-num{width:150px;padding:8px 12px;border:2px solid var(--accent);bord
       <label>الماكينة<select id="catMachine"><option value="">كل الماكينات</option></select></label>
       <label>حالة المخزون<select id="catStatus"><option value="">كل الحالات</option></select></label>
       <label>بحث داخل النتائج<input type="search" id="catQuery" placeholder="اسم أو كود…"></label>
+      <button type="button" class="btn ghost voice-btn" id="voiceCatBtn" aria-label="بحث صوتي في الكتالوج"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 19v3"></path></svg><span>بحث صوتي</span></button>
+      <span class="voice-note" id="voiceCatNote" role="status" aria-live="polite"></span>
       <label class="check"><input type="checkbox" id="catPricedOnly">الأصناف اللي ليها سعر فقط</label>
       <button class="btn ghost" id="catCsv">تصدير CSV</button>
       <button class="btn" id="catXlsx">تصدير Excel (.xlsx)</button>
@@ -521,9 +568,19 @@ input.count-num{width:150px;padding:8px 12px;border:2px solid var(--accent);bord
       <button class="btn" id="buyWa">مشاركة على واتساب</button>
       <button class="btn ghost" id="buyCopy">نسخ القائمة</button>
     </div>
+    <div class="draft-bar" id="draftBar">
+      <div id="draftSummary"></div>
+      <div class="draft-actions">
+        <button class="btn" id="draftWa">إرسال الطلبية واتساب</button>
+        <button class="btn ghost" id="draftCopy">نسخ الطلبية</button>
+        <button class="btn ghost" id="draftAll">تحديد الكل</button>
+        <button class="btn ghost" id="draftClear">مسح التحديد</button>
+      </div>
+      <p class="draft-msg" id="draftMsg"></p>
+    </div>
     <p class="count-note" id="buyCount"></p>
     <div class="table-wrap"><table id="buyTable">
-      <thead><tr><th>اسم القطعة</th><th>New SAP</th><th>كود المورّد</th><th class="num">المخزون</th><th class="num">الحد الأدنى</th><th class="num">إجمالي PCS</th><th class="num">كمية الطلب المقترحة</th><th class="num">سعر الوحدة ($)</th><th class="num">التكلفة الإجمالية ($)</th><th>الأولوية</th><th>أرقام PR</th></tr></thead>
+      <thead><tr><th>للطلب</th><th>اسم القطعة</th><th>New SAP</th><th>كود المورّد</th><th class="num">المخزون</th><th class="num">الحد الأدنى</th><th class="num">إجمالي PCS</th><th class="num">كمية الطلب المقترحة</th><th class="num">كمية الطلب</th><th class="num">سعر الوحدة ($)</th><th class="num">التكلفة الإجمالية ($)</th><th>الأولوية</th><th>أرقام PR</th></tr></thead>
       <tbody></tbody>
     </table></div>
     <div class="pager" id="buyPager"></div>
@@ -531,6 +588,19 @@ input.count-num{width:150px;padding:8px 12px;border:2px solid var(--accent);bord
   </section>
 
   <!-- ===== PR follow-up ===== -->
+  <!-- ===== Budget calculator ===== -->
+  <section class="view" id="view-budget">
+    <h2>حاسبة الميزانية</h2>
+    <p class="count-note" id="budgetNote"></p>
+    <form class="filters" id="budgetForm">
+      <label>الميزانية بالدولار ($)<input type="number" id="budgetAmount" min="0" step="any" value="10000" dir="ltr" style="min-width:140px"></label>
+      <button type="submit" class="btn" id="budgetSuggest">اقترح</button>
+      <button type="button" class="btn" id="budgetWa">مشاركة الاقتراح واتساب</button>
+      <button type="button" class="btn ghost" id="budgetCopy">نسخ الاقتراح</button>
+    </form>
+    <div id="budgetResults"><p class="small">اكتب الميزانية واضغط «اقترح» عشان اللوحة ترتّب لك قائمة شراء حسب الأولوية في حدود المبلغ.</p></div>
+  </section>
+
   <section class="view" id="view-pr">
     <h2>متابعة طلبات الشراء (PR)</h2>
     <p class="count-note" id="prIntro"></p>
@@ -1628,6 +1698,77 @@ fillMachineSelect(document.getElementById('prioMachine'));
 });
 
 /* ===== Price & supplier section (part dialog) ===== */
+/* Chart points for one item's price history: every recorded price with
+   a numeric USD value, sorted ascending by PR date (the price list in
+   the dialog is newest-first; the chart reads oldest → newest). */
+function priceChartPoints(c){
+  var p = priceOf(c);
+  if(!p || !p.prices || !p.prices.length) return [];
+  var pts = [];
+  p.prices.forEach(function(x){
+    if(!x || x.price_usd===null || x.price_usd===undefined || x.price_usd==='' || isNaN(+x.price_usd)) return;
+    pts.push({date: x.pr_date || '', usd: +x.price_usd, supplier: x.supplier || '—'});
+  });
+  pts.sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); });
+  return pts;
+}
+/* Hand-drawn price-history chart on a <canvas> — no library, works
+   offline. X = PR date (points spaced in chronological order), Y = USD
+   price; every point is numbered and the legend under the chart gives
+   the same number with date, price and supplier, so it stays readable
+   on a phone. Redrawn on every dialog open (openPart calls it after
+   the dialog is shown, when the canvas has a real width). */
+function drawPriceChart(c){
+  var cv = document.getElementById('priceChartCanvas');
+  if(!cv) return;
+  var pts = priceChartPoints(c);
+  if(!pts.length) return;
+  var w = cv.clientWidth || 320;
+  var hCss = pts.length===1 ? 110 : 170;
+  var dpr = window.devicePixelRatio || 1;
+  cv.style.height = hCss + 'px';
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(hCss * dpr);
+  var ctx = cv.getContext('2d');
+  if(!ctx) return;
+  ctx.scale(dpr, dpr);
+  var css = getComputedStyle(document.documentElement);
+  function vcol(name, fb){ var v = (css.getPropertyValue(name) || '').trim(); return v || fb; }
+  var ink = vcol('--ink', '#222'), muted = vcol('--muted', '#777'),
+      accent = vcol('--accent', '#0b6bcb'), line = vcol('--line', '#ccc');
+  var vals = pts.map(function(pt){ return pt.usd; });
+  var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+  if(min === max){ min = min - Math.max(1, min * 0.1); max = max + Math.max(1, max * 0.1); }
+  var padT = 20, padB = 20, padX = 30;
+  function X(i){ return pts.length===1 ? w/2 : padX + i * (w - padX*2) / (pts.length - 1); }
+  function Y(v){ return padT + (1 - (v - min) / (max - min)) * (hCss - padT - padB); }
+  ctx.strokeStyle = line; ctx.fillStyle = muted;
+  ctx.lineWidth = 1; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+  /* min / max guides */
+  ctx.beginPath(); ctx.moveTo(4, Y(max)); ctx.lineTo(w - 4, Y(max)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(4, Y(min)); ctx.lineTo(w - 4, Y(min)); ctx.stroke();
+  ctx.fillText('$' + fmtMoney(max), 4, Y(max) - 4);
+  ctx.fillText('$' + fmtMoney(min), 4, Y(min) + 13);
+  /* connecting line */
+  if(pts.length > 1){
+    ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.beginPath();
+    pts.forEach(function(pt, i){ if(i === 0) ctx.moveTo(X(i), Y(pt.usd)); else ctx.lineTo(X(i), Y(pt.usd)); });
+    ctx.stroke();
+  }
+  /* points: numbered dots + price label above, date below */
+  ctx.lineWidth = 1;
+  pts.forEach(function(pt, i){
+    var x = X(i), y = Y(pt.usd);
+    ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    ctx.fillText(String(i + 1), x, y + 4);
+    ctx.fillStyle = ink;
+    ctx.fillText('$' + fmtMoney(pt.usd), x, Math.max(11, y - 14));
+    ctx.fillStyle = muted;
+    ctx.fillText(pt.date || '—', x, hCss - 5);
+    ctx.textAlign = 'left';
+  });
+}
 function priceSectionHtml(c){
   var p = priceOf(c);
   var h = '<h3>السعر والمورّد</h3>';
@@ -1637,6 +1778,17 @@ function priceSectionHtml(c){
     + '<div><b class="ltr">€' + fmtMoney(p.price_eur) + '</b><span>السعر الأساسي (يورو)</span></div>'
     + '<div><b dir="auto">' + esc(p.supplier || '—') + '</b><span>مورّد أحدث سعر</span></div></div>';
   if(p.prices && p.prices.length){
+    var chartPts = priceChartPoints(c);
+    if(chartPts.length){
+      h += '<div class="price-chart"><p style="margin:0 0 4px"><b>تاريخ السعر بالدولار</b> <span class="small">(من الأقدم للأحدث)</span></p>'
+        + '<canvas id="priceChartCanvas" role="img" aria-label="رسم بياني لتاريخ سعر الصنف بالدولار"></canvas>'
+        + (chartPts.length===1 ? '<p class="small" style="margin:4px 0 0">سعر واحد مسجل</p>' : '')
+        + '<ul class="price-chart-legend">'
+        + chartPts.map(function(pt, i){
+            return '<li><b>' + (i + 1) + '.</b> <span class="ltr">' + esc(pt.date || '—') + '</span> · <b class="ltr">$' + fmtMoney(pt.usd) + '</b> · <span dir="auto">' + esc(pt.supplier) + '</span></li>';
+          }).join('')
+        + '</ul></div>';
+    }
     h += '<div class="table-wrap"><table><thead><tr><th class="num">السعر ($)</th><th class="num">السعر (€)</th><th>المورّد</th><th>رقم PR</th><th>تاريخ PR</th></tr></thead><tbody>'
       + p.prices.map(function(x){
           return '<tr><td class="num ltr">' + fmtMoney(x.price_usd) + '</td><td class="num ltr">' + fmtMoney(x.price_eur) + '</td><td dir="auto">' + esc(x.supplier || '—') + '</td><td class="ltr">' + esc(x.pr_no || '—') + '</td><td class="ltr">' + esc(x.pr_date || '—') + '</td></tr>';
@@ -1645,6 +1797,36 @@ function priceSectionHtml(c){
       + '<p class="small">كل الأسعار المسجلة لهذا الصنف في أوامر الشراء (ملفات حالة الـ PR)، من الأحدث للأقدم — والسعر الأساسي بالأعلى هو الأحدث.</p>';
   }
   return h;
+}
+
+/* ===== Single-part WhatsApp share text =====
+   One formatted message for a single catalog item: name, New SAP and
+   vendor codes, stock, min, status, machines/PCS when recorded, and the
+   recorded price + its supplier when the item has one («لا يوجد سعر
+   مسجل» otherwise). Works for items with or without a New SAP code and
+   with or without a recorded price. */
+function partShareText(ci){
+  var c=CAT[ci]; if(!c) return '';
+  var lines=['*قطعة غيار: '+(c.name||'—')+'*'];
+  lines.push('New SAP: '+(c.newsap? c.newsap : 'غير مسجل'));
+  var codes=[];
+  if(c.sap) codes.push('SAP: '+c.sap);
+  if(c.vendor) codes.push('كود المورّد: '+c.vendor);
+  if(c.succ) codes.push('البديل (Successor): '+c.succ);
+  if(codes.length) lines.push(codes.join(' · '));
+  lines.push('المخزون: '+effStock(c).toLocaleString('en-US')+' · الحد الأدنى: '+((c.min===null||c.min===undefined)? 'غير مسجل' : (+c.min).toLocaleString('en-US')));
+  lines.push('الحالة: '+(STATUS_AR[c.status]||c.status||'—'));
+  var rows=(usageByCat[ci]||[]);
+  if(rows.length){
+    lines.push('الماكينات: '+rows.map(function(u){ return MACHINES[u[1]]+' — '+(u[2]||0).toLocaleString('en-US')+' PCS'; }).join(' · '));
+    lines.push('إجمالي PCS: '+(c.pcs||0).toLocaleString('en-US'));
+  }
+  var pr=priceOf(c);
+  if(pr) lines.push('السعر: $'+fmtMoney(pr.price_usd)+' — مورّد السعر: '+(pr.supplier||'—'));
+  else lines.push('لا يوجد سعر مسجل');
+  if(c.vtype) lines.push('المورّد المسجل في الشيت: '+c.vtype);
+  if(c.prs && c.prs.length) lines.push('أرقام PR: '+c.prs.join(', '));
+  return lines.join('\n');
 }
 
 /* ===== Part detail dialog ===== */
@@ -1676,6 +1858,10 @@ function openPart(ci){
     + '</div>'
     + '<div class="order-box"><a class="btn" href="https://inventory-live-deb.pages.dev/" target="_blank" rel="noopener">اطلب القطعة — موقع المخزن</a>'
     + '<p class="small" style="margin:6px 0 0">في الموقع افتح تبويب «طلبات الرصيد اليدوية» واختار الصنف من القايمة.</p></div>'
+    + '<div class="item-tools">'
+    + '<button type="button" class="btn" id="dlgShareWa">مشاركة واتساب</button>'
+    + '<button type="button" class="btn ghost" id="dlgShareCopy">نسخ بيانات الصنف</button>'
+    + '</div>'
     + '<div class="linkbox"><p style="margin:0 0 6px"><b>الرابط المباشر لهذا الصنف</b> — يفتح بطاقته مباشرة في اللوحة:</p>'
     + '<p class="ltr link-url">'+esc(itemLink(c))+'</p>'
     + '<div class="linkrow"><span class="qrbox">'+(qrSvg(itemLink(c)) || '<span class="small">رمز QR غير متاح حالياً (تعذّر تحميل مكوّن توليده) — استخدم الرابط المكتوب بالأعلى.</span>')+'</span>'
@@ -1711,6 +1897,10 @@ function openPart(ci){
   if(shelfBtn) shelfBtn.addEventListener('click', function(){ openShelfCard(ci); });
   var copyBtn = document.getElementById('dlgCopyLink');
   if(copyBtn) copyBtn.addEventListener('click', function(){ copyPlainText(itemLink(CAT[ci]), copyBtn, 'item-link.txt'); });
+  var shareWaBtn = document.getElementById('dlgShareWa');
+  if(shareWaBtn) shareWaBtn.addEventListener('click', function(){ openWhatsApp(partShareText(ci)); });
+  var shareCopyBtn = document.getElementById('dlgShareCopy');
+  if(shareCopyBtn) shareCopyBtn.addEventListener('click', function(){ copyPlainText(partShareText(ci), shareCopyBtn, 'part-share.txt'); });
   if(editMode){
     var ab=document.getElementById('dlgApplyEdit');
     if(ab) ab.addEventListener('click', function(){
@@ -1725,6 +1915,7 @@ function openPart(ci){
     });
   }
   if(typeof dlg.showModal==='function'){ dlg.showModal(); } else { dlg.setAttribute('open',''); }
+  drawPriceChart(c);
 }
 dlg.addEventListener('click', function(e){ if(e.target===dlg) dlg.close(); });
 
@@ -2275,6 +2466,7 @@ function buyFiltered(){
 function buyItemCost(p){ var pr=priceOf(CAT[p.ci]); return pr ? pr.price_usd * p.req : null; }
 function buyGroupCost(g){ var cost=0, unpriced=0; g.items.forEach(function(p){ var v=buyItemCost(p); if(v===null) unpriced++; else cost+=v; }); return {cost:cost, unpriced:unpriced}; }
 function renderBuy(){
+  draftPrune();
   var all=buyGroups();
   document.getElementById('buyCards').innerHTML=all.map(function(g){
     return '<button type="button" class="card" data-supplier="'+esc(g.name)+'"><span class="num" style="display:block">'+g.req.toLocaleString('en-US')+'</span><span class="lbl" style="display:block"><span class="ltr">'+esc(g.name)+'</span> — '+g.items.length.toLocaleString('en-US')+' بنداً · إجمالي كمية الطلب المقترحة</span><span class="more">عرض بنود هذا المورّد فقط &#8592;</span></button>';
@@ -2299,15 +2491,54 @@ function renderBuy(){
   slice.forEach(function(e){
     if(e.g.name!==lastGroup){
       lastGroup=e.g.name;
-      html+='<tr class="group-row"><td colspan="11"><span class="ltr">'+esc(e.g.name)+'</span> — '+e.g.items.length.toLocaleString('en-US')+' بنداً · إجمالي PCS: '+e.g.pcs.toLocaleString('en-US')+' · إجمالي كمية الطلب المقترحة: '+e.g.req.toLocaleString('en-US')+' · إجمالي التكلفة التقديرية: <span class="ltr">$'+fmtMoney(e.g._cost)+'</span>'+(e.g._unpriced? ' ('+e.g._unpriced.toLocaleString('en-US')+' بند بلا سعر — مستثنى من التكلفة)':'')+'</td></tr>';
+      html+='<tr class="group-row"><td colspan="13"><span class="ltr">'+esc(e.g.name)+'</span> — '+e.g.items.length.toLocaleString('en-US')+' بنداً · إجمالي PCS: '+e.g.pcs.toLocaleString('en-US')+' · إجمالي كمية الطلب المقترحة: '+e.g.req.toLocaleString('en-US')+' · إجمالي التكلفة التقديرية: <span class="ltr">$'+fmtMoney(e.g._cost)+'</span>'+(e.g._unpriced? ' ('+e.g._unpriced.toLocaleString('en-US')+' بند بلا سعر — مستثنى من التكلفة)':'')+'</td></tr>';
     }
     var c=CAT[e.p.ci];
     var pr=priceOf(c);
-    html+='<tr class="clickable" data-ci="'+e.p.ci+'"><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="ltr">'+num(c.vendor)+'</td><td class="num">'+effStock(c)+'</td><td class="num">'+num(c.min)+'</td><td class="num">'+num(c.pcs)+'</td><td class="num"><b>'+e.p.req.toLocaleString('en-US')+'</b></td><td class="num ltr">'+(pr? '$'+fmtMoney(pr.price_usd) : '—')+'</td><td class="num ltr">'+(pr? '$'+fmtMoney(pr.price_usd*e.p.req) : '—')+'</td><td><span class="badge b-P'+e.p.tier+'">'+PRIO_LABEL[e.p.tier]+'</span></td><td class="ltr">'+(c.prs.length?esc(c.prs.join(', ')):'—')+'</td></tr>';
+    var dk=itemKey(c), dSel=(dk in DRAFT), dQty=dSel? DRAFT[dk] : e.p.req;
+    html+='<tr class="clickable" data-ci="'+e.p.ci+'"><td><input type="checkbox" class="draft-check" data-ci="'+e.p.ci+'"'+(dSel?' checked':'')+' aria-label="تحديد الصنف للطلب"></td><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="ltr">'+num(c.vendor)+'</td><td class="num">'+effStock(c)+'</td><td class="num">'+num(c.min)+'</td><td class="num">'+num(c.pcs)+'</td><td class="num"><b>'+e.p.req.toLocaleString('en-US')+'</b></td><td class="num"><input type="number" class="draft-qty" data-ci="'+e.p.ci+'" min="0" step="any" value="'+dQty+'" aria-label="كمية الطلب"></td><td class="num ltr">'+(pr? '$'+fmtMoney(pr.price_usd) : '—')+'</td><td class="num ltr draft-cost" data-ci="'+e.p.ci+'">'+(pr? '$'+fmtMoney(pr.price_usd*dQty) : '—')+'</td><td><span class="badge b-P'+e.p.tier+'">'+PRIO_LABEL[e.p.tier]+'</span></td><td class="ltr">'+(c.prs.length?esc(c.prs.join(', ')):'—')+'</td></tr>';
   });
-  document.querySelector('#buyTable tbody').innerHTML=html || '<tr><td colspan="11" class="empty">لا توجد نتائج مطابقة</td></tr>';
+  document.querySelector('#buyTable tbody').innerHTML=html || '<tr><td colspan="13" class="empty">لا توجد نتائج مطابقة</td></tr>';
   document.querySelectorAll('#buyTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); }); });
+  document.querySelectorAll('#buyTable .draft-check').forEach(function(cb){
+    cb.addEventListener('click', function(ev){ ev.stopPropagation(); });
+    cb.addEventListener('change', function(){
+      var ci=+cb.dataset.ci;
+      var row=cb.closest('tr');
+      var qIn=row? row.querySelector('.draft-qty') : null;
+      if(cb.checked){
+        var v=qIn? parseFloat(qIn.value) : NaN;
+        var def=prioOf(CAT[ci]).req;
+        draftSet(ci, (isFinite(v)&&v>0)? v : (def>0? def : 1));
+      } else draftSet(ci, null);
+      draftMsg('');
+      updateDraftCost(ci);
+      renderBuySummary();
+    });
+  });
+  document.querySelectorAll('#buyTable .draft-qty').forEach(function(qIn){
+    qIn.addEventListener('click', function(ev){ ev.stopPropagation(); });
+    qIn.addEventListener('input', function(){
+      var ci=+qIn.dataset.ci;
+      var v=parseFloat(qIn.value);
+      if(isFinite(v)&&v>0){
+        draftSet(ci, v);
+        var row=qIn.closest('tr');
+        var cb=row? row.querySelector('.draft-check') : null;
+        if(cb) cb.checked=true;
+        draftMsg('');
+      }
+      updateDraftCost(ci);
+      renderBuySummary();
+    });
+    qIn.addEventListener('change', function(){
+      var ci=+qIn.dataset.ci;
+      var v=parseFloat(qIn.value);
+      if(!(isFinite(v)&&v>0)) qIn.value=draftQtyOf(ci);
+    });
+  });
   buyState.page=renderPager(document.getElementById('buyPager'), flat.length, buyState.page, function(p){ buyState.page=p; renderBuy(); });
+  renderBuySummary();
   buyState.current=groups;
 }
 document.getElementById('buySupplier').addEventListener('change', function(){ buyState.page=1; renderBuy(); });
@@ -2368,12 +2599,305 @@ document.getElementById('prioCopy').addEventListener('click', function(){ copyPl
 document.getElementById('buyWa').addEventListener('click', function(){ openWhatsApp(buyWaText()); });
 document.getElementById('buyCopy').addEventListener('click', function(){ copyPlainText(buyWaText(), this, 'purchase-by-supplier.txt'); });
 
+/* ===== Editable order draft (buy tab) =====
+   A checkbox + editable order quantity per buy-list row. The draft is
+   keyed by itemKey (New SAP, else the item name) — the same identity the
+   watchlist uses — and kept on this device only in localStorage, in the
+   same pattern as the watchlist, so it survives data refreshes from
+   GitHub (applyRemote swaps DATA/CAT, never the draft). Entries whose
+   item disappears from the catalog are pruned quietly on the next
+   buy-tab render; everything else is kept. A row's quantity defaults to
+   the suggested order quantity, and the cost of a selected row follows
+   its draft quantity (price × draft qty). Selection is independent of
+   the supplier filter and the search box: the summary counts every
+   selected item, filtered or not. */
+var DRAFT_KEY='spd-order-draft-v1';
+function draftLoad(){
+  try{
+    var v=localStorage.getItem(DRAFT_KEY);
+    var o=v? JSON.parse(v) : null;
+    if(!o || typeof o!=='object' || Array.isArray(o)) return {};
+    var out={};
+    Object.keys(o).forEach(function(k){ var n=Number(o[k]); if(k && isFinite(n) && n>0) out[k]=n; });
+    return out;
+  }catch(e){ return {}; }
+}
+var DRAFT=draftLoad();
+function draftSave(){ try{ localStorage.setItem(DRAFT_KEY, JSON.stringify(DRAFT)); }catch(e){} }
+function draftSet(ci, qty){
+  var k=itemKey(CAT[ci]);
+  if(qty===null || qty===undefined) delete DRAFT[k]; else DRAFT[k]=qty;
+  draftSave();
+}
+function draftQtyOf(ci){ var k=itemKey(CAT[ci]); return (k in DRAFT)? DRAFT[k] : prioOf(CAT[ci]).req; }
+function draftPrune(){
+  if(!CAT || !CAT.length) return;
+  var alive={};
+  CAT.forEach(function(c){ alive[itemKey(c)]=1; });
+  var changed=false;
+  Object.keys(DRAFT).forEach(function(k){ if(!alive[k]){ delete DRAFT[k]; changed=true; } });
+  if(changed) draftSave();
+}
+function updateDraftCost(ci){
+  var cell=document.querySelector('#buyTable .draft-cost[data-ci="'+ci+'"]');
+  if(!cell) return;
+  var pr=priceOf(CAT[ci]);
+  cell.textContent = pr ? ('$'+fmtMoney(pr.price_usd * draftQtyOf(ci))) : '—';
+}
+function draftSelectedEntries(){
+  var out=[];
+  buyGroups().forEach(function(g){
+    g.items.forEach(function(p){
+      var k=itemKey(CAT[p.ci]);
+      if(k in DRAFT){
+        var pr=priceOf(CAT[p.ci]);
+        var q=DRAFT[k];
+        out.push({supplier:g.name, ci:p.ci, qty:q, price:(pr? pr.price_usd : null), cost:(pr? pr.price_usd*q : null)});
+      }
+    });
+  });
+  return out;
+}
+function draftMsg(txt){
+  var m=document.getElementById('draftMsg');
+  if(m) m.textContent=txt||'';
+}
+function renderBuySummary(){
+  var el=document.getElementById('draftSummary');
+  if(!el) return;
+  var entries=draftSelectedEntries();
+  if(!entries.length){
+    el.innerHTML='<b>مسودة الطلبية:</b> لا توجد أصناف محددة بعد — علّم على الأصناف من الجدول بالأسفل وعدّل كمياتها، وستُحفظ المسودة على هذا الجهاز حتى بعد تحديث البيانات.';
+    return;
+  }
+  var total=0, unpriced=0, bySup={}, order=[];
+  entries.forEach(function(e){
+    if(e.cost===null) unpriced++; else total+=e.cost;
+    var s=bySup[e.supplier];
+    if(!s){ s=bySup[e.supplier]={n:0, cost:0, unpriced:0}; order.push(e.supplier); }
+    s.n++; if(e.cost===null) s.unpriced++; else s.cost+=e.cost;
+  });
+  var h='<b>مسودة الطلبية:</b> '+entries.length.toLocaleString('en-US')+' صنف محدد · إجمالي التكلفة التقديرية: <b class="ltr">$'+fmtMoney(total)+'</b>';
+  if(unpriced) h+=' · '+unpriced.toLocaleString('en-US')+' صنف محدد بدون سعر مسجل — مستثنى من الإجمالي';
+  h+='<div class="draft-subs">'+order.map(function(name){
+    var s=bySup[name];
+    return '<span><span class="ltr">'+esc(name)+'</span>: '+s.n.toLocaleString('en-US')+' صنف · <span class="ltr">$'+fmtMoney(s.cost)+'</span>'+(s.unpriced? ' (+'+s.unpriced.toLocaleString('en-US')+' بدون سعر مسجل)':'')+'</span>';
+  }).join('')+'</div>';
+  el.innerHTML=h;
+}
+function draftWaText(){
+  var entries=draftSelectedEntries();
+  if(!entries.length) return '';
+  var total=0, unpriced=0, bySup={}, order=[];
+  entries.forEach(function(e){
+    if(e.cost===null) unpriced++; else total+=e.cost;
+    var s=bySup[e.supplier];
+    if(!s){ s=bySup[e.supplier]={items:[], cost:0, unpriced:0}; order.push(e.supplier); }
+    s.items.push(e); if(e.cost===null) s.unpriced++; else s.cost+=e.cost;
+  });
+  var lines=['*طلبية قطع غيار*',
+    fmtDay(new Date().toISOString())+' · '+entries.length.toLocaleString('en-US')+' بنداً · إجمالي التكلفة التقديرية (للأصناف المسعّرة): $'+fmtMoney(total)+(unpriced? ' · '+unpriced.toLocaleString('en-US')+' بند بدون سعر مسجل — مستثنى من الإجمالي' : ''), ''];
+  var shown=0;
+  order.forEach(function(name){
+    var s=bySup[name];
+    lines.push('*المورّد: '+name+'* — '+s.items.length.toLocaleString('en-US')+' بنداً · إجمالي المورّد: $'+fmtMoney(s.cost)+(s.unpriced? ' ('+s.unpriced.toLocaleString('en-US')+' بند بدون سعر)':''));
+    s.items.forEach(function(e){
+      if(shown>=WA_CAP) return;
+      var c=CAT[e.ci];
+      var line=(shown+1)+') '+(c.name||'—');
+      if(c.newsap) line+=' — New SAP: '+c.newsap;
+      line+=' · الكمية: '+(+e.qty).toLocaleString('en-US');
+      if(e.price!==null) line+=' · $'+fmtMoney(e.price)+' × '+(+e.qty).toLocaleString('en-US')+' = $'+fmtMoney(e.cost);
+      else line+=' · السعر غير مسجل';
+      lines.push(line); shown++;
+    });
+    lines.push('');
+  });
+  if(entries.length>WA_CAP) lines.push('…و '+(entries.length-WA_CAP).toLocaleString('en-US')+' بنداً إضافياً — القائمة الكاملة في لوحة قطع الغيار.');
+  return lines.join('\n').replace(/\n+$/,'');
+}
+document.getElementById('draftWa').addEventListener('click', function(){
+  var t=draftWaText();
+  if(!t){ draftMsg('حدّد صنفاً واحداً على الأقل من الجدول أولاً.'); return; }
+  draftMsg('');
+  openWhatsApp(t);
+});
+document.getElementById('draftCopy').addEventListener('click', function(){
+  var t=draftWaText();
+  if(!t){ draftMsg('حدّد صنفاً واحداً على الأقل من الجدول أولاً.'); return; }
+  draftMsg('');
+  copyPlainText(t, this, 'order-draft.txt');
+});
+document.getElementById('draftAll').addEventListener('click', function(){
+  buyFiltered().forEach(function(g){
+    g.items.forEach(function(p){
+      var k=itemKey(CAT[p.ci]);
+      if(!(k in DRAFT)) DRAFT[k]=p.req>0? p.req : 1;
+    });
+  });
+  draftSave();
+  draftMsg('');
+  renderBuy();
+});
+document.getElementById('draftClear').addEventListener('click', function(){
+  DRAFT={};
+  draftSave();
+  draftMsg('');
+  renderBuy();
+});
+
 /* ===== Data quality (catalog level) =====
    Checks run per catalog item (one merged item across machines), unlike
    the sheet-row integrity report in the Reports tab. «Duplicate codes»
    means the same code value (New SAP, SAP or vendor) recorded on more
    than one distinct catalog item; «duplicate names» is the reverse —
    one name carried by several items with different codes. */
+/* ===== Budget calculator =====
+   Walks the SAME priority-ordered buy list the priority and buy tabs
+   use — buildPriority(): tier 1 (قصوى) → 4 (منخفضة), then required
+   quantity desc — and takes each priced item's full suggested quantity
+   (latest price × req, the buy tab's costing) while it fits the
+   remaining budget; stops at the first priced item that does not fit
+   and reports it. Unpriced buy-list items are only counted, never
+   costed. Everything is derived from the live CAT/PRICES on every
+   render, so a GitHub data refresh (applyRemote → renderAll) recomputes
+   the suggestion with fresh prices — nothing is cached. */
+var budgetState = {text:''};
+function computeBudget(amount){
+  var list = buildPriority();
+  var remaining = amount, total = 0, included = [], unpriced = 0;
+  var firstSkipped = null, skippedPriced = 0, stopped = false;
+  list.forEach(function(p){
+    var c = CAT[p.ci];
+    var pr = priceOf(c);
+    if(!pr){ unpriced++; return; }
+    if(stopped){ skippedPriced++; return; }
+    var cost = pr.price_usd * p.req;
+    if(cost <= remaining){
+      included.push({ci:p.ci, tier:p.tier, req:p.req, unit:pr.price_usd, cost:cost,
+        supplier:(pr.supplier || supplierOf(c))});
+      total += cost; remaining -= cost;
+    } else {
+      stopped = true; skippedPriced = 1;
+      firstSkipped = {ci:p.ci, tier:p.tier, req:p.req, unit:pr.price_usd, cost:cost};
+    }
+  });
+  return {amount:amount, total:total, remaining:remaining, included:included,
+    unpriced:unpriced, skippedPriced:skippedPriced, firstSkipped:firstSkipped, buyTotal:list.length};
+}
+function budgetWaText(r){
+  var lines = ['*اقتراح شراء حسب الميزانية — لوحة قطع الغيار*',
+    'الميزانية: $' + fmtMoney(r.amount) + ' · التكلفة الإجمالية: $' + fmtMoney(r.total) + ' · المتبقي: $' + fmtMoney(r.remaining),
+    'الأصناف المشمولة: ' + r.included.length.toLocaleString('en-US') + ' صنفاً (بالترتيب حسب الأولوية)', ''];
+  r.included.forEach(function(e, i){
+    var c = CAT[e.ci];
+    lines.push((i + 1) + ') ' + (c.name || '—') + (c.newsap ? ' — New SAP: ' + c.newsap : '')
+      + ' · ' + (PRIO_LABEL[e.tier] || '') + ' · الكمية: ' + (+e.req).toLocaleString('en-US')
+      + ' · $' + fmtMoney(e.unit) + ' × ' + (+e.req).toLocaleString('en-US') + ' = $' + fmtMoney(e.cost)
+      + ' · المورّد: ' + e.supplier);
+  });
+  if(r.firstSkipped){
+    var fc = CAT[r.firstSkipped.ci];
+    lines.push('', 'توقّف الاقتراح عند: ' + (fc.name || '—') + ' — تكلفته $' + fmtMoney(r.firstSkipped.cost) + ' أكبر من المتبقي $' + fmtMoney(r.remaining) + ' (أصناف مسعّرة متخطاة: ' + r.skippedPriced.toLocaleString('en-US') + ')');
+  }
+  if(r.unpriced) lines.push('بدون سعر — لا يمكن حسابها في الميزانية: ' + r.unpriced.toLocaleString('en-US') + ' صنفاً من قائمة الشراء.');
+  return lines.join('\n');
+}
+function renderBudget(){
+  var note = document.getElementById('budgetNote');
+  var box = document.getElementById('budgetResults');
+  if(!note || !box) return;
+  var list = buildPriority();
+  var priced = 0;
+  list.forEach(function(p){ if(priceOf(CAT[p.ci])) priced++; });
+  note.textContent = 'الاقتراح مبني على قائمة الشراء الحالية (' + list.length.toLocaleString('en-US') + ' صنف تنبيه) مرتبة بنفس أولوية تبويب «أولوية النواقص»: قصوى ثم عالية ثم متوسطة ثم منخفضة، وداخل كل مستوى حسب الاحتياج (PCS) الأكبر. ملحوظة: فقط ' + priced.toLocaleString('en-US') + ' من ' + list.length.toLocaleString('en-US') + ' صنف في قائمة الشراء ليهم أسعار مسجلة، فالحاسبة تخطط للأصناف المسعّرة فقط.';
+  var inp = document.getElementById('budgetAmount');
+  var amount = inp ? Number(inp.value) : NaN;
+  if(isNaN(amount) || amount < 0){
+    box.innerHTML = '<p class="small">اكتب مبلغ ميزانية صحيح (صفر أو أكبر) واضغط «اقترح».</p>';
+    budgetState.text = '';
+    return;
+  }
+  var r = computeBudget(amount);
+  budgetState.text = budgetWaText(r);
+  var h = '<div class="kv">'
+    + '<div><b class="ltr">$' + fmtMoney(r.amount) + '</b><span>الميزانية</span></div>'
+    + '<div><b class="ltr">$' + fmtMoney(r.total) + '</b><span>التكلفة الإجمالية للمشمول</span></div>'
+    + '<div><b class="ltr">$' + fmtMoney(r.remaining) + '</b><span>الميزانية المتبقية</span></div>'
+    + '<div><b>' + r.included.length.toLocaleString('en-US') + '</b><span>صنف مشمول في الاقتراح</span></div></div>';
+  if(r.included.length){
+    h += '<div class="table-wrap budget-table-wrap"><table><thead><tr><th class="num">#</th><th>اسم القطعة</th><th>New SAP</th><th>المورّد</th><th>الأولوية</th><th class="num">الكمية</th><th class="num">سعر الوحدة ($)</th><th class="num">التكلفة ($)</th></tr></thead><tbody>'
+      + r.included.map(function(e, i){
+          var c = CAT[e.ci];
+          return '<tr class="clickable" data-ci="' + e.ci + '"><td class="num">' + (i + 1) + '</td><td dir="auto">' + esc(c.name) + '</td><td class="ltr">' + num(c.newsap) + '</td><td dir="auto">' + esc(e.supplier) + '</td><td>' + esc(PRIO_LABEL[e.tier] || '') + '</td><td class="num">' + (+e.req).toLocaleString('en-US') + '</td><td class="num ltr">' + fmtMoney(e.unit) + '</td><td class="num ltr">' + fmtMoney(e.cost) + '</td></tr>';
+        }).join('')
+      + '</tbody></table></div>';
+  } else {
+    h += '<p>لا يوجد صنف مسعّر يدخل في هذه الميزانية.</p>';
+  }
+  if(r.firstSkipped){
+    var fc = CAT[r.firstSkipped.ci];
+    h += '<p style="margin-top:10px">توقّف الاقتراح عند أول صنف لا يدخل في المتبقي: <b dir="auto">' + esc(fc.name) + '</b> (New SAP: <span class="ltr">' + num(fc.newsap) + '</span>) — تكلفته <b class="ltr">$' + fmtMoney(r.firstSkipped.cost) + '</b> أكبر من المتبقي <b class="ltr">$' + fmtMoney(r.remaining) + '</b>. الأصناف المسعّرة المتخطاة بسبب الميزانية: <b>' + r.skippedPriced.toLocaleString('en-US') + '</b> صنفاً.</p>';
+  } else if(r.skippedPriced === 0 && r.included.length){
+    h += '<p style="margin-top:10px">الميزانية غطّت كل الأصناف المسعّرة في قائمة الشراء — لا توجد أصناف متخطاة بسبب الميزانية.</p>';
+  }
+  h += '<p class="count-note" style="margin-top:8px">بدون سعر — لا يمكن حسابها في الميزانية: <b>' + r.unpriced.toLocaleString('en-US') + '</b> صنفاً من قائمة الشراء (تُعرض هنا بالعدد فقط).</p>';
+  box.innerHTML = h;
+  box.querySelectorAll('tr.clickable').forEach(function(tr){
+    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+  });
+}
+document.getElementById('budgetForm').addEventListener('submit', function(ev){ ev.preventDefault(); renderBudget(); });
+document.getElementById('budgetWa').addEventListener('click', function(){ renderBudget(); if(budgetState.text) openWhatsApp(budgetState.text); });
+document.getElementById('budgetCopy').addEventListener('click', function(){ renderBudget(); if(budgetState.text) copyPlainText(budgetState.text, this, 'budget-plan.txt'); });
+
+/* ===== Stock health index =====
+   One honest percentage from the live catalog: 100 × (1 − alerts ÷
+   catalog items), with the formula printed next to it. The trend line
+   compares today's alert count with the newest changelog entry that
+   predates the current data snapshot; when no such entry exists (no
+   changelog.json yet) it says so instead of inventing a direction.
+   Recomputed on every renderAll (including after applyRemote). */
+function healthPrevAlerts(){
+  if(typeof CL === 'undefined' || !CL || CL.state !== 'ok' || !CL.entries || !CL.entries.length) return null;
+  var gen = DATA.generated ? String(DATA.generated) : '';
+  for(var i = 0; i < CL.entries.length; i++){
+    var e = CL.entries[i];
+    if(e.alerts === null || e.alerts === undefined) continue;
+    if(gen && e.date && String(e.date) >= gen) continue;
+    return e.alerts;
+  }
+  return null;
+}
+function renderHealth(){
+  var pctEl = document.getElementById('healthPct');
+  if(!pctEl) return;
+  var total = CAT.length, alerts = ALERTS.length;
+  var pct = total ? 100 * (1 - alerts / total) : 100;
+  pctEl.textContent = (Math.round(pct * 10) / 10).toLocaleString('en-US') + '%';
+  document.getElementById('healthBarFill').style.width = pct + '%';
+  var crit = 0, below = 0, nomin = 0;
+  CAT.forEach(function(c){
+    if(c.status === 'Critical') crit++;
+    else if(c.status === 'Below Min') below++;
+    else if(c.status === 'No Min') nomin++;
+  });
+  document.getElementById('healthDetail').textContent =
+    'أصناف التنبيهات: ' + alerts.toLocaleString('en-US') + ' من إجمالي ' + total.toLocaleString('en-US') + ' صنف في الكتالوج — التفصيل حسب الحالة: حرجة ' + crit.toLocaleString('en-US') + ' · تحت الحد الأدنى ' + below.toLocaleString('en-US') + ' · بلا حد أدنى مسجل ' + nomin.toLocaleString('en-US') + '.';
+  document.getElementById('healthFormula').textContent =
+    'طريقة الحساب: 100 × (1 − ' + alerts.toLocaleString('en-US') + ' ÷ ' + total.toLocaleString('en-US') + ')';
+  var prev = healthPrevAlerts();
+  var trendEl = document.getElementById('healthTrend');
+  if(prev === null){
+    trendEl.textContent = 'الاتجاه: لا توجد بيانات سابقة للمقارنة';
+  } else {
+    var d = prev - alerts;
+    if(d > 0) trendEl.textContent = 'الاتجاه: تحسّن بـ ' + d.toLocaleString('en-US') + ' صنف منذ آخر تحديث (التنبيهات كانت ' + prev.toLocaleString('en-US') + ' وبقت ' + alerts.toLocaleString('en-US') + ')';
+    else if(d < 0) trendEl.textContent = 'الاتجاه: تراجع بـ ' + (-d).toLocaleString('en-US') + ' صنف منذ آخر تحديث (التنبيهات كانت ' + prev.toLocaleString('en-US') + ' وبقت ' + alerts.toLocaleString('en-US') + ')';
+    else trendEl.textContent = 'الاتجاه: لا تغيير في عدد التنبيهات منذ آخر تحديث (' + prev.toLocaleString('en-US') + ' تنبيه)';
+  }
+}
+
 var Q_TYPES=[
   {key:'noNewsap', l:'بدون كود New SAP'},
   {key:'noMin', l:'بدون حد أدنى (Min Stock)'},
@@ -2679,6 +3203,7 @@ function renderAll(){
   renderDashboard();
   renderWatchlist(); renderOverstock();
   renderCatalog(); renderMachine(); renderByMachine(); renderAlerts(); renderPriority(); renderBuy(); renderPr(); renderPcs(); renderSa(); renderInt(); renderSync(); renderLog(); renderQuality(); renderMgmt(); renderHistory(); renderStocktake(); renderMinfill();
+  renderHealth(); renderBudget();
   if(detailState.kind){ detailState.data=getDetailData(detailState.kind); renderDetail(); }
 }
 /* ===== Batch 3: what-changed diff, changelog timeline, management report =====
@@ -2898,14 +3423,14 @@ function clLoad(){
   function fail(){
     if(done) return;
     left--;
-    if(left <= 0){ done = true; CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); }
+    if(left <= 0){ done = true; CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); }
   }
-  if(!attempts.length){ CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); return; }
+  if(!attempts.length){ CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); return; }
   attempts.forEach(function(p){
     p.then(function(raw){
       if(done) return;
       var entries = clNormalize(raw);
-      if(entries && entries.length){ done = true; CL = {state:'ok', entries:entries}; renderChangelog(); renderNewAlerts(); }
+      if(entries && entries.length){ done = true; CL = {state:'ok', entries:entries}; renderChangelog(); renderNewAlerts(); renderHealth(); }
       else fail();
     }, fail);
   });
@@ -4037,6 +4562,102 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
     if(!document.hidden && !settled){ attempt = 0; loadRemote(false); }
   });
 })();
+})();
+</script>
+
+<script>
+/* ===== Voice search (بحث صوتي) — Idea 5 =====
+   Uses SpeechRecognition / webkitSpeechRecognition with lang 'ar-EG'.
+   Final results only: the transcript is placed in the target search box and
+   an 'input' event is dispatched, so the existing search handlers run exactly
+   as if the user typed it. Degrades gracefully where the API is unavailable
+   (e.g. in-app webviews) or microphone permission is denied. */
+(function(){
+  'use strict';
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var active = null; /* {rec, btn, labelEl, origHTML} — one session at a time */
+
+  function showNote(note, msg){
+    if(!note) return;
+    note.textContent = msg;
+    if(note._voiceTimer) clearTimeout(note._voiceTimer);
+    if(msg){
+      note._voiceTimer = setTimeout(function(){ note.textContent = ''; }, 4500);
+    }
+  }
+
+  function resetBtn(){
+    if(!active) return;
+    active.btn.classList.remove('listening');
+    active.btn.innerHTML = active.origHTML;
+    active.btn.removeAttribute('aria-pressed');
+    active = null;
+  }
+
+  function wire(btnId, inputId, noteId){
+    var btn = document.getElementById(btnId);
+    var input = document.getElementById(inputId);
+    var note = document.getElementById(noteId);
+    if(!btn || !input) return;
+    btn.addEventListener('click', function(){
+      /* Second tap while this button is listening: stop the session. */
+      if(active && active.btn === btn){
+        try { active.rec.stop(); } catch(e){}
+        return;
+      }
+      if(!SR){
+        showNote(note, 'البحث الصوتي غير متاح في هذا المتصفح — جرّب كروم');
+        return;
+      }
+      /* Stop any other running session before starting a new one. */
+      if(active){ try { active.rec.stop(); } catch(e){} resetBtn(); }
+      var rec;
+      try { rec = new SR(); } catch(e){
+        showNote(note, 'البحث الصوتي غير متاح في هذا المتصفح — جرّب كروم');
+        return;
+      }
+      rec.lang = 'ar-EG';
+      rec.interimResults = false;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+      var session = { rec: rec, btn: btn, origHTML: btn.innerHTML };
+      active = session;
+      btn.classList.add('listening');
+      btn.setAttribute('aria-pressed', 'true');
+      btn.innerHTML = '<span>جارٍ الاستماع… اضغط للإيقاف</span>';
+      showNote(note, '');
+      rec.onresult = function(ev){
+        var transcript = '';
+        for(var i = 0; i < ev.results.length; i++){
+          if(ev.results[i].isFinal && ev.results[i][0]){
+            transcript += ev.results[i][0].transcript;
+          }
+        }
+        transcript = transcript.trim();
+        if(transcript){
+          input.value = transcript;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      };
+      rec.onerror = function(ev){
+        if(ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')){
+          showNote(note, 'تم رفض إذن الميكروفون');
+        } else if(ev && ev.error && ev.error !== 'aborted' && ev.error !== 'no-speech'){
+          showNote(note, 'حدث خطأ في البحث الصوتي — حاول مرة أخرى');
+        }
+      };
+      rec.onend = function(){
+        if(active === session) resetBtn();
+      };
+      try { rec.start(); } catch(e){
+        if(active === session) resetBtn();
+        showNote(note, 'حدث خطأ في البحث الصوتي — حاول مرة أخرى');
+      }
+    });
+  }
+
+  wire('voiceGlobalBtn', 'globalSearch', 'voiceGlobalNote');
+  wire('voiceCatBtn', 'catQuery', 'voiceCatNote');
 })();
 </script>
 
