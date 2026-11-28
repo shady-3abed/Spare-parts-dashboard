@@ -96,6 +96,8 @@ button.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .filters label{display:flex;flex-direction:column;gap:3px;font-size:.83rem;color:var(--muted);flex:0 1 auto}
 .filters select,.filters input{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);min-width:150px}
 .filters input{min-width:200px}
+.filters label.check{flex-direction:row;align-items:center;gap:6px;color:var(--ink);padding-bottom:7px;cursor:pointer}
+.filters label.check input{min-width:0;width:16px;height:16px;margin:0}
 .btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:7px 16px;cursor:pointer;font-weight:600}
 .btn.ghost{background:var(--surface);color:var(--accent);border:1px solid var(--accent)}
 .btn:disabled{opacity:.45;cursor:default}
@@ -387,12 +389,13 @@ input.count-num{width:150px;padding:8px 12px;border:2px solid var(--accent);bord
       <label>الماكينة<select id="catMachine"><option value="">كل الماكينات</option></select></label>
       <label>حالة المخزون<select id="catStatus"><option value="">كل الحالات</option></select></label>
       <label>بحث داخل النتائج<input type="search" id="catQuery" placeholder="اسم أو كود…"></label>
+      <label class="check"><input type="checkbox" id="catPricedOnly">الأصناف اللي ليها سعر فقط</label>
       <button class="btn ghost" id="catCsv">تصدير CSV</button>
       <button class="btn" id="catXlsx">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="catCount"></p>
     <div class="table-wrap"><table id="catTable">
-      <thead><tr><th>اسم القطعة</th><th>New SAP</th><th>SAP</th><th>كود المورّد</th><th>النوع</th><th class="num">إجمالي PCS</th><th class="num">المخزون</th><th class="num">مخزون خارجي</th><th class="num">الحد الأدنى</th><th>الحالة</th><th class="num">ماكينات</th><th class="edit-th">المخزون (تعديل)</th><th class="edit-th">الحد الأدنى (تعديل)</th></tr></thead>
+      <thead><tr><th>اسم القطعة</th><th>New SAP</th><th>SAP</th><th>كود المورّد</th><th>النوع</th><th class="num">إجمالي PCS</th><th class="num">المخزون</th><th class="num">مخزون خارجي</th><th class="num">الحد الأدنى</th><th>الحالة</th><th class="num">ماكينات</th><th class="num">سعر الوحدة ($)</th><th>مورّد السعر</th><th class="edit-th">المخزون (تعديل)</th><th class="edit-th">الحد الأدنى (تعديل)</th></tr></thead>
       <tbody></tbody>
     </table></div>
     <div class="pager" id="catPager"></div>
@@ -1730,10 +1733,12 @@ function catFiltered(){
   var query = q || gq;
   var mi = document.getElementById('catMachine').value;
   var st = document.getElementById('catStatus').value;
+  var pricedOnly = document.getElementById('catPricedOnly').checked;
   return CAT.map(function(c,i){ return i; }).filter(function(i){
     var c=CAT[i];
     if(mi!=='' && c.machines.indexOf(+mi)===-1) return false;
     if(st && c.status!==st) return false;
+    if(pricedOnly && !priceOf(c)) return false;
     if(query && !matchesPart(c, query)) return false;
     return true;
   });
@@ -1745,9 +1750,12 @@ function renderCatalog(){
   var slice = pageSlice(idxs, catState.page);
   document.querySelector('#catTable tbody').innerHTML = slice.map(function(i){
     var c=CAT[i];
-    return '<tr class="clickable" data-ci="'+i+'"><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="ltr">'+num(c.sap)+'</td><td class="ltr">'+num(c.vendor)+'</td><td>'+esc(c.vtype||'—')+'</td><td class="num">'+num(c.pcs)+'</td><td class="num">'+num(c.stock)+'</td><td class="num">'+num(c.ext)+'</td><td class="num">'+num(c.min)+'</td><td>'+badge(c.status)+'</td><td class="num">'+c.n_machines+'</td>'+(editMode?editCellsHtml(i):'')+'</tr>';
-  }).join('') || '<tr><td colspan="'+(editMode?13:11)+'" class="empty">لا توجد نتائج مطابقة</td></tr>';
-  document.getElementById('catCount').textContent = 'عرض '+idxs.length.toLocaleString('en-US')+' بنداً من أصل '+CAT.length.toLocaleString('en-US')+' في الكتالوج الموحّد';
+    var pr=priceOf(c);
+    return '<tr class="clickable" data-ci="'+i+'"><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="ltr">'+num(c.sap)+'</td><td class="ltr">'+num(c.vendor)+'</td><td>'+esc(c.vtype||'—')+'</td><td class="num">'+num(c.pcs)+'</td><td class="num">'+num(c.stock)+'</td><td class="num">'+num(c.ext)+'</td><td class="num">'+num(c.min)+'</td><td>'+badge(c.status)+'</td><td class="num">'+c.n_machines+'</td>'+(pr? '<td class="num ltr">$'+fmtMoney(pr.price_usd)+'</td><td dir="auto">'+esc(pr.supplier||'—')+'</td>' : '<td class="num">—</td><td>—</td>')+(editMode?editCellsHtml(i):'')+'</tr>';
+  }).join('') || '<tr><td colspan="'+(editMode?15:13)+'" class="empty">لا توجد نتائج مطابقة</td></tr>';
+  document.getElementById('catCount').textContent = document.getElementById('catPricedOnly').checked
+    ? 'عرض '+idxs.length.toLocaleString('en-US')+' بنداً ليهم سعر من أصل '+CAT.length.toLocaleString('en-US')+' في الكتالوج الموحّد'
+    : 'عرض '+idxs.length.toLocaleString('en-US')+' بنداً من أصل '+CAT.length.toLocaleString('en-US')+' في الكتالوج الموحّد';
   document.querySelectorAll('#catTable tbody tr.clickable').forEach(function(tr){
     tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
   });
@@ -1755,7 +1763,7 @@ function renderCatalog(){
   catState.page = renderPager(document.getElementById('catPager'), idxs.length, catState.page, function(p){ catState.page=p; renderCatalog(); });
   catState.current = idxs;
 }
-['catMachine','catStatus'].forEach(function(id){ document.getElementById(id).addEventListener('change', function(){ catState.page=1; renderCatalog(); }); });
+['catMachine','catStatus','catPricedOnly'].forEach(function(id){ document.getElementById(id).addEventListener('change', function(){ catState.page=1; renderCatalog(); }); });
 document.getElementById('catQuery').addEventListener('input', function(){ catState.page=1; renderCatalog(); });
 document.getElementById('globalSearch').addEventListener('input', function(){
   var v=this.value.trim();
