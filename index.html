@@ -3658,6 +3658,7 @@ var ICM_URL = 'https://qharorkwslpnyfhdvliz.supabase.co/rest/v1/rpc/inventory_li
 var ICM_KEY = 'sb_publishable_b_1sH4wBl2qUM4oSJfCrWA_reSY8isz';
 var icmState = {diffs: [], busy: false};
 function icmTrim(v){ return (v===null||v===undefined) ? '' : String(v).trim(); }
+function icmNormName(v){ return icmTrim(v).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
 function icmStock(v){ if(v===null||v===undefined||v==='') return 0; var n=Number(v); return isNaN(n) ? 0 : n; }
 function icmCodes(item){
   var out=[], arr=(item && item.newSap) || [];
@@ -3669,7 +3670,7 @@ function icmCompare(siteItems){
   for(i=0;i<CAT.length;i++){
     c=CAT[i]; code=icmTrim(c.newsap);
     if(code){ (codeMap[code] = codeMap[code] || []).push(i); }
-    key=icmTrim(c.name).toLowerCase();
+    key=icmNormName(c.name);
     (nameMap[key] = nameMap[key] || []).push(i);
   }
   var used={}, pair={}, collisions=0, si, k, j;
@@ -3686,8 +3687,10 @@ function icmCompare(siteItems){
       if(pair[si]!==undefined) break;
     }
   }
-  /* pass 2 — fallback: exact name match (trimmed, case-normalised) against
-     still-unmatched dashboard items; first match wins, one-to-one.
+  /* pass 2 — fallback: name match (whitespace-normalised — NBSP → space,
+     whitespace runs collapsed to a single space — then trimmed and
+     case-normalised) against still-unmatched dashboard items; first
+     match wins, one-to-one.
      Name is a fallback ONLY when neither side carries a usable New SAP
      code: the site item must have no usable code in its newSap array AND
      the dashboard candidate must have an empty newsap. If either side has
@@ -3696,7 +3699,7 @@ function icmCompare(siteItems){
   for(si=0; si<siteItems.length; si++){
     if(pair[si]!==undefined) continue;
     if(icmCodes(siteItems[si]).length) continue;
-    var nc=nameMap[icmTrim(siteItems[si] && siteItems[si].name).toLowerCase()] || [];
+    var nc=nameMap[icmNormName(siteItems[si] && siteItems[si].name)] || [];
     for(j=0;j<nc.length;j++){
       if(used[nc[j]]) continue;
       if(icmTrim(CAT[nc[j]].newsap)) continue;
