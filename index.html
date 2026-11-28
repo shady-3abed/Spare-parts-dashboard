@@ -190,6 +190,7 @@ tr.group-row td{background:var(--accent-soft);font-weight:700}
 .link-url{word-break:break-all;font-size:.85rem;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin:0 0 10px}
 .linkrow{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
 .item-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+.order-box{margin:12px 0 0}
 .wl-unpin{min-height:2rem;padding:3px 12px}
 @media print{
   body>#cardView{display:block!important;position:static;overflow:visible;padding:0;background:#fff}
@@ -1673,6 +1674,8 @@ function openPart(ci){
     + '<button type="button" class="btn ghost" id="dlgPin">'+wlPinLabel(ci)+'</button>'
     + '<button type="button" class="btn ghost" id="dlgShelf">بطاقة رف للطباعة (QR)</button>'
     + '</div>'
+    + '<div class="order-box"><a class="btn" href="https://inventory-live-deb.pages.dev/" target="_blank" rel="noopener">اطلب القطعة — موقع المخزن</a>'
+    + '<p class="small" style="margin:6px 0 0">في الموقع افتح تبويب «طلبات الرصيد اليدوية» واختار الصنف من القايمة.</p></div>'
     + '<div class="linkbox"><p style="margin:0 0 6px"><b>الرابط المباشر لهذا الصنف</b> — يفتح بطاقته مباشرة في اللوحة:</p>'
     + '<p class="ltr link-url">'+esc(itemLink(c))+'</p>'
     + '<div class="linkrow"><span class="qrbox">'+(qrSvg(itemLink(c)) || '<span class="small">رمز QR غير متاح حالياً (تعذّر تحميل مكوّن توليده) — استخدم الرابط المكتوب بالأعلى.</span>')+'</span>'
