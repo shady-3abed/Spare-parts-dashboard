@@ -143,6 +143,8 @@ th{background:var(--surface2);font-weight:700;white-space:nowrap;position:sticky
 tbody tr{cursor:default}
 tbody tr.clickable{cursor:pointer}
 tbody tr.clickable:hover{background:var(--accent-soft)}
+.diff-list li.clickable{cursor:pointer}
+.diff-list li.clickable:hover{color:var(--accent)}
 td.num,th.num{text-align:end;font-variant-numeric:tabular-nums}
 .ltr{direction:ltr;unicode-bidi:isolate}
 .badge{display:inline-block;padding:1px 9px;border-radius:20px;font-size:.78rem;font-weight:600;white-space:nowrap}
@@ -19444,7 +19446,7 @@ function renderDetail(){
   }).join('') || '<tr><td colspan="'+Math.max(1,d.cols.length+(editMode?2:0))+'" class="empty">لا توجد نتائج مطابقة</td></tr>';
   document.getElementById('detailCount').textContent='عرض '+rows.length.toLocaleString('en-US')+' صفاً'+(detailState.query.trim()?' بعد البحث':'')+' — الصفحة '+detailState.page+' من '+pages;
   document.querySelectorAll('#detailTable tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ if(tr.dataset.pr) openPr(tr.dataset.pr); else openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; if(tr.dataset.pr) openPr(tr.dataset.pr); else openPart(+tr.dataset.ci); });
   });
   bindEditInputs(document.querySelector('#detailTable tbody'));
   detailState.page=renderPager(document.getElementById('detailPager'), rows.length, detailState.page, function(p){ detailState.page=p; renderDetail(); });
@@ -19813,6 +19815,50 @@ function renderMachineCount(mi){
 
 /* ===== Part detail dialog ===== */
 var dlg = document.getElementById('partDialog');
+/* ===== Row-click helpers =====
+   Every item row in every table opens the part card (openPart). A click
+   that lands on an interactive element inside the row (button, checkbox,
+   link, input, select, textarea, label) keeps that element's own
+   behavior and never opens the card. Report rows that carry only a code
+   and/or a name are resolved to a catalog index by ciResolver: New SAP /
+   SAP code first, then a unique vendor code, then a unique exact name —
+   the same order as the ?item= deep link. */
+function rowGuard(ev){
+  var t = ev && ev.target;
+  return !!(t && t.closest && t.closest('button, input, select, textarea, a, label'));
+}
+function wireRowOpen(scope){
+  if(!scope) return;
+  scope.querySelectorAll('tr.clickable[data-ci]').forEach(function(tr){
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
+  });
+}
+function wireLiOpen(scope){
+  if(!scope) return;
+  scope.querySelectorAll('li.clickable[data-ci]').forEach(function(li){
+    li.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+li.dataset.ci); });
+  });
+}
+function ciResolver(){
+  var byCode = {}, byName = {}, vSeen = {}, nSeen = {};
+  CAT.forEach(function(c, i){
+    [c.newsap, c.sap].forEach(function(code){
+      if(code !== null && code !== undefined && code !== ''){ var k = String(code); if(!(k in byCode)) byCode[k] = i; }
+    });
+    if(c.vendor !== null && c.vendor !== undefined && c.vendor !== ''){ var v = String(c.vendor); vSeen[v] = (vSeen[v] || 0) + 1; }
+    if(c.name){ var nm = String(c.name); nSeen[nm] = (nSeen[nm] || 0) + 1; if(!(nm in byName)) byName[nm] = i; }
+  });
+  CAT.forEach(function(c, i){
+    if(c.vendor !== null && c.vendor !== undefined && c.vendor !== ''){ var v = String(c.vendor); if(vSeen[v] === 1 && !(v in byCode)) byCode[v] = i; }
+    if(c.name && nSeen[String(c.name)] > 1) delete byName[String(c.name)];
+  });
+  return {byCode:byCode, byName:byName};
+}
+function resolveCi(res, code, name){
+  if(code !== null && code !== undefined && code !== ''){ var k = String(code); if(k in res.byCode) return res.byCode[k]; }
+  if(name){ var n = String(name); if(n in res.byName) return res.byName[n]; }
+  return -1;
+}
 function openPart(ci){
   var c = CAT[ci]; if(!c) return;
   var rows = (usageByCat[ci]||[]).slice().sort(function(a,b){ return a[1]-b[1]; });
@@ -19942,7 +19988,7 @@ function renderCatalog(){
     ? 'عرض '+idxs.length.toLocaleString('en-US')+' بنداً ليهم سعر من أصل '+CAT.length.toLocaleString('en-US')+' في الكتالوج الموحّد'
     : 'عرض '+idxs.length.toLocaleString('en-US')+' بنداً من أصل '+CAT.length.toLocaleString('en-US')+' في الكتالوج الموحّد';
   document.querySelectorAll('#catTable tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
   });
   bindEditInputs(document.querySelector('#catTable tbody'));
   catState.page = renderPager(document.getElementById('catPager'), idxs.length, catState.page, function(p){ catState.page=p; renderCatalog(); });
@@ -19990,7 +20036,7 @@ function renderMachine(){
   renderMachineCount(mi);
   renderMachNotes(mi);
   document.querySelectorAll('#machTable tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
   });
   machState.page = renderPager(document.getElementById('machPager'), rows.length, machState.page, function(p){ machState.page=p; renderMachine(); });
   machState.current = rows;
@@ -20054,7 +20100,7 @@ function renderAlerts(){
     return '<tr class="clickable" data-ci="'+i+'">'+alertCells(i, editMode)+'</tr>';
   }).join('') || '<tr><td colspan="'+(editMode?12:10)+'" class="empty">لا توجد نتائج مطابقة</td></tr>';
   document.getElementById('alCount').textContent='عرض '+idxs.length.toLocaleString('en-US')+' بنداً';
-  document.querySelectorAll('#alTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); }); });
+  document.querySelectorAll('#alTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); }); });
   bindEditInputs(document.querySelector('#alTable tbody'));
   alState.page = renderPager(document.getElementById('alPager'), idxs.length, alState.page, function(p){ alState.page=p; renderAlerts(); });
   alState.current=idxs;
@@ -20069,8 +20115,9 @@ document.getElementById('alCsv').addEventListener('click', function(){
 document.getElementById('alPrint').addEventListener('click', function(){
   var idxs=alFiltered();
   document.querySelector('#printTable tbody').innerHTML = idxs.map(function(i){
-    return '<tr>'+alertCells(i)+'</tr>';
+    return '<tr class="clickable" data-ci="'+i+'">'+alertCells(i)+'</tr>';
   }).join('') || '<tr><td colspan="10" class="empty">لا توجد نتائج مطابقة</td></tr>';
+  wireRowOpen(document.querySelector('#printTable tbody'));
   document.getElementById('printMeta').textContent = idxs.length.toLocaleString('en-US')+' بنداً حسب الفلاتر الحالية في تبويب تنبيهات المخزون · '+fmtDay(new Date().toISOString())+' · مرتبة تنازلياً حسب PCS';
   document.getElementById('printView').classList.add('open');
 });
@@ -20154,7 +20201,7 @@ function openPr(pr){
   document.getElementById('prDialogBody').innerHTML=body;
   document.getElementById('prDlgClose').addEventListener('click', function(){ prDlg.close(); });
   document.querySelectorAll('#prDialogBody tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ var ci=+tr.dataset.ci; prDlg.close(); openPart(ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; var ci=+tr.dataset.ci; prDlg.close(); openPart(ci); });
   });
   if(typeof prDlg.showModal==='function'){ prDlg.showModal(); } else { prDlg.setAttribute('open',''); }
 }
@@ -20317,7 +20364,7 @@ function openPrLog(pr){
   document.getElementById('mhDialogBody').innerHTML = body;
   document.getElementById('prlDlgClose').addEventListener('click', function(){ mhDlg.close(); });
   document.querySelectorAll('#mhDialogBody tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ var ci = +tr.dataset.ci; mhDlg.close(); openPart(ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; var ci = +tr.dataset.ci; mhDlg.close(); openPart(ci); });
   });
   if(typeof mhDlg.showModal === 'function'){ mhDlg.showModal(); } else { mhDlg.setAttribute('open', ''); }
 }
@@ -20335,7 +20382,7 @@ function renderPcs(){
     var c=CAT[i]; var rank=(pcsState.page-1)*PAGE+k+1;
     return '<tr class="clickable" data-ci="'+i+'"><td class="num">'+rank+'</td><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="num">'+num(c.pcs)+'</td><td class="num">'+c.n_machines+'</td><td class="num">'+num(c.stock)+'</td><td>'+badge(c.status)+'</td></tr>';
   }).join('');
-  document.querySelectorAll('#pcsTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); }); });
+  document.querySelectorAll('#pcsTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); }); });
   pcsState.page = renderPager(document.getElementById('pcsPager'), Math.min(TOPPCS.length,500), pcsState.page, function(p){ pcsState.page=p; renderPcs(); });
 }
 document.getElementById('pcsCsv').addEventListener('click', function(){
@@ -20357,9 +20404,12 @@ function renderSa(){
   var rows=saFiltered();
   var pages=Math.max(1,Math.ceil(rows.length/PAGE));
   if(saState.page>pages) saState.page=pages; if(saState.page<1) saState.page=1;
+  var saRes = ciResolver();
   document.querySelector('#saTable tbody').innerHTML = pageSlice(rows, saState.page).map(function(r){
-    return '<tr><td class="ltr">'+num(r.code)+'</td><td dir="auto">'+esc(r.name)+'</td><td class="num">'+num(r.pcs)+'</td><td class="num">'+num(r.stock)+'</td><td class="num">'+num(r.min)+'</td><td>'+badge(r.status)+'</td></tr>';
+    var ci = resolveCi(saRes, r.code, r.name);
+    return '<tr' + (ci >= 0 ? ' class="clickable" data-ci="' + ci + '"' : '') + '><td class="ltr">'+num(r.code)+'</td><td dir="auto">'+esc(r.name)+'</td><td class="num">'+num(r.pcs)+'</td><td class="num">'+num(r.stock)+'</td><td class="num">'+num(r.min)+'</td><td>'+badge(r.status)+'</td></tr>';
   }).join('') || '<tr><td colspan="6" class="empty">لا توجد نتائج مطابقة</td></tr>';
+  wireRowOpen(document.querySelector('#saTable tbody'));
   document.getElementById('saCount').textContent='عرض '+rows.length.toLocaleString('en-US')+' صفاً من أصل 2,906 في تحليل المخزون (2,108 أكواد فريدة)';
   saState.page = renderPager(document.getElementById('saPager'), rows.length, saState.page, function(p){ saState.page=p; renderSa(); });
   saState.current=rows;
@@ -20398,9 +20448,12 @@ function renderInt(){
   var rows=intFiltered();
   var pages=Math.max(1,Math.ceil(rows.length/PAGE));
   if(intState.page>pages) intState.page=pages; if(intState.page<1) intState.page=1;
+  var intRes = ciResolver();
   document.querySelector('#intTable tbody').innerHTML = pageSlice(rows, intState.page).map(function(r){
-    return '<tr><td>'+esc(r[0])+'</td><td class="num">'+num(r[1])+'</td><td dir="auto">'+esc(r[2])+'</td><td class="ltr">'+num(r[3])+'</td><td dir="auto">'+esc(r[4])+'</td></tr>';
+    var ci = resolveCi(intRes, r[3], null);
+    return '<tr' + (ci >= 0 ? ' class="clickable" data-ci="' + ci + '"' : '') + '><td>'+esc(r[0])+'</td><td class="num">'+num(r[1])+'</td><td dir="auto">'+esc(r[2])+'</td><td class="ltr">'+num(r[3])+'</td><td dir="auto">'+esc(r[4])+'</td></tr>';
   }).join('') || '<tr><td colspan="5" class="empty">لا توجد نتائج مطابقة</td></tr>';
+  wireRowOpen(document.querySelector('#intTable tbody'));
   document.getElementById('intCount').textContent='عرض '+rows.length.toLocaleString('en-US')+' مشكلة من أصل 8,929';
   intState.page = renderPager(document.getElementById('intPager'), rows.length, intState.page, function(p){ intState.page=p; renderInt(); });
   intState.current=rows;
@@ -20412,9 +20465,12 @@ document.getElementById('intCsv').addEventListener('click', function(){
 
 /* ===== Reports: Watchlist / Sync / Changelog ===== */
 function renderWatch(){
+  var watchRes = ciResolver();
   document.querySelector('#watchTable tbody').innerHTML = DATA.watchlist.map(function(w){
-    return '<tr><td class="ltr">'+num(w[0])+'</td><td>'+fmtDay(w[1])+'</td><td dir="auto">'+esc(w[2])+'</td><td class="num">'+num(w[3])+'</td><td class="num">'+num(w[4])+'</td><td>'+badge(w[5])+'</td><td>'+esc(w[6])+'</td></tr>';
+    var ci = resolveCi(watchRes, w[0], w[2]);
+    return '<tr' + (ci >= 0 ? ' class="clickable" data-ci="' + ci + '"' : '') + '><td class="ltr">'+num(w[0])+'</td><td>'+fmtDay(w[1])+'</td><td dir="auto">'+esc(w[2])+'</td><td class="num">'+num(w[3])+'</td><td class="num">'+num(w[4])+'</td><td>'+badge(w[5])+'</td><td>'+esc(w[6])+'</td></tr>';
   }).join('');
+  wireRowOpen(document.querySelector('#watchTable tbody'));
 }
 renderWatch();
 var syncState={page:1};
@@ -20423,9 +20479,12 @@ function renderSync(){
   document.getElementById('syncCount').textContent='إجمالي '+rows.length+' صفاً — أغلبها «Target Empty» ستُزامَن تلقائياً، وحالات الـ Conflict تحتاج مراجعة يدوية.';
   var pages=Math.max(1,Math.ceil(rows.length/PAGE));
   if(syncState.page>pages) syncState.page=pages; if(syncState.page<1) syncState.page=1;
+  var syncRes = ciResolver();
   document.querySelector('#syncTable tbody').innerHTML = pageSlice(rows, syncState.page).map(function(r){
-    return '<tr><td class="ltr">'+num(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td class="num">'+num(r[3])+'</td><td dir="auto">'+esc(r[4])+'</td><td class="ltr">'+num(r[5])+'</td><td class="ltr">'+num(r[6])+'</td><td dir="auto">'+esc(r[7])+'</td><td dir="auto">'+esc(r[8])+'</td></tr>';
+    var ci = resolveCi(syncRes, r[0], r[4]);
+    return '<tr' + (ci >= 0 ? ' class="clickable" data-ci="' + ci + '"' : '') + '><td class="ltr">'+num(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td class="num">'+num(r[3])+'</td><td dir="auto">'+esc(r[4])+'</td><td class="ltr">'+num(r[5])+'</td><td class="ltr">'+num(r[6])+'</td><td dir="auto">'+esc(r[7])+'</td><td dir="auto">'+esc(r[8])+'</td></tr>';
   }).join('');
+  wireRowOpen(document.querySelector('#syncTable tbody'));
   syncState.page = renderPager(document.getElementById('syncPager'), rows.length, syncState.page, function(p){ syncState.page=p; renderSync(); });
 }
 var logState={page:1};
@@ -20433,9 +20492,12 @@ function renderLog(){
   var rows=DATA.changelog_recent;
   var pages=Math.max(1,Math.ceil(rows.length/PAGE));
   if(logState.page>pages) logState.page=pages; if(logState.page<1) logState.page=1;
+  var logRes = ciResolver();
   document.querySelector('#logTable tbody').innerHTML = pageSlice(rows, logState.page).map(function(r){
-    return '<tr><td style="white-space:nowrap">'+fmtDate(r[0])+'</td><td dir="auto">'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td class="ltr">'+esc(r[3])+'</td><td class="ltr">'+num(r[4])+'</td><td dir="auto">'+esc(r[5])+'</td><td dir="auto">'+esc(r[6])+'</td><td dir="auto">'+esc(r[7])+'</td></tr>';
+    var ci = resolveCi(logRes, r[4], null);
+    return '<tr' + (ci >= 0 ? ' class="clickable" data-ci="' + ci + '"' : '') + '><td style="white-space:nowrap">'+fmtDate(r[0])+'</td><td dir="auto">'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td class="ltr">'+esc(r[3])+'</td><td class="ltr">'+num(r[4])+'</td><td dir="auto">'+esc(r[5])+'</td><td dir="auto">'+esc(r[6])+'</td><td dir="auto">'+esc(r[7])+'</td></tr>';
   }).join('');
+  wireRowOpen(document.querySelector('#logTable tbody'));
   logState.page = renderPager(document.getElementById('logPager'), rows.length, logState.page, function(p){ logState.page=p; renderLog(); });
 }
 document.getElementById('logCsv').addEventListener('click', function(){
@@ -20487,7 +20549,7 @@ function renderByMachine(){
     return '<tr class="clickable" data-ci="'+a.ci+'"><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="ltr">'+num(c.vendor)+'</td><td class="num"><b>'+(a.hasPcs?num(a.pcs):'—')+'</b></td><td class="num">'+num(c.stock)+'</td><td class="num">'+num(c.min)+'</td><td>'+badge(c.status)+'</td><td class="ltr">'+num(c.succ)+'</td><td class="num">'+(a.rows>1?a.rows:'—')+'</td></tr>';
   }).join('') || '<tr><td colspan="9" class="empty">لا توجد نتائج مطابقة</td></tr>';
   document.getElementById('bymachCount').textContent='ماكينة '+MACHINES[mi]+' — عرض '+items.length.toLocaleString('en-US')+' صنفاً';
-  document.querySelectorAll('#bymachTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); }); });
+  document.querySelectorAll('#bymachTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); }); });
   bymachState.page=renderPager(document.getElementById('bymachPager'), items.length, bymachState.page, function(p){ bymachState.page=p; renderByMachine(); });
   bymachState.current=items;
 }
@@ -20564,7 +20626,7 @@ function renderPriority(){
     return '<tr class="clickable" data-ci="'+p.ci+'"><td class="num">'+(start+k+1)+'</td><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td><span class="badge b-P'+p.tier+'">'+PRIO_LABEL[p.tier]+'</span></td><td class="num">'+effStock(c)+'</td><td class="num">'+num(c.min)+'</td><td class="num">'+num(c.pcs)+'</td><td class="num machpcs'+(miSel!==''?' on':'')+'">'+(miSel!==''? machPcs(p.ci,+miSel).toLocaleString('en-US') : '')+'</td><td class="num"><b>'+p.req.toLocaleString('en-US')+'</b></td><td class="ltr">'+(c.prs.length?esc(c.prs.join(', ')):'—')+'</td><td class="num">'+c.n_machines+'</td></tr>';
   }).join('') || '<tr><td colspan="11" class="empty">لا توجد نتائج مطابقة</td></tr>';
   document.getElementById('prioCount').textContent='عرض '+list.length.toLocaleString('en-US')+' بنداً من أصل '+all.length.toLocaleString('en-US')+' بند ناقص، مرتبة بالأولوية ثم بالكمية المطلوبة'+(miSel!==''? ' — نواقص ماكينة '+MACHINES[+miSel]+' فقط':'');
-  document.querySelectorAll('#prioTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); }); });
+  document.querySelectorAll('#prioTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); }); });
   prioState.page=renderPager(document.getElementById('prioPager'), list.length, prioState.page, function(p){ prioState.page=p; renderPriority(); });
   prioState.current=list;
 }
@@ -20653,7 +20715,7 @@ function renderBuy(){
     html+='<tr class="clickable" data-ci="'+e.p.ci+'"><td><input type="checkbox" class="draft-check" data-ci="'+e.p.ci+'"'+(dSel?' checked':'')+' aria-label="تحديد الصنف للطلب"></td><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="ltr">'+num(c.vendor)+'</td><td class="num">'+effStock(c)+'</td><td class="num">'+num(c.min)+'</td><td class="num">'+num(c.pcs)+'</td><td class="num"><b>'+e.p.req.toLocaleString('en-US')+'</b></td><td class="num"><input type="number" class="draft-qty" data-ci="'+e.p.ci+'" min="0" step="any" value="'+dQty+'" aria-label="كمية الطلب"></td><td class="num ltr">'+(pr? '$'+fmtMoney(pr.price_usd) : '—')+'</td><td class="num ltr draft-cost" data-ci="'+e.p.ci+'">'+(pr? '$'+fmtMoney(pr.price_usd*dQty) : '—')+'</td><td><span class="badge b-P'+e.p.tier+'">'+PRIO_LABEL[e.p.tier]+'</span></td><td class="ltr">'+(c.prs.length?esc(c.prs.join(', ')):'—')+'</td></tr>';
   });
   document.querySelector('#buyTable tbody').innerHTML=html || '<tr><td colspan="13" class="empty">لا توجد نتائج مطابقة</td></tr>';
-  document.querySelectorAll('#buyTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); }); });
+  document.querySelectorAll('#buyTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); }); });
   document.querySelectorAll('#buyTable .draft-check').forEach(function(cb){
     cb.addEventListener('click', function(ev){ ev.stopPropagation(); });
     cb.addEventListener('change', function(){
@@ -21199,7 +21261,7 @@ function renderBudget(){
   h += '<p class="count-note" style="margin-top:8px">بدون سعر — لا يمكن حسابها في الميزانية: <b>' + r.unpriced.toLocaleString('en-US') + '</b> صنفاً من قائمة الشراء (تُعرض هنا بالعدد فقط).</p>';
   box.innerHTML = h;
   box.querySelectorAll('tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
   });
 }
 document.getElementById('budgetForm').addEventListener('submit', function(ev){ ev.preventDefault(); renderBudget(); });
@@ -21324,7 +21386,7 @@ function renderQuality(){
     return '<tr class="clickable" data-ci="'+i+'"><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="ltr">'+num(c.sap)+'</td><td class="ltr">'+num(c.vendor)+'</td><td class="num">'+num(c.min)+'</td><td>'+badge(c.status)+'</td><td>'+tags+'</td></tr>';
   }).join('') || '<tr><td colspan="7" class="empty">لا توجد نتائج مطابقة</td></tr>';
   document.getElementById('qCount').textContent='عرض '+idxs.length.toLocaleString('en-US')+' بنداً به مشاكل'+(sel.value?' من النوع المختار':'');
-  document.querySelectorAll('#qTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); }); });
+  document.querySelectorAll('#qTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); }); });
   qState.page=renderPager(document.getElementById('qPager'), idxs.length, qState.page, function(p){ qState.page=p; renderQuality(); });
   qState.current=idxs;
 }
@@ -21438,7 +21500,7 @@ function renderWatchlist(){
       }).join('')
     + '</tbody></table></div>';
   box.querySelectorAll('tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
   });
   box.querySelectorAll('.wl-unpin').forEach(function(b){
     b.addEventListener('click', function(e){ e.stopPropagation(); wlToggle(+b.dataset.ci); });
@@ -21488,7 +21550,7 @@ function renderOverstock(){
   }).join('') || '<tr><td colspan="9" class="empty">لا توجد أصناف مطابقة لحدّ الفائض والبحث الحاليين</td></tr>';
   document.getElementById('osCount').textContent = 'عرض ' + list.length.toLocaleString('en-US') + ' صنفاً، مرتبة تنازلياً حسب الفائض الأكبر';
   document.querySelectorAll('#osTable tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
   });
   osState.page = renderPager(document.getElementById('osPager'), list.length, osState.page, function(p){ osState.page = p; renderOverstock(); });
   osState.current = list;
@@ -21542,7 +21604,7 @@ function renderSavings(){
   var totSave = 0; list.forEach(function(o){ totSave += o.saving; });
   document.getElementById('savCount').textContent = 'عرض ' + list.length.toLocaleString('en-US') + ' صنفاً يمكن توفير فرق سعره — إجمالي التوفير المحتمل ' + '$' + fmtMoney(totSave) + ' لو اتشرى كل صنف بسعر أرخص مورد مسجل له بدل آخر سعر';
   document.querySelectorAll('#savTable tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
   });
   savState.page = renderPager(document.getElementById('savPager'), list.length, savState.page, function(p){ savState.page = p; renderSavings(); });
   savState.current = list;
@@ -21637,6 +21699,7 @@ function icmCompare(siteItems){
   return {matched: matched, diffs: diffs, dashOnly: dashOnly, siteOnly: siteOnly, collisions: collisions};
 }
 function icmRender(res, data){
+  var icmCi = ciResolver();
   document.getElementById('icmLastRun').textContent = fmtDate(new Date().toISOString());
   var meta=[];
   if(data.generation!==undefined && data.generation!==null) meta.push('جيل بيانات الموقع: ' + data.generation);
@@ -21654,14 +21717,18 @@ function icmRender(res, data){
     ? 'تصادمات الأكواد: ' + res.collisions.toLocaleString('en-US') + ' — كود طابق أكثر من عنصر في اللوحة، وأُخذت أول مطابقة.'
     : '';
   document.querySelector('#icmDiffTable tbody').innerHTML = res.diffs.map(function(d){
-    return '<tr><td dir="auto">' + esc(d.name) + '</td><td class="ltr">' + (d.code ? esc(d.code) : '—') + '</td>'
+    var ci = resolveCi(icmCi, d.code, d.name);
+    return '<tr' + (ci >= 0 ? ' class="clickable" data-ci="' + ci + '"' : '') + '><td dir="auto">' + esc(d.name) + '</td><td class="ltr">' + (d.code ? esc(d.code) : '—') + '</td>'
       + '<td class="num">' + d.dash.toLocaleString('en-US') + '</td><td class="num">' + d.site.toLocaleString('en-US') + '</td>'
       + '<td class="num ltr"><b>' + (d.diff>0 ? '+' : '') + d.diff.toLocaleString('en-US') + '</b></td></tr>';
   }).join('') || '<tr><td colspan="5" class="empty">لا توجد فروقات — مخزون كل الأصناف المتطابقة واحد في الطرفين</td></tr>';
   document.getElementById('icmDashOnlyCount').textContent = res.dashOnly.length.toLocaleString('en-US');
   document.querySelector('#icmDashOnlyTable tbody').innerHTML = res.dashOnly.map(function(d){
-    return '<tr><td dir="auto">' + esc(d.name) + '</td><td class="ltr">' + (icmTrim(d.newsap) ? esc(icmTrim(d.newsap)) : '—') + '</td></tr>';
+    var ci = resolveCi(icmCi, icmTrim(d.newsap), d.name);
+    return '<tr' + (ci >= 0 ? ' class="clickable" data-ci="' + ci + '"' : '') + '><td dir="auto">' + esc(d.name) + '</td><td class="ltr">' + (icmTrim(d.newsap) ? esc(icmTrim(d.newsap)) : '—') + '</td></tr>';
   }).join('') || '<tr><td colspan="2" class="empty">لا يوجد — كل أصناف اللوحة لها نظير في الموقع</td></tr>';
+  wireRowOpen(document.querySelector('#icmDiffTable tbody'));
+  wireRowOpen(document.querySelector('#icmDashOnlyTable tbody'));
   document.getElementById('icmSiteOnlyCount').textContent = res.siteOnly.length.toLocaleString('en-US');
   document.querySelector('#icmSiteOnlyTable tbody').innerHTML = res.siteOnly.map(function(s){
     var codes=icmCodes(s);
@@ -21846,7 +21913,7 @@ function openMachineShortages(mi){
   document.getElementById('mhDialogBody').innerHTML = body;
   document.getElementById('mhDlgClose').addEventListener('click', function(){ mhDlg.close(); });
   document.querySelectorAll('#mhDialogBody tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ var ci = +tr.dataset.ci; mhDlg.close(); openPart(ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; var ci = +tr.dataset.ci; mhDlg.close(); openPart(ci); });
   });
   if(typeof mhDlg.showModal === 'function'){ mhDlg.showModal(); } else { mhDlg.setAttribute('open', ''); }
 }
@@ -21909,7 +21976,7 @@ function renderInvValue(){
     return '<tr class="clickable" data-ci="' + r.ci + '"><td dir="auto">' + esc(r.c.name) + '</td><td class="ltr">' + num(r.c.newsap) + '</td><td dir="auto"><span class="ltr">' + esc(r.supplier) + '</span></td><td class="num">' + r.stock.toLocaleString('en-US') + '</td><td class="num ltr">$' + fmtMoney(r.usd) + '</td><td class="num ltr"><b>$' + fmtMoney(r.vUsd) + '</b></td><td class="num ltr">€' + fmtMoney(r.vEur) + '</td></tr>';
   }).join('') || '<tr><td colspan="7" class="empty">لا توجد نتائج مطابقة</td></tr>';
   document.querySelectorAll('#ivTable tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
   });
   ivState.page = renderPager(document.getElementById('ivPager'), filtered.length, ivState.page, function(p){ ivState.page = p; renderInvValue(); });
   var unpriced = CAT.length - pricedTotal;
@@ -21977,7 +22044,7 @@ function renderShared(){
       + '<td><button type="button" class="btn ghost sh-machs" data-ci="' + r.ci + '" style="padding:2px 10px">الماكينات</button></td></tr>';
   }).join('') || '<tr><td colspan="11" class="empty">لا توجد نتائج مطابقة</td></tr>';
   document.querySelectorAll('#shTable tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
   });
   document.querySelectorAll('#shTable .sh-machs').forEach(function(b){
     b.addEventListener('click', function(ev){ ev.stopPropagation(); openSharedMachines(+b.dataset.ci); });
@@ -22113,7 +22180,7 @@ function openMachineFixCost(mi){
   document.getElementById('mhDialogBody').innerHTML = body;
   document.getElementById('fcDlgClose').addEventListener('click', function(){ mhDlg.close(); });
   document.querySelectorAll('#mhDialogBody tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ var ci = +tr.dataset.ci; mhDlg.close(); openPart(ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; var ci = +tr.dataset.ci; mhDlg.close(); openPart(ci); });
   });
   if(typeof mhDlg.showModal === 'function'){ mhDlg.showModal(); } else { mhDlg.setAttribute('open', ''); }
 }
@@ -22198,7 +22265,7 @@ function renderRisk(){
       + '<td class="num">' + effStock(c) + '</td><td class="num">' + num(c.pcs) + '</td><td class="num">' + (c.n_machines || 0).toLocaleString('en-US') + '</td><td>' + badge(c.status) + '</td></tr>';
   }).join('') || '<tr><td colspan="10" class="empty">لا توجد نتائج مطابقة</td></tr>';
   document.querySelectorAll('#rkTable tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
   });
   rkState.page = renderPager(document.getElementById('rkPager'), rows.length, rkState.page, function(p){ rkState.page = p; renderRisk(); });
 }
@@ -22318,7 +22385,7 @@ function renderCompare(){
   }
   body.innerHTML = summary + panels + commonHtml;
   body.querySelectorAll('tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
   });
   body.querySelectorAll('.cmp-all').forEach(function(btn){
     btn.addEventListener('click', function(){ openMachineShortages(+btn.dataset.mi); });
@@ -22412,7 +22479,7 @@ function renderExtStock(){
       + '<td>' + extCovCell(r) + '</td><td class="num">' + (r.alert ? r.left.toLocaleString('en-US') : '—') + '</td><td class="num">' + (c.n_machines || 0).toLocaleString('en-US') + '</td><td>' + badge(c.status) + '</td></tr>';
   }).join('') || '<tr><td colspan="12" class="empty">لا توجد نتائج مطابقة</td></tr>';
   document.querySelectorAll('#extTable tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
   });
   extState.page = renderPager(document.getElementById('extPager'), rows.length, extState.page, function(p){ extState.page = p; renderExtStock(); });
 }
@@ -22498,7 +22565,7 @@ function renderSucc(){
     return '<tr class="clickable" data-ci="' + r.ci + '"><td dir="auto">' + esc(r.c.name) + '</td><td class="ltr">' + num(r.c.newsap) + '</td><td class="num">' + effStock(r.c) + '</td><td>' + badge(r.c.status) + '</td><td class="ltr">' + esc(r.c.succ) + '</td>' + tCell + tStock + tBadge + '</tr>';
   }).join('') || '<tr><td colspan="8" class="empty">لا توجد نتائج مطابقة</td></tr>';
   document.querySelectorAll('#succTable tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
   });
   document.querySelectorAll('#succTable .succ-open').forEach(function(b){
     b.addEventListener('click', function(ev){ ev.stopPropagation(); openPart(+b.dataset.ti); });
@@ -22559,7 +22626,7 @@ function renderCritNp(){
     return '<tr class="clickable" data-ci="' + i + '"><td dir="auto">' + esc(c.name) + '</td><td class="ltr">' + num(c.newsap) + '</td><td class="ltr">' + num(c.vendor) + '</td><td class="num">' + num(c.pcs) + '</td><td class="num">' + effStock(c) + '</td><td class="num">' + num(c.min) + '</td><td>' + badge(c.status) + '</td><td class="ltr">' + (c.prs.length ? esc(c.prs.join(' · ')) : '—') + '</td><td class="num">' + num(c.n_machines) + '</td><td class="small">' + why + '</td></tr>';
   }).join('') || '<tr><td colspan="10" class="empty">لا توجد نتائج مطابقة — كل الأصناف في هذا النطاق لها سعر مسجّل</td></tr>';
   document.querySelectorAll('#cnpTable tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
   });
   cnpState.page = renderPager(document.getElementById('cnpPager'), rows.length, cnpState.page, function(p){ cnpState.page = p; renderCritNp(); });
 }
@@ -22709,7 +22776,7 @@ function renderWdLog(){
       }).join('')
     + '</tbody></table></div>';
   body.querySelectorAll('tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
   });
   wdlState.page = renderPager(document.getElementById('wdlPager'), rows.length, wdlState.page, function(p){ wdlState.page = p; renderWdLog(); });
 }
@@ -22835,8 +22902,9 @@ function diffListHtml(title, items, lineFn){
   if(items.length > cap) html += '<li>…و ' + (items.length - cap).toLocaleString('en-US') + ' صنف آخر</li>';
   return html + '</ul>';
 }
-function diffItemLine(c, extra){
-  return '<li><b dir="auto">' + esc(c.name || '—') + '</b>'
+function diffItemLine(c, extra, res){
+  var ci = resolveCi(res || ciResolver(), (c.newsap !== undefined && c.newsap !== null && c.newsap !== '') ? c.newsap : c.code, c.name);
+  return '<li' + (ci >= 0 ? ' class="clickable" data-ci="' + ci + '"' : '') + '><b dir="auto">' + esc(c.name || '—') + '</b>'
     + (c.newsap ? ' · <span class="ltr">New SAP: ' + esc(c.newsap) + '</span>' : '')
     + (extra || '') + '</li>';
 }
@@ -22847,6 +22915,7 @@ function renderDiff(){
     return;
   }
   var d = LAST_DIFF;
+  var diffRes = ciResolver();
   var html = '<p class="count-note">قارن الفحص التلقائي بين البيانات المعروضة (تاريخها ' + esc(d.fromGen ? dayText(d.fromGen) : '—') + ') وأحدث نسخة على GitHub (تاريخها ' + esc(d.toGen ? dayText(d.toGen) : '—') + ')'
     + (d.applied ? ' — <b>واتطبّق التحديث ده</b>، فالمعروض الآن هو النسخة الأجدد، والقوائم بالأسفل هي سجل ما تغيّر فيها.' : ' — ولسه ما اتطبّقش: اضغط «تحديث الآن» في البانر بالأعلى لتطبيقه.') + '</p>';
   html += '<div class="kv">'
@@ -22856,15 +22925,16 @@ function renderDiff(){
     + '<div><b>' + d.stock.length.toLocaleString('en-US') + '</b><span>تغيّر مخزون كبير (10 قطع فأكثر)</span></div>'
     + '<div><b>' + d.removed.length.toLocaleString('en-US') + '</b><span>صنف اختفى من الكتالوج الجديد</span></div>'
     + '</div>';
-  html += diffListHtml('أصناف جديدة', d.added, function(c){ return diffItemLine(c, ' · المخزون: ' + num(c.stock) + ' · الحالة: ' + esc(STATUS_AR[c.status] || c.status || '—')); });
-  html += diffListHtml('أصناف بقت حرجة', d.critical, function(c){ return diffItemLine(c, ' · المخزون: ' + num(c.stock)); });
-  html += diffListHtml('أصناف اتحلّت (خرجت من قائمة النواقص)', d.resolved, function(c){ return diffItemLine(c, ' · المخزون الآن: ' + num(c.stock) + ' · الحالة: ' + esc(STATUS_AR[c.status] || c.status || '—')); });
-  html += diffListHtml('تغيرات مخزون كبيرة', d.stock, function(x){ return diffItemLine(x.item, ' · المخزون: ' + num(x.from) + ' ← ' + num(x.to) + ' (' + (x.delta > 0 ? '+' : '') + x.delta.toLocaleString('en-US') + ')'); });
-  html += diffListHtml('أصناف اختفت من الكتالوج', d.removed, function(c){ return diffItemLine(c, ''); });
+  html += diffListHtml('أصناف جديدة', d.added, function(c){ return diffItemLine(c, ' · المخزون: ' + num(c.stock) + ' · الحالة: ' + esc(STATUS_AR[c.status] || c.status || '—'), diffRes); });
+  html += diffListHtml('أصناف بقت حرجة', d.critical, function(c){ return diffItemLine(c, ' · المخزون: ' + num(c.stock), diffRes); });
+  html += diffListHtml('أصناف اتحلّت (خرجت من قائمة النواقص)', d.resolved, function(c){ return diffItemLine(c, ' · المخزون الآن: ' + num(c.stock) + ' · الحالة: ' + esc(STATUS_AR[c.status] || c.status || '—'), diffRes); });
+  html += diffListHtml('تغيرات مخزون كبيرة', d.stock, function(x){ return diffItemLine(x.item, ' · المخزون: ' + num(x.from) + ' ← ' + num(x.to) + ' (' + (x.delta > 0 ? '+' : '') + x.delta.toLocaleString('en-US') + ')', diffRes); });
+  html += diffListHtml('أصناف اختفت من الكتالوج', d.removed, function(c){ return diffItemLine(c, '', diffRes); });
   if(!d.added.length && !d.critical.length && !d.resolved.length && !d.stock.length && !d.removed.length){
     html += '<p class="small">لا توجد فروق جوهرية بين النسختين في الأصناف أو المخزون — الاختلاف في بيانات أخرى (مثل المزامنة أو سجل التعديلات).</p>';
   }
   box.innerHTML = html;
+  wireLiOpen(box);
 }
 function onRemoteUpdateAvailable(remote){
   try{
@@ -23096,8 +23166,10 @@ function renderNewAlerts(){
     body.innerHTML = '<p style="margin:0"><b>' + count.toLocaleString('en-US') + ' صنف بقت حرجة (Critical)</b> في آخر تحديث مسجل' + (src.when ? ' — ' + esc(dayText(src.when)) : '') + '. سجل التحديثات فيه العدد بس من غير أسماء الأصناف، فالقائمة بالاسم هتظهر لما تتوفر مقارنة كاملة من الفحص التلقائي.</p>';
     return;
   }
+  var naRes = ciResolver();
   body.innerHTML = '<p class="count-note" style="margin-top:0">' + items.length.toLocaleString('en-US') + ' صنف بقت حالتهم حرجة (Critical) في آخر تحديث للبيانات' + (src.when ? ' — ' + esc(dayText(src.when)) : '') + (src.applied === false ? ' — والتحديث ده لسه ما اتطبّقش على البيانات المعروضة: طبّقه من بانر «بيانات جديدة متاحة» بالأعلى.' : '') + '</p>'
-    + diffListHtml('أصناف بقت حرجة', items, function(c){ return diffItemLine(c, (c.stock!==undefined && c.stock!==null) ? ' · المخزون: ' + num(c.stock) : ''); });
+    + diffListHtml('أصناف بقت حرجة', items, function(c){ return diffItemLine(c, (c.stock!==undefined && c.stock!==null) ? ' · المخزون: ' + num(c.stock) : '', naRes); });
+  wireLiOpen(body);
 }
 var critBtn = document.getElementById('critBannerBtn');
 if(critBtn) critBtn.addEventListener('click', function(){ showTab('history'); });
@@ -23222,7 +23294,7 @@ function renderChronic(){
       }).join('')
     + '</tbody></table></div>';
   body.querySelectorAll('#chrTable tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
   });
 }
 document.getElementById('chrQuery').addEventListener('input', function(){ renderChronic(); });
@@ -23281,14 +23353,14 @@ function mgmtInnerHtml(){
     + '<div class="table-wrap"><table><thead><tr><th class="num">#</th><th>اسم القطعة</th><th>New SAP</th><th>الأولوية</th><th class="num">المخزون</th><th class="num">الكمية المطلوبة</th><th>أرقام PR</th></tr></thead><tbody>'
     + (d.top10.map(function(p, k){
         var c = CAT[p.ci];
-        return '<tr><td class="num">' + (k + 1) + '</td><td dir="auto">' + esc(c.name) + '</td><td class="ltr">' + num(c.newsap) + '</td><td><span class="badge b-P' + p.tier + '">' + PRIO_LABEL[p.tier] + '</span></td><td class="num">' + effStock(c) + '</td><td class="num"><b>' + p.req.toLocaleString('en-US') + '</b></td><td class="ltr">' + (c.prs.length ? esc(c.prs.join(', ')) : '—') + '</td></tr>';
+        return '<tr class="clickable" data-ci="' + p.ci + '"><td class="num">' + (k + 1) + '</td><td dir="auto">' + esc(c.name) + '</td><td class="ltr">' + num(c.newsap) + '</td><td><span class="badge b-P' + p.tier + '">' + PRIO_LABEL[p.tier] + '</span></td><td class="num">' + effStock(c) + '</td><td class="num"><b>' + p.req.toLocaleString('en-US') + '</b></td><td class="ltr">' + (c.prs.length ? esc(c.prs.join(', ')) : '—') + '</td></tr>';
       }).join('') || '<tr><td colspan="7" class="empty">لا توجد نواقص حالياً</td></tr>')
     + '</tbody></table></div>';
   html += '<h3>حالة طلبات الشراء (PR)</h3>'
     + '<p class="count-note">' + d.prTotal.toLocaleString('en-US') + ' طلب شراء مميز في الكتالوج: ' + d.prOpen.toLocaleString('en-US') + ' مفتوحاً (' + d.zeroOpen.toLocaleString('en-US') + ' بنداً مخزونه صفر داخلها بانتظار الوصول)، و' + d.prDone.toLocaleString('en-US') + ' وصلت كل قطعه ويُقفل. أهم الطلبات المفتوحة (حسب عدد البنود التي مخزونها صفر):</p>'
     + '<div class="table-wrap"><table><thead><tr><th>رقم PR</th><th class="num">عدد البنود</th><th class="num">منها مخزونها صفر</th><th class="num">إجمالي PCS للبنود</th></tr></thead><tbody>'
     + (d.topOpen.map(function(g){
-        return '<tr><td class="ltr"><b>' + esc(g.pr) + '</b></td><td class="num">' + g.items.length.toLocaleString('en-US') + '</td><td class="num">' + g.zero.toLocaleString('en-US') + '</td><td class="num">' + g.pcs.toLocaleString('en-US') + '</td></tr>';
+        return '<tr class="clickable" data-pr="' + esc(g.pr) + '"><td class="ltr"><b>' + esc(g.pr) + '</b></td><td class="num">' + g.items.length.toLocaleString('en-US') + '</td><td class="num">' + g.zero.toLocaleString('en-US') + '</td><td class="num">' + g.pcs.toLocaleString('en-US') + '</td></tr>';
       }).join('') || '<tr><td colspan="4" class="empty">لا توجد طلبات مفتوحة</td></tr>')
     + '</tbody></table></div>';
   html += '<h3>النواقص حسب الماكينة — أعلى 10 ماكينات</h3>'
@@ -23303,7 +23375,12 @@ function mgmtInnerHtml(){
 }
 function renderMgmt(){
   var box = document.getElementById('mgmtBody');
-  if(box) box.innerHTML = mgmtInnerHtml();
+  if(!box) return;
+  box.innerHTML = mgmtInnerHtml();
+  wireRowOpen(box);
+  box.querySelectorAll('tr.clickable[data-pr]').forEach(function(tr){
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPr(tr.dataset.pr); });
+  });
 }
 function mgmtStandalone(){
   var style = 'body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#111;margin:20px;font-size:13px}'
@@ -23547,11 +23624,12 @@ function renderStocktake(){
   var tb=document.querySelector('#stDiffTable tbody');
   tb.innerHTML = diffs.map(function(d){
     var c=CAT[d.ci];
-    return '<tr><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="num">'+d.sys+'</td><td class="num">'+d.cnt+'</td><td class="num '+(d.diff>0?'diff-pos':'diff-neg')+'">'+(d.diff>0?'+':'')+d.diff+'</td><td><button type="button" class="btn ghost wl-unpin" data-stundo="'+esc(itemKey(c))+'">إلغاء العدّ</button></td></tr>';
+    return '<tr class="clickable" data-ci="'+d.ci+'"><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="num">'+d.sys+'</td><td class="num">'+d.cnt+'</td><td class="num '+(d.diff>0?'diff-pos':'diff-neg')+'">'+(d.diff>0?'+':'')+d.diff+'</td><td><button type="button" class="btn ghost wl-unpin" data-stundo="'+esc(itemKey(c))+'">إلغاء العدّ</button></td></tr>';
   }).join('') || '<tr><td colspan="6" class="empty">لا فروقات بعد</td></tr>';
   tb.querySelectorAll('[data-stundo]').forEach(function(b){
     b.addEventListener('click', function(){ delete ST.counts[b.getAttribute('data-stundo')]; renderStocktake(); });
   });
+  wireRowOpen(tb);
 }
 function stSaveCount(useSystem){
   var queue=stQueue(); if(!queue.length) return;
@@ -23693,17 +23771,20 @@ function renderMinfill(){
     document.getElementById('mfPrev').addEventListener('click', mfPrev);
   }
   var sb=document.getElementById('mfSavedBox');
+  var mfRes=ciResolver();
   if(MF.saved.length){
     sb.innerHTML='<h3>حُفظ في هذه الجلسة ('+MF.saved.length.toLocaleString('en-US')+' حد أدنى)</h3>'
       + '<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>New SAP</th><th class="num">الحد الأدنى المسجل</th></tr></thead><tbody>'
       + MF.saved.slice().reverse().map(function(s){
-          return '<tr><td dir="auto">'+esc(s.name)+'</td><td class="ltr">'+num(s.newsap)+'</td><td class="num">'+s.min+'</td></tr>';
+          var mfCi=resolveCi(mfRes, s.newsap, s.name);
+          return '<tr'+(mfCi>=0?' class="clickable" data-ci="'+mfCi+'"':'')+'><td dir="auto">'+esc(s.name)+'</td><td class="ltr">'+num(s.newsap)+'</td><td class="num">'+s.min+'</td></tr>';
         }).join('')
       + '</tbody></table></div>'
       + '<p class="small">دي جزء من تعديلات جلسة وضع التعديل — متنسهاش: اضغط «حفظ التعديلات — تنزيل stock-changes.json» في شريط التعديل بالأعلى وارفع الملف إلى GitHub عشان توصل للفريق.</p>';
   }else{
     sb.innerHTML='';
   }
+  wireRowOpen(sb);
 }
 function mfSave(){
   if(!editMode){ mfMsg('الحفظ يحتاج وضع التعديل — فعّله بالـ PIN أولاً.', false); return; }
@@ -24313,9 +24394,10 @@ function renderEditPanel(){
   }
   var html='';
   if(n){
+    var chgRes=ciResolver();
     html+='<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>New SAP</th><th class="num">المخزون الجديد</th><th class="num">الحد الأدنى الجديد</th></tr></thead><tbody>'
-      + Object.keys(CHANGES).map(function(k){ var e=CHANGES[k];
-          return '<tr><td dir="auto">'+esc(e.name)+'</td><td class="ltr">'+num(e.newsap)+'</td><td class="num">'+num(e.stock)+'</td><td class="num">'+num(e.min)+'</td></tr>';
+      + Object.keys(CHANGES).map(function(k){ var e=CHANGES[k]; var eCi=resolveCi(chgRes, e.newsap, e.name);
+          return '<tr'+(eCi>=0?' class="clickable" data-ci="'+eCi+'"':'')+'><td dir="auto">'+esc(e.name)+'</td><td class="ltr">'+num(e.newsap)+'</td><td class="num">'+num(e.stock)+'</td><td class="num">'+num(e.min)+'</td></tr>';
         }).join('')
       + '</tbody></table></div>';
   }
@@ -24323,6 +24405,7 @@ function renderEditPanel(){
     html+='<h3>سجل العمليات</h3><ul class="chg-log">'+CHANGELOG.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul>';
   }
   list.innerHTML=html;
+  wireRowOpen(list);
   var ws=document.getElementById('wdSearch');
   populateWdItems(ws ? ws.value.trim() : '');
 }
