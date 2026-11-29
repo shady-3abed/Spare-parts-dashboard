@@ -86,6 +86,18 @@ input.edit-num{width:88px;padding:4px 8px;border:1px solid var(--accent);border-
 nav.tabs{display:flex;gap:4px;flex-wrap:wrap;padding-bottom:0}
 nav.tabs button{border:0;background:transparent;color:var(--muted);padding:9px 14px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;font-weight:600}
 nav.tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+/* ===== Two-level navigation: a row of 5 groups (+ home) above the tabs row.
+   The tabs row shows only the active group's tabs; the rest stay in the DOM
+   (hidden) so every existing data-tab lookup keeps working. ===== */
+nav.tabgroups{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+nav.tabgroups button{border:1px solid var(--line);background:var(--surface2);color:var(--muted);padding:8px 16px;cursor:pointer;border-radius:999px;white-space:nowrap;font-weight:700;min-height:2.4rem}
+nav.tabgroups button:hover{color:var(--accent);border-color:var(--accent)}
+nav.tabgroups button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav.tabgroups button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+nav.tabgroups button[aria-selected=true]:hover{color:var(--accent-ink)}
+nav.tabs.subtabs{border-top:1px solid var(--line);margin-top:8px;padding-top:2px}
+nav.tabs[hidden]{display:none}
+nav.tabs button[hidden]{display:none}
 main{padding-top:18px}
 section.view{display:none}
 section.view.active{display:block}
@@ -232,6 +244,8 @@ tr.group-row td{background:var(--accent-soft);font-weight:700}
 .timeline .tl-date{font-weight:700}
 .timeline .tl-meta{color:var(--muted);font-size:.88rem}
 .timeline .tl-diff{font-size:.9rem;margin-top:2px}
+.timeline li.link{cursor:pointer}
+.timeline li.link:hover .tl-date{color:var(--accent)}
 .diff-list{margin:.2rem 0 .9rem;padding-inline-start:1.2rem;font-size:.92rem}
 .diff-list li{margin:.12rem 0}
 #reportView{display:none}
@@ -246,6 +260,17 @@ tr.group-row td{background:var(--accent-soft);font-weight:700}
   body>#reportView.open{display:block!important;position:static;overflow:visible;padding:0;background:#fff}
   #reportView .print-actions{display:none!important}
   #reportView .report-sheet{border:0;box-shadow:none;max-width:none;padding:0}
+}
+#mrepView{display:none}
+#mrepView.open{display:block;position:fixed;inset:0;z-index:90;background:var(--bg);overflow-y:auto;padding:18px 14px 40px}
+#mrepView .print-bar{max-width:1000px;margin:0 auto 14px}
+#mrepView .report-sheet table{font-size:.8rem}
+@media print{
+  body>#mrepView.open{display:block!important;position:static;overflow:visible;padding:0;background:#fff}
+  body:has(>#mrepView.open)>#printView{display:none!important}
+  #mrepView .print-actions{display:none!important}
+  #mrepView .report-sheet{border:0;box-shadow:none;max-width:none;padding:0}
+  #mrepView .report-sheet table{font-size:.72rem}
 }
 .walk-card{background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
 .walk-name{font-size:1.3rem;font-weight:700;line-height:1.4;margin:0 0 4px}
@@ -276,6 +301,10 @@ input.count-num{width:150px;padding:8px 12px;border:2px solid var(--accent);bord
 .health-bar{height:10px;border-radius:6px;background:var(--surface2);overflow:hidden;margin:8px 0}
 .health-bar>div{height:100%;background:var(--green);transition:width .3s ease}
 @media (prefers-reduced-motion: reduce){.health-bar>div{transition:none}}
+.risk-detail{font-size:.82rem;color:var(--muted);line-height:1.8}
+.risk-detail b{color:var(--ink)}
+.cmp-better{color:var(--green)}
+.cmp-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
 .price-chart{margin:10px 0 4px}
 .price-chart canvas{display:block;width:100%}
 .price-chart-legend{list-style:none;margin:6px 0 0;padding:0;font-size:.85rem}
@@ -393,33 +422,47 @@ try{
       <span class="hint" id="advSearchHint">جرّب: code:6012 للبحث بالكود، name:motor للبحث بالاسم، pr:12140772 لكل أصناف طلب الشراء ده، أو كلمتين مع بعض</span>
       <a class="btn" href="https://inventory-live-deb.pages.dev/" target="_blank" rel="noopener">اطلب قطعة — موقع المخزن</a>
     </div>
-    <nav class="tabs" role="tablist" aria-label="أقسام الموقع">
-      <button role="tab" data-tab="dash" aria-selected="true">لوحة المتابعة</button>
-      <button role="tab" data-tab="catalog" aria-selected="false">الكتالوج الموحّد</button>
-      <button role="tab" data-tab="machine" aria-selected="false">حسب الماكينة</button>
-      <button role="tab" data-tab="bymachine" aria-selected="false">قطع الماكينة</button>
-      <button role="tab" data-tab="mhealth" aria-selected="false">صحة مخزون الماكينات</button>
-      <button role="tab" data-tab="alerts" aria-selected="false">تنبيهات المخزون</button>
-      <button role="tab" data-tab="overstock" aria-selected="false">المخزون الزائد</button>
-      <button role="tab" data-tab="priority" aria-selected="false">أولوية النواقص</button>
-      <button role="tab" data-tab="buy" aria-selected="false">قائمة الشراء حسب المورّد</button>
-      <button role="tab" data-tab="budget" aria-selected="false">حاسبة الميزانية</button>
-      <button role="tab" data-tab="invvalue" aria-selected="false">قيمة المخزون</button>
-      <button role="tab" data-tab="savings" aria-selected="false">فرص التوفير</button>
-      <button role="tab" data-tab="succ" aria-selected="false">البدائل المتاحة</button>
-      <button role="tab" data-tab="critnp" aria-selected="false">الحرجة بلا سعر</button>
-      <button role="tab" data-tab="pr" aria-selected="false">متابعة طلبات الشراء</button>
-      <button role="tab" data-tab="reports" aria-selected="false">التقارير</button>
-      <button role="tab" data-tab="quality" aria-selected="false">جودة البيانات</button>
-      <button role="tab" data-tab="review" aria-selected="false">المراجعة</button>
-      <button role="tab" data-tab="history" aria-selected="false">سجل التحديثات</button>
-      <button role="tab" data-tab="wdlog" aria-selected="false">سجل السحوبات</button>
-      <button role="tab" data-tab="mgmt" aria-selected="false">تقرير الإدارة</button>
-      <button role="tab" data-tab="stocktake" aria-selected="false">وضع الجرد</button>
-      <button role="tab" data-tab="minfill" aria-selected="false">استكمال الحدود الدنيا</button>
-      <button role="tab" data-tab="pm" aria-selected="false">خطة الصيانة الوقائية</button>
-      <button role="tab" data-tab="invcheck" aria-selected="false">مطابقة المخزن</button>
-      <button role="tab" data-tab="backup" aria-selected="false">نسخة احتياطية</button>
+    <nav class="tabgroups" aria-label="مجموعات الأقسام">
+      <button type="button" data-group="home" aria-selected="true">لوحة المتابعة</button>
+      <button type="button" data-group="stock" aria-selected="false">المخزون</button>
+      <button type="button" data-group="machines" aria-selected="false">الماكينات</button>
+      <button type="button" data-group="buy" aria-selected="false">الشراء والأسعار</button>
+      <button type="button" data-group="reports" aria-selected="false">التقارير والسجل</button>
+      <button type="button" data-group="tools" aria-selected="false">الأدوات</button>
+    </nav>
+    <nav class="tabs subtabs" id="subTabs" role="tablist" aria-label="تبويبات المجموعة" hidden>
+      <button role="tab" data-tab="catalog" data-group="stock" aria-selected="false">الكتالوج الموحّد</button>
+      <button role="tab" data-tab="alerts" data-group="stock" aria-selected="false">تنبيهات المخزون</button>
+      <button role="tab" data-tab="priority" data-group="stock" aria-selected="false">أولوية النواقص</button>
+      <button role="tab" data-tab="risk" data-group="stock" aria-selected="false">ترتيب المخاطر</button>
+      <button role="tab" data-tab="overstock" data-group="stock" aria-selected="false">المخزون الزائد</button>
+      <button role="tab" data-tab="ext" data-group="stock" aria-selected="false">رصيد المخزن الخارجي EXT</button>
+      <button role="tab" data-tab="quality" data-group="stock" aria-selected="false">جودة البيانات</button>
+      <button role="tab" data-tab="bymachine" data-group="machines" aria-selected="false">قطع الماكينة</button>
+      <button role="tab" data-tab="machine" data-group="machines" aria-selected="false">حسب الماكينة</button>
+      <button role="tab" data-tab="mhealth" data-group="machines" aria-selected="false">صحة مخزون الماكينات</button>
+      <button role="tab" data-tab="shared" data-group="machines" aria-selected="false">القطع المشتركة</button>
+      <button role="tab" data-tab="compare" data-group="machines" aria-selected="false">مقارنة ماكينتين</button>
+      <button role="tab" data-tab="fixcost" data-group="machines" aria-selected="false">تكلفة سد نواقص الماكينات</button>
+      <button role="tab" data-tab="buy" data-group="buy" aria-selected="false">قائمة الشراء حسب المورّد</button>
+      <button role="tab" data-tab="pr" data-group="buy" aria-selected="false">متابعة طلبات الشراء</button>
+      <button role="tab" data-tab="budget" data-group="buy" aria-selected="false">حاسبة الميزانية</button>
+      <button role="tab" data-tab="savings" data-group="buy" aria-selected="false">فرص التوفير</button>
+      <button role="tab" data-tab="prlog" data-group="buy" aria-selected="false">سجل أوامر الشراء</button>
+      <button role="tab" data-tab="critnp" data-group="buy" aria-selected="false">الحرجة بلا سعر</button>
+      <button role="tab" data-tab="succ" data-group="buy" aria-selected="false">البدائل المتاحة</button>
+      <button role="tab" data-tab="mgmt" data-group="reports" aria-selected="false">تقرير الإدارة</button>
+      <button role="tab" data-tab="invvalue" data-group="reports" aria-selected="false">قيمة المخزون</button>
+      <button role="tab" data-tab="history" data-group="reports" aria-selected="false">سجل التحديثات</button>
+      <button role="tab" data-tab="chronic" data-group="reports" aria-selected="false">النواقص المزمنة</button>
+      <button role="tab" data-tab="wdlog" data-group="reports" aria-selected="false">سجل السحوبات</button>
+      <button role="tab" data-tab="reports" data-group="reports" aria-selected="false">التقارير</button>
+      <button role="tab" data-tab="review" data-group="reports" aria-selected="false">المراجعة</button>
+      <button role="tab" data-tab="stocktake" data-group="tools" aria-selected="false">وضع الجرد</button>
+      <button role="tab" data-tab="minfill" data-group="tools" aria-selected="false">استكمال الحدود الدنيا</button>
+      <button role="tab" data-tab="invcheck" data-group="tools" aria-selected="false">مطابقة المخزن</button>
+      <button role="tab" data-tab="backup" data-group="tools" aria-selected="false">نسخة احتياطية</button>
+      <button role="tab" data-tab="pm" data-group="tools" aria-selected="false">خطة الصيانة الوقائية</button>
     </nav>
   </div>
 </header>
@@ -559,8 +602,12 @@ try{
       <label>الماكينة<select id="machSelect"></select></label>
       <label>بحث داخل الماكينة<input type="search" id="machQuery" placeholder="اسم أو كود…"></label>
       <button class="btn ghost" id="machCsv">تصدير CSV</button>
+      <button class="btn" id="machPrint">تقرير مطبوع للماكينة</button>
     </div>
     <p class="count-note" id="machCount"></p>
+    <div class="draft-bar" id="machNotesBar">
+      <div id="machNotesBox"></div>
+    </div>
     <div class="table-wrap"><table id="machTable">
       <thead><tr><th>اسم القطعة</th><th>New SAP</th><th>SAP</th><th>كود المورّد</th><th class="num">PCS</th><th class="num">المخزون</th><th class="num">مخزون خارجي</th><th>البديل (Successor)</th><th>PR</th></tr></thead>
       <tbody></tbody>
@@ -578,6 +625,7 @@ try{
       <label>الترتيب<select id="bymachSort"><option value="pcs">PCS في الماكينة — الأكبر أولاً</option><option value="name">الاسم أبجدياً</option><option value="stock">المخزون — الأقل أولاً</option></select></label>
       <label>بحث داخل الماكينة<input type="search" id="bymachQuery" placeholder="اسم أو كود…"></label>
       <button class="btn ghost" id="bymachCsv">تصدير CSV</button>
+      <button class="btn" id="bymachPrint">تقرير مطبوع للماكينة</button>
     </div>
     <div class="kv" id="bymachStats"></div>
     <p class="count-note" id="bymachCount"></p>
@@ -604,6 +652,115 @@ try{
       <tbody></tbody>
     </table></div>
     <p class="small">اضغط على أي صف لعرض نواقص الماكينة، ومن النافذة اضغط على أي صنف لفتح تفاصيله الكاملة. النسب تُحسب لحظياً من بيانات الكتالوج الحالية، فأي تعديل في المخزون من وضع التعديل أو تحديث من GitHub ينعكس عليها فوراً.</p>
+  </section>
+
+  <!-- ===== Shared parts: catalog items used by many machines ===== -->
+  <section class="view" id="view-shared">
+    <h2>القطع المشتركة بين الماكينات — صنف واحد يخدم ماكينات كتير</h2>
+    <p class="count-note">كل صنف في الكتالوج الموحّد مسجّل في ماكينتين أو أكتر، مرتبة تنازلياً حسب عدد الماكينات اللي بتستخدمها. أهمية القائمة دي: نقص صنف مشترك واحد بيأثّر على كل ماكيناته في نفس الوقت، فالصنف الناقص هنا أولى بالمتابعة والشراء من صنف ناقص في ماكينة واحدة. «ناقص الآن» تعني إنه داخل في تنبيهات المخزون (مخزونه صفر، أو تحت الحد الأدنى، أو حرج، أو مخزونه غير مسجّل وله احتياج PCS مثبت فيُعامل كصفر) — بنفس تعريف التنبيهات في باقي اللوحة. المخزون قيمة واحدة مشتركة للصنف عبر كل ماكيناته.</p>
+    <div class="kv" id="shStats"></div>
+    <div class="filters">
+      <label>أقل عدد ماكينات<select id="shMin">
+        <option value="2">ماكينتين أو أكتر</option>
+        <option value="3">3 ماكينات أو أكتر</option>
+        <option value="5">5 ماكينات أو أكتر</option>
+        <option value="10">10 ماكينات أو أكتر</option>
+      </select></label>
+      <label>الحالة<select id="shMode">
+        <option value="">كل القطع المشتركة</option>
+        <option value="alert">الناقصة الآن فقط</option>
+        <option value="ok">المتوفرة فقط (مش في التنبيهات)</option>
+      </select></label>
+      <label>بحث<input type="search" id="shQuery" placeholder="اسم أو كود…"></label>
+      <button class="btn ghost" id="shCsv">تصدير CSV</button>
+    </div>
+    <p class="count-note" id="shCount"></p>
+    <div class="table-wrap"><table id="shTable">
+      <thead><tr><th class="num">#</th><th>اسم القطعة</th><th>New SAP</th><th>كود المورّد</th><th class="num">عدد الماكينات</th><th class="num">إجمالي PCS</th><th class="num">المخزون</th><th class="num">الحد الأدنى</th><th>الحالة</th><th>ناقص الآن؟</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div class="pager" id="shPager"></div>
+    <p class="small">اضغط على أي صف لفتح تفاصيل القطعة كاملة، واضغط «الماكينات» لعرض قائمة الماكينات اللي بتستخدم القطعة وكمية PCS بتاعتها في كل ماكينة. القائمة تُحسب لحظياً من بيانات الكتالوج الحالية، فأي تعديل في المخزون من وضع التعديل أو تحديث من GitHub ينعكس عليها فوراً.</p>
+  </section>
+
+  <!-- ===== Per-machine shortage fix cost: need × price per machine ===== -->
+  <section class="view" id="view-fixcost">
+    <h2>تكلفة سد نواقص كل ماكينة — الفلوس تروح فين الأول؟</h2>
+    <p class="count-note">لكل ماكينة: مجموع تكلفة إصلاح نواقصها = لكل صنف ناقص فيها (الكمية المطلوبة × أحدث سعر مسجل له). «الكمية المطلوبة» هي نفس تعريف تبويب أولوية النواقص وقائمة الشراء: إجمالي الاحتياج (PCS) مطروحاً منه المخزون الحالي، ولا تقل عن العجز عن الحد الأدنى عند وجود حد أدنى مسجل. القائمة مرتبة من الأغلى للأرخص. تنبيه مهم للقراءة الصح: الصنف المشترك بين كذا ماكينة كميته المطلوبة واحدة وسعره واحد، فتكلفته الكاملة بتتحسب داخل كل ماكينة ناقص فيها (لأن سدّه بيسد الماكينة دي) — فمجموع عمود التكلفة عبر الماكينات مش هو ميزانية الشراء الفعلية؛ الميزانية الفعلية مرة واحدة لكل الأصناف الناقصة المميزة مذكورة لوحدها في الإحصائيات فوق. الأصناف الناقصة اللي مالهاش سعر مسجل ما بتتحسبش في التكلفة إطلاقاً ويظهر عددها منفصل — تكلفتها غير معروفة، مش صفر.</p>
+    <div class="kv" id="fcStats"></div>
+    <div class="filters">
+      <label>بحث باسم الماكينة<input type="search" id="fcQuery" placeholder="اسم الماكينة…"></label>
+      <button class="btn ghost" id="fcCsv">تصدير CSV</button>
+    </div>
+    <p class="count-note" id="fcCount"></p>
+    <div class="table-wrap"><table id="fcTable">
+      <thead><tr><th class="num">#</th><th>الماكينة</th><th class="num">تكلفة سد النواقص ($)</th><th class="num">تكلفة سد النواقص (€)</th><th class="num">أصناف ناقصة</th><th class="num">منها مسعّرة</th><th class="num">منها بلا سعر</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="small">اضغط على أي صف لعرض تفصيل نواقص الماكينة بنداً بنداً (الكمية المطلوبة وسعر الوحدة وتكلفة البند)، ومن النافذة اضغط على أي صنف لفتح تفاصيله الكاملة. الأرقام تُحسب لحظياً من بيانات الكتالوج والأسعار الحالية، فأي تعديل في المخزون من وضع التعديل أو تحديث من GitHub ينعكس عليها فوراً. ملحوظة: الأسعار من النسخة المدمجة في الصفحة — تحديث البيانات الحية يحدّث المخزون والكتالوج فقط، ولا يحدّث الأسعار.</p>
+  </section>
+
+  <!-- ===== Risk ranking: most dangerous shortage items by clear points ===== -->
+  <section class="view" id="view-risk">
+    <h2>ترتيب المخاطر — أخطر الأصناف الناقصة أولاً</h2>
+    <p class="count-note">كل صنف داخل في تنبيهات المخزون بياخد نقاط خطورة من خمسة عوامل واضحة بس، وبتظهر جنبه في عمود «تفصيل النقاط» عشان الرقم يبقى قابل للمراجعة بند بند: مخزون صفر <b>+40</b> · بدون رقم PR مسجل في الشيت <b>+20</b> · بدون سعر مسجل <b>+15</b> · لا بديل متوفر <b>+15</b> (البديل المتوفر = كود Successor مسجل وبيوصل لصنف موجود في الكتالوج ومخزونه أكبر من صفر — بنفس تعريف تبويب «البدائل المتاحة») · الانتشار في الماكينات <b>+2</b> عن كل ماكينة بحد أقصى <b>+20</b>. أعلى نقاط ممكنة 110، والقائمة مرتبة من الأخطر للأقل خطورة. مستويات الخطورة: 100 نقطة فأكتر «خطر جداً»، ومن 85 لـ 99 «خطر عالٍ»، ومن 60 لـ 84 «خطر متوسط»، وأقل من 60 «خطر أقل».</p>
+    <div class="kv" id="rkStats"></div>
+    <div class="filters">
+      <label>حد أدنى للنقاط<select id="rkMin">
+        <option value="0">كل الأصناف الناقصة</option>
+        <option value="60">60 نقطة فأكتر</option>
+        <option value="85">85 نقطة فأكتر — خطر عالٍ وجداً</option>
+        <option value="100">100 نقطة فأكتر — خطر جداً</option>
+      </select></label>
+      <label>بحث<input type="search" id="rkQuery" placeholder="اسم أو كود…"></label>
+      <button class="btn ghost" id="rkCsv">تصدير CSV</button>
+    </div>
+    <p class="count-note" id="rkCount"></p>
+    <div class="table-wrap"><table id="rkTable">
+      <thead><tr><th class="num">#</th><th>اسم القطعة</th><th>New SAP</th><th class="num">نقاط الخطورة</th><th>المستوى</th><th>تفصيل النقاط</th><th class="num">المخزون</th><th class="num">PCS</th><th class="num">ماكينات</th><th>الحالة</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div class="pager" id="rkPager"></div>
+    <p class="small">اضغط على أي صف لفتح تفاصيل القطعة كاملة. النقاط تُحسب لحظياً من بيانات الكتالوج والأسعار الحالية بنفس تعريفات باقي اللوحة (المخزون الفعّال اللي بيعدّ الفاضي صفراً، أرقام PR المسجلة في الشيت، وجود سعر مسجل من عدمه، والبديل من سجل الـ Successor)، فأي تعديل في المخزون من وضع التعديل أو تحديث من GitHub ينعكس عليها فوراً. ملحوظة: الأسعار من النسخة المدمجة في الصفحة — تحديث البيانات الحية يحدّث المخزون والكتالوج فقط، ولا يحدّث الأسعار.</p>
+  </section>
+
+  <!-- ===== Compare two machines side by side ===== -->
+  <section class="view" id="view-compare">
+    <h2>مقارنة ماكينتين جنب بعض</h2>
+    <p class="count-note">اختار ماكينتين وشوفهم جنب بعض في نفس الشاشة: نسبة صحة المخزون وعدد النواقص وتكلفة سدّها — بنفس تعريفات تبويبَي «صحة مخزون الماكينات» و«تكلفة سد نواقص الماكينات» بالظبط. القيمة الأحسن في كل مؤشر عددي بتظهر بالأخضر. وتحت المقارنة هتلاقي نواقص كل ماكينة بند بند، وبعدين الأصناف الناقصة في الماكينتين معاً — دي شراؤها مرة واحدة بيسدّ الماكينتين في نفس الوقت.</p>
+    <div class="filters">
+      <label>الماكينة الأولى<select id="cmpA"></select></label>
+      <label>الماكينة الثانية<select id="cmpB"></select></label>
+      <button type="button" class="btn ghost" id="cmpSwap">تبديل الماكينتين</button>
+    </div>
+    <p class="count-note" id="cmpNote"></p>
+    <div id="cmpBody"></div>
+    <p class="small">الأرقام تُحسب لحظياً من بيانات الكتالوج والأسعار الحالية، فأي تعديل في المخزون من وضع التعديل أو تحديث من GitHub ينعكس عليها فوراً. الكمية المطلوبة لكل بند هي احتياج الصنف الكلي (كل ماكيناته) لأن مخزونه واحد مشترك — زي ما هو معرّف في تبويب تكلفة سد النواقص. ملحوظة: الأسعار من النسخة المدمجة في الصفحة — تحديث البيانات الحية يحدّث المخزون والكتالوج فقط، ولا يحدّث الأسعار.</p>
+  </section>
+
+  <!-- ===== External warehouse (EXT) balance vs need ===== -->
+  <section class="view" id="view-ext">
+    <h2>رصيد المخزن الخارجي (EXT) — اللي برّه بيغطي إيه من الاحتياج؟</h2>
+    <p class="count-note">عرض مخصص للمخزون الخارجي بس: كل صنف ليه رصيد خارجي مسجل (EXT أكبر من صفر)، وكل صنف ناقص رصيده الخارجي صفر، وكل واحدة منهم مقارنة بالاحتياج. «الكمية المطلوبة» هي نفس تعريف تبويب أولوية النواقص وقائمة الشراء: إجمالي الاحتياج (PCS) مطروحاً منه المخزون الداخلي الحالي، ولا تقل عن العجز عن الحد الأدنى عند وجود حد أدنى مسجل. «التغطية الخارجية» بتقول الرصيد الخارجي بيغطي الكمية المطلوبة بالكامل ولا جزء منها ولا لا يغطيها خالص، و«المتبقي بعد الخارجي» هو اللي لسه لازم يتشرى لو اتسحب كل الرصيد الخارجي. الرصيد الخارجي «صفر» هنا يشمل المسجل صفر صراحة في الشيت والغير مسجل أصلاً (فاضي) — الاتنين معناهم إنه مفيش رصيد خارجي معروف للصنف. الصنف الناقص اللي خارجيه بيغطي احتياجه بالكامل ممكن ما يحتاجش شراء خالص لو اتنقل رصيده الخارجي للداخل — دي أول حاجة تتراجع قبل أي طلبية.</p>
+    <div class="kv" id="extStats"></div>
+    <div class="filters">
+      <label>العرض<select id="extMode">
+        <option value="have">ليها رصيد خارجي (EXT أكبر من صفر)</option>
+        <option value="needhave">ناقصة وليها رصيد خارجي</option>
+        <option value="full">الخارجي يغطي الاحتياج بالكامل</option>
+        <option value="part">الخارجي يغطي جزء من الاحتياج</option>
+        <option value="zero">ناقصة ورصيدها الخارجي صفر</option>
+      </select></label>
+      <label>بحث<input type="search" id="extQuery" placeholder="اسم أو كود…"></label>
+      <button class="btn ghost" id="extCsv">تصدير CSV</button>
+    </div>
+    <p class="count-note" id="extCount"></p>
+    <div class="table-wrap"><table id="extTable">
+      <thead><tr><th class="num">#</th><th>اسم القطعة</th><th>New SAP</th><th>كود المورّد</th><th class="num">المخزون الداخلي</th><th class="num">الرصيد الخارجي EXT</th><th class="num">الاحتياج PCS</th><th class="num">الكمية المطلوبة</th><th>التغطية الخارجية</th><th class="num">المتبقي بعد الخارجي</th><th class="num">ماكينات</th><th>الحالة</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div class="pager" id="extPager"></div>
+    <p class="small">اضغط على أي صف لفتح تفاصيل القطعة كاملة. الأرقام تُحسب لحظياً من بيانات الكتالوج الحالية بنفس تعريفات باقي اللوحة (المخزون الفعّال اللي بيعدّ الفاضي صفراً، والكمية المطلوبة من تبويب أولوية النواقص)، فأي تعديل في المخزون أو الرصيد الخارجي من وضع التعديل أو تحديث من GitHub ينعكس عليها فوراً.</p>
   </section>
 
   <!-- ===== Alerts ===== -->
@@ -695,7 +852,11 @@ try{
         <button class="btn ghost" id="draftCopy">نسخ الطلبية</button>
         <button class="btn ghost" id="draftAll">تحديد الكل</button>
         <button class="btn ghost" id="draftClear">مسح التحديد</button>
+        <button class="btn ghost" id="draftBuf10">+10% كمية أمان</button>
+        <button class="btn ghost" id="draftBuf20">+20% كمية أمان</button>
+        <button class="btn ghost" id="draftBufOff" hidden>إلغاء نسبة الأمان</button>
       </div>
+      <p class="small" style="margin:8px 0 0">أزرار «كمية أمان» بتزوّد كميات الأصناف المحددة في المسودة بنسبة أمان (10% أو 20%) مع التقريب لأعلى، والتبديل بين النسبتين بيتحسب دايماً من الكميات الأصلية (مش بيتراكم)، و«إلغاء نسبة الأمان» بيرجّع الكميات الأصلية زي ما كانت قبل التزويد بالضبط.</p>
       <p class="draft-msg" id="draftMsg"></p>
     </div>
     <div class="draft-bar" id="tplBar">
@@ -839,6 +1000,26 @@ try{
       <thead><tr><th>رقم PR</th><th class="num">عدد البنود</th><th>الإجراء المطلوب</th></tr></thead>
       <tbody></tbody>
     </table></div>
+  </section>
+
+  <!-- ===== Purchase-order log: timeline of every PR in the price data ===== -->
+  <section class="view" id="view-prlog">
+    <h2>سجل أوامر الشراء — خط زمني من بيانات الأسعار</h2>
+    <p class="count-note">كل رقم طلب شراء (PR) ظهر في ملفات أسعار المشتريات، مجمّعاً في مكان واحد: تاريخه، مورّدوه، أصنافه، ومجموع أسعار وحداتها المسجلة. الفرق بينه وبين تبويب «متابعة طلبات الشراء»: المتابعة هناك مبنية على أرقام الـ PR المسجلة في شيت الماكينات وحالة وصول قطعها، أما السجل هنا فمبني على ملفات الأسعار نفسها (مين اشترينا منه إيه وبكام وإمتى).</p>
+    <div class="kv" id="prlStats"></div>
+    <div class="filters">
+      <label>بحث<input type="search" id="prlQuery" placeholder="رقم PR أو مورّد أو اسم صنف أو كوده…"></label>
+      <label>الترتيب<select id="prlSort">
+        <option value="date-desc">الأحدث أولاً</option>
+        <option value="date-asc">الأقدم أولاً</option>
+        <option value="value-desc">الأعلى قيمة (مجموع أسعار الوحدات)</option>
+        <option value="items-desc">الأكثر أصنافاً</option>
+      </select></label>
+      <button class="btn ghost" id="prlCsv">تصدير CSV</button>
+    </div>
+    <p class="count-note" id="prlCount"></p>
+    <div id="prlBody"></div>
+    <p class="small">اضغط على أي طلب شراء لعرض أصنافه بنداً بنداً (سعر الوحدة والمورّد والتاريخ)، والضغط على أي بند يفتح بطاقة الصنف في الكتالوج. <b>ملحوظة عن «القيمة»:</b> ملفات الأسعار فيها سعر الوحدة بس — كميات الطلب نفسها مش مسجلة فيها — فالقيمة المعروضة هي مجموع أسعار وحدات أصناف الطلب المسعّرة، مش إجمالي أمر الشراء الفعلي.</p>
   </section>
 
   <!-- ===== Reports ===== -->
@@ -1024,6 +1205,20 @@ try{
       <h3 style="margin-top:0">الخط الزمني لتحديثات البيانات</h3>
       <div id="changelogBody"><p class="small" style="margin:0">جارٍ تحميل سجل التحديثات من GitHub…</p></div>
     </div>
+  </section>
+
+  <!-- ===== Chronic shortages: items critical across more than one update ===== -->
+  <section class="view" id="view-chronic">
+    <h2>النواقص المزمنة — أصناف فضلت حرجة على مدار أكتر من تحديث</h2>
+    <p class="count-note">مبني على سجل التحديثات (<span class="ltr">changelog.json</span>) نفسه اللي في تبويب «سجل التحديثات»: الصنف بيتحسب «مزمن» لو بقى حرج (Critical) في تحديث وفضل حرج في التحديثات اللي بعده من غير ما يتحلّ، أو لو بقى حرج أكتر من مرة — ولسه حرج في البيانات الحالية. دول الأصناف اللي طلبها بيتلخّص ومش بيتحلّ من تحديث للتاني.</p>
+    <div class="kv" id="chrStats"></div>
+    <div class="filters">
+      <label>بحث<input type="search" id="chrQuery" placeholder="اسم أو كود…"></label>
+      <button class="btn ghost" id="chrCsv">تصدير CSV</button>
+    </div>
+    <p class="count-note" id="chrCount"></p>
+    <div id="chrBody"></div>
+    <p class="small">اضغط على أي صف لفتح تفاصيل القطعة كاملة في الكتالوج الموحّد.</p>
   </section>
 
   <!-- ===== Withdrawals log (readable) ===== -->
@@ -1219,6 +1414,21 @@ try{
   <div class="report-sheet" id="reportSheet"></div>
 </div>
 
+<div id="mrepView" role="dialog" aria-label="تقرير ماكينة — معاينة طباعة">
+  <div class="print-bar">
+    <div>
+      <h2 style="margin:0 0 2px">تقرير ماكينة — ورقة واحدة لكل ماكينة</h2>
+      <p class="small" id="mrepMeta" style="margin:0"></p>
+    </div>
+    <div class="print-actions">
+      <button class="btn" id="mrepDownload">تنزيل نسخة للطباعة</button>
+      <button class="btn ghost" id="mrepClose">إغلاق</button>
+    </div>
+  </div>
+  <p class="small" style="max-width:1000px;margin:0 auto 12px">المعاينة بالأسفل هي ورقة الماكينة كاملة: ملخصها ونواقصها بتكلفتها وكل أصنافها. للطباعة على الورق: نزّل النسخة وافتح الملف في المتصفح ثم اطبعه من قائمة المتصفح، أو اطبع هذه المعاينة مباشرة من المتصفح.</p>
+  <div class="report-sheet" id="mrepSheet"></div>
+</div>
+
 <div id="printView" role="dialog" aria-label="معاينة طباعة قائمة الشراء">
   <div class="print-bar">
     <div>
@@ -1403,14 +1613,67 @@ function matchesPart(c, q){
   return true;
 }
 
-/* tabs */
+/* tabs — two-level navigation: the group row (nav.tabgroups) picks one of
+   the 5 groups (or «لوحة المتابعة» = home), and the tabs row under it shows
+   only that group's tabs. Each tab button carries data-group; «dash» is the
+   home button in the group row and has no tab button. The last used tab —
+   overall and per group — is remembered on this device (spd-nav-v1, the
+   same spd- localStorage scheme as the rest of the page) and restored on
+   load. Views without a tab button (detail) leave the group row as it is. */
 var tabs = document.querySelectorAll('nav.tabs button');
+var groupBtns = document.querySelectorAll('nav.tabgroups button');
+var subTabsNav = document.getElementById('subTabs');
+var NAV_KEY = 'spd-nav-v1';
+var navMem = {tab:'', groups:{}};
+try{
+  var navSaved = JSON.parse(localStorage.getItem(NAV_KEY) || 'null');
+  if(navSaved && typeof navSaved === 'object'){
+    if(typeof navSaved.tab === 'string') navMem.tab = navSaved.tab;
+    if(navSaved.groups && typeof navSaved.groups === 'object') navMem.groups = navSaved.groups;
+  }
+}catch(e){}
+function navSave(){ try{ localStorage.setItem(NAV_KEY, JSON.stringify(navMem)); }catch(e){} }
+function tabGroupOf(name){
+  if(name === 'dash') return 'home';
+  for(var i=0; i<tabs.length; i++){ if(tabs[i].dataset.tab === name) return tabs[i].dataset.group || ''; }
+  return '';
+}
+function firstTabOfGroup(g){
+  for(var i=0; i<tabs.length; i++){ if(tabs[i].dataset.group === g) return tabs[i].dataset.tab; }
+  return '';
+}
+function syncNav(name){
+  var g = tabGroupOf(name);
+  if(!g) return; /* detail and other button-less views: keep the current group row */
+  groupBtns.forEach(function(b){ b.setAttribute('aria-selected', b.dataset.group===g ? 'true':'false'); });
+  tabs.forEach(function(b){ b.hidden = b.dataset.group !== g; });
+  if(subTabsNav) subTabsNav.hidden = (g === 'home');
+  if(g !== 'home'){ navMem.groups[g] = name; }
+  navMem.tab = name;
+  navSave();
+}
 function showTab(name){
   tabs.forEach(function(b){ b.setAttribute('aria-selected', b.dataset.tab===name ? 'true':'false'); });
   document.querySelectorAll('section.view').forEach(function(s){ s.classList.toggle('active', s.id==='view-'+name); });
+  syncNav(name);
   window.scrollTo({top:0});
 }
 tabs.forEach(function(b){ b.addEventListener('click', function(){ showTab(b.dataset.tab); }); });
+groupBtns.forEach(function(b){
+  b.addEventListener('click', function(){
+    var g = b.dataset.group;
+    if(g === 'home'){ showTab('dash'); return; }
+    var target = navMem.groups[g];
+    if(!target || tabGroupOf(target) !== g) target = firstTabOfGroup(g);
+    if(target) showTab(target);
+  });
+});
+/* restore the last used tab on load (first visit: لوحة المتابعة, as before) */
+(function(){
+  var last = navMem.tab;
+  if(last && last !== 'dash' && tabGroupOf(last)) showTab(last);
+  else syncNav('dash');
+})();
 
 /* pager helper */
 function renderPager(el, total, page, onGo){
@@ -2329,6 +2592,85 @@ function bindNotesSection(ci){
   bindNoteDeletes(k);
 }
 
+/* ===== Per-machine notes (machine tab) =====
+   Free-text notes per machine, mirroring the per-item notes above:
+   keyed by the machine NAME (its stable identity in DATA.machines) and
+   kept on this device only in localStorage under spd-machine-notes-v1:
+   {machineName: [{text, at}, ...]}. Storage is re-read on every render,
+   so notes survive applyRemote data refreshes (which swap DATA/MACHINES
+   but never localStorage). If a machine is renamed in the workbook, its
+   notes stay stored under the old name. Shown in the «حسب الماكينة» tab,
+   in the bar above that machine's sheet rows. */
+var MNOTES_KEY='spd-machine-notes-v1';
+function mnotesAll(){
+  try{
+    var v=localStorage.getItem(MNOTES_KEY);
+    var o=v? JSON.parse(v) : null;
+    if(!o || typeof o!=='object' || Array.isArray(o)) return {};
+    var out={};
+    Object.keys(o).forEach(function(k){
+      if(!Array.isArray(o[k])) return;
+      out[k]=o[k].filter(function(n){ return n && typeof n.text==='string'; }).map(function(n){ return {text:n.text, at:Number(n.at)||0}; });
+    });
+    return out;
+  }catch(e){ return {}; }
+}
+function mnotesSaveAll(o){ try{ localStorage.setItem(MNOTES_KEY, JSON.stringify(o)); }catch(e){} }
+function mnotesListHtml(name){
+  var list=mnotesAll()[name]||[];
+  if(!list.length) return '<p class="small">لا توجد ملاحظات محفوظة لهذه الماكينة بعد.</p>';
+  var h='<ul class="notes-list">';
+  for(var i=list.length-1;i>=0;i--){
+    h+='<li><span dir="auto">'+esc(list[i].text)+'<br><span class="note-when">'+esc(noteWhen(list[i].at))+'</span></span>'
+      +'<button type="button" class="btn ghost mnote-del" data-idx="'+i+'">حذف</button></li>';
+  }
+  return h+'</ul>';
+}
+function renderMachNotes(mi){
+  var box=document.getElementById('machNotesBox');
+  if(!box) return;
+  var name=MACHINES[mi];
+  if(name===undefined || name===null){ box.innerHTML=''; return; }
+  box.innerHTML='<div><b>ملاحظات ماكينة <span dir="auto">'+esc(name)+'</span></b> <span class="small">— محفوظة على هذا الجهاز فقط، وبتظهر هنا كل ما تختار الماكينة دي</span></div>'
+    + '<div class="notes-form"><textarea id="mNoteText" rows="2" placeholder="اكتب ملاحظة عن هذه الماكينة…"></textarea>'
+    + '<button type="button" class="btn" id="mNoteSave">حفظ الملاحظة</button></div>'
+    + '<p class="draft-msg" id="mNoteMsg"></p>'
+    + '<div id="mNotesList">'+mnotesListHtml(name)+'</div>';
+  var saveBtn=document.getElementById('mNoteSave');
+  if(saveBtn) saveBtn.addEventListener('click', function(){
+    var ta=document.getElementById('mNoteText');
+    var msg=document.getElementById('mNoteMsg');
+    var txt=ta? ta.value.trim() : '';
+    if(!txt){ if(msg) msg.textContent='اكتب الملاحظة الأول'; return; }
+    var all=mnotesAll();
+    if(!all[name]) all[name]=[];
+    all[name].push({text:txt, at:Date.now()});
+    mnotesSaveAll(all);
+    renderMachNotes(mi);
+    renderMachineCount(mi);
+  });
+  box.querySelectorAll('.mnote-del').forEach(function(b){
+    b.addEventListener('click', function(){
+      var all=mnotesAll();
+      var idx=+b.dataset.idx;
+      if(all[name] && all[name][idx]!==undefined){
+        all[name].splice(idx,1);
+        if(!all[name].length) delete all[name];
+        mnotesSaveAll(all);
+      }
+      renderMachNotes(mi);
+      renderMachineCount(mi);
+    });
+  });
+}
+function renderMachineCount(mi){
+  var rows=machRows();
+  var txt='ماكينة '+MACHINES[mi]+' — '+rows.length.toLocaleString('en-US')+' صفاً (إجمالي الورقة '+machCounts[mi].toLocaleString('en-US')+' صف)';
+  var mn=(mnotesAll()[MACHINES[mi]]||[]).length;
+  if(mn) txt+=' · '+mn.toLocaleString('en-US')+' ملاحظة محفوظة على الماكينة';
+  document.getElementById('machCount').textContent=txt;
+}
+
 /* ===== Part detail dialog ===== */
 var dlg = document.getElementById('partDialog');
 function openPart(ci){
@@ -2503,7 +2845,8 @@ function renderMachine(){
     var pr = u[9] || (c.prs.length? c.prs.join(', ') : null);
     return '<tr class="clickable" data-ci="'+u[0]+'"><td dir="auto">'+esc(u[5]||c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="ltr">'+num(u[7]||c.sap)+'</td><td class="ltr">'+num(u[6]||c.vendor)+'</td><td class="num">'+num(u[2])+'</td><td class="num">'+num(u[3])+'</td><td class="num">'+num(u[4])+'</td><td class="ltr">'+num(u[8]||c.succ)+'</td><td class="ltr">'+num(pr)+'</td></tr>';
   }).join('') || '<tr><td colspan="9" class="empty">لا توجد نتائج مطابقة</td></tr>';
-  document.getElementById('machCount').textContent = 'ماكينة '+MACHINES[mi]+' — '+rows.length.toLocaleString('en-US')+' صفاً (إجمالي الورقة '+machCounts[mi].toLocaleString('en-US')+' صف)';
+  renderMachineCount(mi);
+  renderMachNotes(mi);
   document.querySelectorAll('#machTable tbody tr.clickable').forEach(function(tr){
     tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
   });
@@ -2674,6 +3017,168 @@ function openPr(pr){
   if(typeof prDlg.showModal==='function'){ prDlg.showModal(); } else { prDlg.setAttribute('open',''); }
 }
 prDlg.addEventListener('click', function(e){ if(e.target===prDlg) prDlg.close(); });
+
+/* ===== Purchase-order log (idea 4): a timeline of every PR found in the
+   price data (PRICES). Each price record carries pr_no / pr_date /
+   supplier, so grouping all records by PR number reconstructs the order
+   history: when, from whom, which items, and the sum of their recorded
+   unit prices. Order quantities are NOT in the price files, so the
+   «value» is the sum of unit prices — labelled as such in the UI, never
+   presented as the PO total. A material can carry several price records
+   under the same PR (the merged price files overlap); per PR + material
+   the highest-priced record represents the item and the rest are counted
+   as duplicates. ===== */
+function prlNum(v){ if(v===null || v===undefined || v==='' || isNaN(Number(v))) return null; return Number(v); }
+function prLogData(){
+  var byCode = {};
+  CAT.forEach(function(c, i){
+    if(c.newsap !== null && c.newsap !== undefined && c.newsap !== ''){
+      var k = String(c.newsap); if(!(k in byCode)) byCode[k] = i;
+    }
+  });
+  var groups = {}, noPr = 0, totalRecs = 0;
+  Object.keys(PRICES).forEach(function(code){
+    var rec = PRICES[code]; if(!rec || !Array.isArray(rec.prices)) return;
+    rec.prices.forEach(function(p){
+      totalRecs++;
+      if(!p || !p.pr_no){ noPr++; return; }
+      var pr = String(p.pr_no);
+      var g = groups[pr] || (groups[pr] = {pr:pr, byItem:{}, dates:{}, raw:0});
+      g.raw++;
+      if(p.pr_date) g.dates[String(p.pr_date)] = 1;
+      var list = g.byItem[code] || (g.byItem[code] = []);
+      list.push(p);
+    });
+  });
+  var out = [];
+  Object.keys(groups).forEach(function(pr){
+    var g = groups[pr];
+    var items = [], supCount = {}, dups = 0, sumUsd = 0, sumEur = 0, hasUsd = false, hasEur = false;
+    Object.keys(g.byItem).forEach(function(code){
+      var list = g.byItem[code];
+      dups += list.length - 1;
+      var best = null;
+      list.forEach(function(p){
+        if(!best){ best = p; return; }
+        var bu = prlNum(best.price_usd), pu = prlNum(p.price_usd);
+        if(pu !== null && (bu === null || pu > bu)) best = p;
+        else if(pu === bu && String(p.pr_date || '') > String(best.pr_date || '')) best = p;
+      });
+      var ci = (code in byCode) ? byCode[code] : -1;
+      var usd = prlNum(best.price_usd), eur = prlNum(best.price_eur);
+      if(usd !== null){ sumUsd += usd; hasUsd = true; }
+      if(eur !== null){ sumEur += eur; hasEur = true; }
+      var sup = best.supplier || '';
+      if(sup) supCount[sup] = (supCount[sup] || 0) + 1;
+      items.push({code:code, ci:ci, name:(ci > -1 ? CAT[ci].name : ''), usd:usd, eur:eur, supplier:sup, date:best.pr_date || '', n:list.length});
+    });
+    items.sort(function(a, b){ return ((b.usd || 0) - (a.usd || 0)) || String(a.name || a.code).localeCompare(String(b.name || b.code)); });
+    var dates = Object.keys(g.dates).sort();
+    var suppliers = Object.keys(supCount).sort(function(a, b){ return supCount[b] - supCount[a]; });
+    out.push({
+      pr:pr, items:items, raw:g.raw, dups:dups,
+      date: dates.length ? dates[dates.length - 1] : '',
+      dateFirst: dates.length ? dates[0] : '',
+      multiDate: dates.length > 1,
+      suppliers:suppliers, mainSupplier: suppliers.length ? suppliers[0] : '',
+      sumUsd:sumUsd, sumEur:sumEur, hasUsd:hasUsd, hasEur:hasEur
+    });
+  });
+  out.sort(function(a, b){ return String(b.date).localeCompare(String(a.date)) || (b.sumUsd - a.sumUsd); });
+  return {groups:out, noPr:noPr, totalRecs:totalRecs};
+}
+var prlState = {current:[]};
+function renderPrLog(){
+  var data = prLogData();
+  var all = data.groups;
+  var matSet = {}, totUsd = 0;
+  all.forEach(function(g){ totUsd += g.sumUsd; g.items.forEach(function(it){ matSet[it.code] = 1; }); });
+  var newest = all.length ? all[0] : null;
+  var oldest = all.length ? all[all.length - 1] : null;
+  document.getElementById('prlStats').innerHTML =
+    '<div><b>' + all.length.toLocaleString('en-US') + '</b><span>طلب شراء (PR) مسجل في بيانات الأسعار</span></div>'
+    + '<div><b>' + Object.keys(matSet).length.toLocaleString('en-US') + '</b><span>صنف مسعّر مرتبط برقم PR</span></div>'
+    + '<div><b>$' + fmtMoney(totUsd) + '</b><span>مجموع أسعار وحدات كل الأصناف عبر كل الأوامر (مش إجمالي أوامر الشراء — الكميات مش في ملفات الأسعار)</span></div>'
+    + (newest ? '<div><b dir="auto">PR ' + esc(newest.pr) + '</b><span>أحدث طلب مسجل — ' + esc(dayText(newest.date)) + '</span></div>' : '')
+    + (oldest && newest && oldest !== newest ? '<div><b>' + esc(dayText(oldest.date)) + '</b><span>تاريخ أقدم طلب مسجل في بيانات الأسعار</span></div>' : '')
+    + (data.noPr ? '<div><b>' + data.noPr.toLocaleString('en-US') + '</b><span>سجل سعر من غير رقم PR — مش ظاهرين في الخط الزمني</span></div>' : '');
+  var q = document.getElementById('prlQuery').value.trim().toLowerCase();
+  var sort = document.getElementById('prlSort').value;
+  var rows = all.filter(function(g){
+    if(!q) return true;
+    if(g.pr.toLowerCase().indexOf(q) > -1) return true;
+    if(g.suppliers.some(function(s){ return s.toLowerCase().indexOf(q) > -1; })) return true;
+    return g.items.some(function(it){
+      return it.code.toLowerCase().indexOf(q) > -1 || (it.name && String(it.name).toLowerCase().indexOf(q) > -1);
+    });
+  });
+  rows = rows.slice();
+  if(sort === 'date-asc') rows.sort(function(a, b){ return String(a.date).localeCompare(String(b.date)) || (b.sumUsd - a.sumUsd); });
+  else if(sort === 'value-desc') rows.sort(function(a, b){ return (b.sumUsd - a.sumUsd) || String(b.date).localeCompare(String(a.date)); });
+  else if(sort === 'items-desc') rows.sort(function(a, b){ return (b.items.length - a.items.length) || String(b.date).localeCompare(String(a.date)); });
+  else rows.sort(function(a, b){ return String(b.date).localeCompare(String(a.date)) || (b.sumUsd - a.sumUsd); });
+  prlState.current = rows;
+  document.getElementById('prlCount').textContent = 'عرض ' + rows.length.toLocaleString('en-US') + ' طلب شراء من بيانات الأسعار';
+  var body = document.getElementById('prlBody');
+  if(!rows.length){
+    body.innerHTML = '<p class="empty" style="padding:10px">لا توجد طلبات شراء مطابقة للبحث.</p>';
+    return;
+  }
+  body.innerHTML = '<ul class="timeline">' + rows.map(function(g){
+    var meta = [];
+    if(g.mainSupplier) meta.push('المورّد الأساسي: ' + g.mainSupplier + (g.suppliers.length > 1 ? ' (+' + (g.suppliers.length - 1) + ' مورّد آخر)' : ''));
+    meta.push(g.items.length.toLocaleString('en-US') + ' صنف مسعّر');
+    var val = [];
+    if(g.hasUsd) val.push('مجموع أسعار الوحدات: $' + fmtMoney(g.sumUsd));
+    if(g.hasEur) val.push('€' + fmtMoney(g.sumEur));
+    return '<li class="link" data-pr="' + esc(g.pr) + '"><span class="tl-dot" aria-hidden="true"></span>'
+      + '<span class="tl-date">' + esc(g.date ? dayText(g.date) : '—') + '</span>'
+      + ' · <b>طلب شراء <span class="ltr">' + esc(g.pr) + '</span></b>'
+      + (g.multiDate ? '<div class="tl-meta">أصنافه مسجلة بتواريخ من ' + esc(dayText(g.dateFirst)) + ' إلى ' + esc(dayText(g.date)) + '</div>' : '')
+      + (meta.length ? '<div class="tl-meta">' + esc(meta.join(' · ')) + '</div>' : '')
+      + (val.length ? '<div class="tl-diff">' + esc(val.join(' · ')) + '</div>' : '')
+      + '</li>';
+  }).join('') + '</ul>';
+  body.querySelectorAll('li.link').forEach(function(li){
+    li.addEventListener('click', function(){ openPrLog(li.dataset.pr); });
+  });
+}
+document.getElementById('prlQuery').addEventListener('input', function(){ renderPrLog(); });
+document.getElementById('prlSort').addEventListener('change', function(){ renderPrLog(); });
+document.getElementById('prlCsv').addEventListener('click', function(){
+  var rows = (prlState.current || []).map(function(g){
+    return [g.pr, g.date, g.suppliers.join(' | '), g.items.length, g.hasUsd ? Math.round(g.sumUsd * 100) / 100 : '', g.hasEur ? Math.round(g.sumEur * 100) / 100 : ''];
+  });
+  downloadCSV('purchase-orders-log.csv', ['PR', 'Date', 'Suppliers', 'Priced Items', 'Unit Price Sum USD', 'Unit Price Sum EUR'], rows);
+});
+function openPrLog(pr){
+  var g = null;
+  prLogData().groups.forEach(function(x){ if(x.pr === pr) g = x; });
+  if(!g) return;
+  var body = '<div class="dialog-head"><div><h2 style="margin-bottom:2px">طلب شراء <span class="ltr">' + esc(g.pr) + '</span></h2>'
+    + '<p class="small">' + esc(g.date ? dayText(g.date) : '—')
+    + ' · ' + g.items.length.toLocaleString('en-US') + ' صنف مسعّر'
+    + (g.hasUsd ? ' · مجموع أسعار الوحدات $' + fmtMoney(g.sumUsd) : '')
+    + (g.hasEur ? ' / €' + fmtMoney(g.sumEur) : '')
+    + (g.suppliers.length ? ' · المورّدون: ' + esc(g.suppliers.join('، ')) : '')
+    + (g.dups ? ' · ' + g.dups.toLocaleString('en-US') + ' سجل سعر مكرر لنفس الصنف داخل الطلب (اتحسب الأعلى سعراً بس)' : '')
+    + '</p></div>'
+    + '<button class="close-x" id="prlDlgClose" aria-label="إغلاق">✕</button></div>'
+    + '<div class="table-wrap"><table><thead><tr><th>اسم القطعة</th><th>New SAP</th><th class="num">سعر الوحدة ($)</th><th class="num">سعر الوحدة (€)</th><th>المورّد</th><th>التاريخ</th></tr></thead><tbody>'
+    + g.items.map(function(it){
+        return '<tr' + (it.ci > -1 ? ' class="clickable" data-ci="' + it.ci + '"' : '') + '><td dir="auto">' + (it.ci > -1 ? esc(it.name) : '<span class="small">مش موجود في الكتالوج الحالي</span>') + '</td><td class="ltr">' + esc(it.code) + '</td>'
+          + '<td class="num ltr">' + (it.usd !== null ? '$' + fmtMoney(it.usd) : '—') + '</td><td class="num ltr">' + (it.eur !== null ? '€' + fmtMoney(it.eur) : '—') + '</td>'
+          + '<td dir="auto">' + esc(it.supplier || '—') + '</td><td>' + esc(it.date ? dayText(it.date) : '—') + '</td></tr>';
+      }).join('')
+    + '</tbody></table></div>'
+    + '<p class="small">اضغط على أي بند موجود في الكتالوج لفتح تفاصيله الكاملة. الأسعار دي أسعار وحدة من ملفات أسعار المشتريات — كميات الطلب مش مسجلة فيها.</p>';
+  document.getElementById('mhDialogBody').innerHTML = body;
+  document.getElementById('prlDlgClose').addEventListener('click', function(){ mhDlg.close(); });
+  document.querySelectorAll('#mhDialogBody tbody tr.clickable').forEach(function(tr){
+    tr.addEventListener('click', function(){ var ci = +tr.dataset.ci; mhDlg.close(); openPart(ci); });
+  });
+  if(typeof mhDlg.showModal === 'function'){ mhDlg.showModal(); } else { mhDlg.setAttribute('open', ''); }
+}
 
 /* ===== Reports: PCS summary ===== */
 var TOPPCS = [];
@@ -3134,6 +3639,9 @@ function draftSave(){ try{ localStorage.setItem(DRAFT_KEY, JSON.stringify(DRAFT)
 function draftSet(ci, qty){
   var k=itemKey(CAT[ci]);
   if(qty===null || qty===undefined) delete DRAFT[k]; else DRAFT[k]=qty;
+  /* A hand edit (or unchecking) takes the item out of the safety-buffer
+     snapshot, so «إلغاء نسبة الأمان» never overwrites a manual quantity. */
+  bufferForgetKey(k);
   draftSave();
 }
 function draftQtyOf(ci){ var k=itemKey(CAT[ci]); return (k in DRAFT)? DRAFT[k] : prioOf(CAT[ci]).req; }
@@ -3144,6 +3652,12 @@ function draftPrune(){
   var changed=false;
   Object.keys(DRAFT).forEach(function(k){ if(!alive[k]){ delete DRAFT[k]; changed=true; } });
   if(changed) draftSave();
+  if(BUFFER){
+    var bChanged=false;
+    Object.keys(BUFFER.base).forEach(function(k){ if(!alive[k]){ delete BUFFER.base[k]; bChanged=true; } });
+    if(!Object.keys(BUFFER.base).length){ BUFFER=null; bChanged=true; }
+    if(bChanged) bufferSave();
+  }
 }
 function updateDraftCost(ci){
   var cell=document.querySelector('#buyTable .draft-cost[data-ci="'+ci+'"]');
@@ -3172,6 +3686,7 @@ function draftMsg(txt){
 function renderBuySummary(){
   var el=document.getElementById('draftSummary');
   if(!el) return;
+  bufferSyncUi();
   var entries=draftSelectedEntries();
   if(!entries.length){
     el.innerHTML='<b>مسودة الطلبية:</b> لا توجد أصناف محددة بعد — علّم على الأصناف من الجدول بالأسفل وعدّل كمياتها، وستُحفظ المسودة على هذا الجهاز حتى بعد تحديث البيانات.';
@@ -3186,6 +3701,7 @@ function renderBuySummary(){
   });
   var h='<b>مسودة الطلبية:</b> '+entries.length.toLocaleString('en-US')+' صنف محدد · إجمالي التكلفة التقديرية: <b class="ltr">$'+fmtMoney(total)+'</b>';
   if(unpriced) h+=' · '+unpriced.toLocaleString('en-US')+' صنف محدد بدون سعر مسجل — مستثنى من الإجمالي';
+  if(BUFFER) h+=' · <b>نسبة أمان +'+BUFFER.pct+'% مطبّقة على الكميات</b> — «إلغاء نسبة الأمان» بيرجّع الكميات الأصلية';
   h+='<div class="draft-subs">'+order.map(function(name){
     var s=bySup[name];
     return '<span><span class="ltr">'+esc(name)+'</span>: '+s.n.toLocaleString('en-US')+' صنف · <span class="ltr">$'+fmtMoney(s.cost)+'</span>'+(s.unpriced? ' (+'+s.unpriced.toLocaleString('en-US')+' بدون سعر مسجل)':'')+'</span>';
@@ -3248,10 +3764,91 @@ document.getElementById('draftAll').addEventListener('click', function(){
 });
 document.getElementById('draftClear').addEventListener('click', function(){
   DRAFT={};
+  BUFFER=null; bufferSave();
   draftSave();
   draftMsg('');
   renderBuy();
 });
+
+/* ===== Safety buffer on draft quantities (buy tab) =====
+   «+10% / +20% كمية أمان» multiplies every SELECTED draft quantity by
+   1.10 / 1.20, rounding UP (to whole pieces for integer quantities).
+   The pre-buffer quantities are snapshotted on this device in
+   spd-order-buffer-v1 {pct, base:{itemKey: qty}}, so switching between
+   10% and 20% always recomputes from the ORIGINAL quantities (never
+   compounds), and «إلغاء نسبة الأمان» restores them exactly. A manual
+   edit of a quantity — or unchecking the item — drops that item from
+   the snapshot (see draftSet), so undo never overwrites a hand edit;
+   clearing the draft or loading a template discards the snapshot. The
+   buffered values ARE the DRAFT values, so the summary, the row costs,
+   the WhatsApp order text and saved templates all pick them up with no
+   extra plumbing. */
+var BUFFER_KEY='spd-order-buffer-v1';
+function bufferLoad(){
+  try{
+    var v=localStorage.getItem(BUFFER_KEY);
+    var o=v? JSON.parse(v) : null;
+    if(!o || typeof o!=='object' || Array.isArray(o)) return null;
+    if(!(o.pct===10 || o.pct===20)) return null;
+    if(!o.base || typeof o.base!=='object' || Array.isArray(o.base)) return null;
+    var base={};
+    Object.keys(o.base).forEach(function(k){ var n=Number(o.base[k]); if(k && isFinite(n) && n>0) base[k]=n; });
+    if(!Object.keys(base).length) return null;
+    return {pct:o.pct, base:base};
+  }catch(e){ return null; }
+}
+var BUFFER=bufferLoad();
+function bufferSave(){ try{ if(BUFFER) localStorage.setItem(BUFFER_KEY, JSON.stringify(BUFFER)); else localStorage.removeItem(BUFFER_KEY); }catch(e){} }
+function bufferQty(base, pct){
+  var v=base*(1+pct/100);
+  if(Math.floor(base)===base) return Math.ceil(v-1e-9);
+  return Math.ceil(v*100-1e-9)/100;
+}
+function bufferForgetKey(k){
+  if(BUFFER && (k in BUFFER.base)){
+    delete BUFFER.base[k];
+    if(!Object.keys(BUFFER.base).length) BUFFER=null;
+    bufferSave();
+  }
+}
+function bufferSyncUi(){
+  var off=document.getElementById('draftBufOff');
+  if(off) off.hidden=!BUFFER;
+  var b10=document.getElementById('draftBuf10'), b20=document.getElementById('draftBuf20');
+  if(b10) b10.textContent=(BUFFER && BUFFER.pct===10)? '✓ +10% كمية أمان' : '+10% كمية أمان';
+  if(b20) b20.textContent=(BUFFER && BUFFER.pct===20)? '✓ +20% كمية أمان' : '+20% كمية أمان';
+}
+function bufferApply(pct){
+  var keys=Object.keys(DRAFT);
+  if(!keys.length){ draftMsg('حدّد صنفاً واحداً على الأقل من الجدول أولاً.'); return; }
+  if(!BUFFER){
+    var base={};
+    keys.forEach(function(k){ base[k]=DRAFT[k]; });
+    BUFFER={pct:pct, base:base};
+  }
+  BUFFER.pct=pct;
+  var n=0;
+  Object.keys(BUFFER.base).forEach(function(k){
+    if(k in DRAFT){ DRAFT[k]=bufferQty(BUFFER.base[k], pct); n++; }
+  });
+  bufferSave(); draftSave();
+  renderBuy();
+  draftMsg('اتطبّقت نسبة أمان +'+pct+'% على كميات '+n.toLocaleString('en-US')+' صنف محدد — الكميات وإجمالي التكلفة اتحدّثوا، و«إلغاء نسبة الأمان» بيرجّع الكميات الأصلية.');
+}
+function bufferOff(){
+  if(!BUFFER){ renderBuy(); return; }
+  var n=0;
+  Object.keys(BUFFER.base).forEach(function(k){
+    if(k in DRAFT){ DRAFT[k]=BUFFER.base[k]; n++; }
+  });
+  BUFFER=null; bufferSave(); draftSave();
+  renderBuy();
+  draftMsg('اتلغت نسبة الأمان ورجعت كميات '+n.toLocaleString('en-US')+' صنف زي ما كانت قبل التزويد بالضبط.');
+}
+document.getElementById('draftBuf10').addEventListener('click', function(){ bufferApply(10); });
+document.getElementById('draftBuf20').addEventListener('click', function(){ bufferApply(20); });
+document.getElementById('draftBufOff').addEventListener('click', function(){ bufferOff(); });
+bufferSyncUi();
 
 /* ===== Saved order templates (buy tab) =====
    Named snapshots of the order draft (selected item keys + edited
@@ -3332,6 +3929,7 @@ function tplApply(idx){
     if(alive[k]) nd[k]=t.items[k]; else skipped++;
   });
   DRAFT=nd;
+  BUFFER=null; bufferSave();
   draftSave();
   renderBuy();
   tplMsg(skipped? skipped.toLocaleString('en-US')+' أصناف من القالب غير موجودة في الكتالوج الحالي'
@@ -4182,6 +4780,510 @@ document.getElementById('ivCsv').addEventListener('click', function(){
   downloadCSV('inventory-value.csv', ['Name', 'New SAP', 'Supplier', 'Stock', 'Unit Price USD', 'Value USD', 'Value EUR'], rows);
 });
 
+/* ----- Ideas list #5, batch 1: shared parts + per-machine fix cost -----
+   Shared parts: catalog items registered in 2+ machines (c.n_machines),
+   sorted by machine count — a shortage of one shared item hits every
+   machine that uses it at once. "Short now" is the dashboard's isAlert
+   definition, identical to the alerts tab.
+   Per-machine fix cost: for each machine, the sum over its shortage
+   items (unique catalog items, isAlert) of prioOf().req × the item's
+   primary recorded price — the same required-qty definition as the
+   priority and buy tabs. A shared item's full cost is counted inside
+   each machine that is short of it (fixing it fixes that machine), so
+   the column total is NOT a purchase budget; the honest one-time total
+   over distinct shortage items is reported separately in the stats.
+   Unpriced shortage items never enter any money figure — they are
+   counted on their own, because their cost is unknown, not zero. */
+function sharedRowsAll(){
+  var rows = [];
+  CAT.forEach(function(c, i){ if((c.n_machines || 0) >= 2) rows.push({ci:i, c:c, alert:isAlert(c)}); });
+  rows.sort(function(a, b){
+    var d = (b.c.n_machines || 0) - (a.c.n_machines || 0); if(d) return d;
+    d = (b.c.pcs || 0) - (a.c.pcs || 0); if(d) return d;
+    return String(a.c.name || '').localeCompare(String(b.c.name || ''));
+  });
+  return rows;
+}
+var shState = {page:1, current:[]};
+function renderShared(){
+  var all = sharedRowsAll();
+  var alertN = 0, top = all.length ? all[0] : null;
+  all.forEach(function(r){ if(r.alert) alertN++; });
+  document.getElementById('shStats').innerHTML =
+    '<div><b>' + all.length.toLocaleString('en-US') + '</b><span>قطعة مشتركة (في ماكينتين أو أكتر) — من أصل ' + CAT.length.toLocaleString('en-US') + ' صنفاً في الكتالوج</span></div>'
+    + '<div><b>' + alertN.toLocaleString('en-US') + '</b><span>منها ناقصة الآن (داخلة في تنبيهات المخزون)</span></div>'
+    + (top ? '<div><b dir="auto">' + esc(top.c.name) + '</b><span>أكتر قطعة منتشرة — في ' + (top.c.n_machines || 0).toLocaleString('en-US') + ' ماكينة' + (top.alert ? '، وهي ناقصة الآن' : '') + '</span></div>' : '')
+    + '<div><b>' + (CAT.length - all.length).toLocaleString('en-US') + '</b><span>صنف في ماكينة واحدة فقط (مش في القائمة دي)</span></div>';
+  var minM = +document.getElementById('shMin').value, mode = document.getElementById('shMode').value, q = document.getElementById('shQuery').value.trim();
+  var rows = all.filter(function(r){
+    if((r.c.n_machines || 0) < minM) return false;
+    if(mode === 'alert' && !r.alert) return false;
+    if(mode === 'ok' && r.alert) return false;
+    if(q && !matchesPart(r.c, q)) return false;
+    return true;
+  });
+  shState.current = rows;
+  document.getElementById('shCount').textContent = 'عرض ' + rows.length.toLocaleString('en-US') + ' قطعة مشتركة — مرتبة تنازلياً حسب عدد الماكينات';
+  var pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  if(shState.page > pages) shState.page = pages; if(shState.page < 1) shState.page = 1;
+  var start = (shState.page - 1) * PAGE;
+  document.querySelector('#shTable tbody').innerHTML = pageSlice(rows, shState.page).map(function(r, k){
+    var c = r.c;
+    return '<tr class="clickable" data-ci="' + r.ci + '"><td class="num">' + (start + k + 1) + '</td><td dir="auto">' + esc(c.name) + '</td><td class="ltr">' + num(c.newsap) + '</td><td class="ltr">' + num(c.vendor) + '</td>'
+      + '<td class="num"><b>' + (c.n_machines || 0).toLocaleString('en-US') + '</b></td><td class="num">' + num(c.pcs) + '</td><td class="num">' + effStock(c) + '</td><td class="num">' + num(c.min) + '</td><td>' + badge(c.status) + '</td>'
+      + '<td>' + (r.alert ? '<span class="badge b-Critical">ناقص الآن</span>' : '<span class="badge b-Healthy">متوفر</span>') + '</td>'
+      + '<td><button type="button" class="btn ghost sh-machs" data-ci="' + r.ci + '" style="padding:2px 10px">الماكينات</button></td></tr>';
+  }).join('') || '<tr><td colspan="11" class="empty">لا توجد نتائج مطابقة</td></tr>';
+  document.querySelectorAll('#shTable tbody tr.clickable').forEach(function(tr){
+    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+  });
+  document.querySelectorAll('#shTable .sh-machs').forEach(function(b){
+    b.addEventListener('click', function(ev){ ev.stopPropagation(); openSharedMachines(+b.dataset.ci); });
+  });
+  shState.page = renderPager(document.getElementById('shPager'), rows.length, shState.page, function(p){ shState.page = p; renderShared(); });
+}
+['shMin', 'shMode'].forEach(function(id){ document.getElementById(id).addEventListener('change', function(){ shState.page = 1; renderShared(); }); });
+document.getElementById('shQuery').addEventListener('input', function(){ shState.page = 1; renderShared(); });
+document.getElementById('shCsv').addEventListener('click', function(){
+  var rows = (shState.current || []).map(function(r){
+    var c = r.c;
+    return [c.name, c.newsap, c.vendor, c.n_machines, c.pcs, effStock(c), c.min, STATUS_AR[c.status] || c.status, r.alert ? 'Yes' : 'No', (c.machines || []).map(function(mi){ return MACHINES[mi]; }).join(' | ')];
+  });
+  downloadCSV('shared-parts.csv', ['Name', 'New SAP', 'Vendor Code', 'Machines Count', 'Total PCS', 'Stock', 'Min Stock', 'Status', 'Short Now', 'Machines'], rows);
+});
+function openSharedMachines(ci){
+  var c = CAT[ci]; if(!c) return;
+  var byMi = {};
+  (usageByCat[ci] || []).forEach(function(u){
+    var r = byMi[u[1]] || (byMi[u[1]] = {mi:u[1], pcs:0, rows:0});
+    r.pcs += (u[2] || 0); r.rows++;
+  });
+  var list = Object.keys(byMi).map(function(k){ return byMi[k]; }).sort(function(a, b){
+    return (b.pcs - a.pcs) || String(MACHINES[a.mi]).localeCompare(String(MACHINES[b.mi]));
+  });
+  var body = '<div class="dialog-head"><div><h2 style="margin-bottom:2px" dir="auto">' + esc(c.name) + '</h2>'
+    + '<p class="small">قطعة مشتركة في ' + list.length.toLocaleString('en-US') + ' ماكينة — المخزون الحالي ' + effStock(c) + ' (قيمة واحدة مشتركة لكل الماكينات) · ' + (isAlert(c) ? 'ناقصة الآن: نقصها بيأثّر على كل الماكينات دي' : 'متوفرة حالياً لكل ماكيناتها') + '</p></div>'
+    + '<button class="close-x" id="shDlgClose" aria-label="إغلاق">✕</button></div>'
+    + '<div class="table-wrap"><table><thead><tr><th class="num">#</th><th>الماكينة</th><th class="num">PCS في الماكينة</th><th class="num">صفوف مسجلة</th></tr></thead><tbody>'
+    + list.map(function(r, i){
+        return '<tr><td class="num">' + (i + 1) + '</td><td dir="auto"><b>' + esc(MACHINES[r.mi]) + '</b></td><td class="num">' + r.pcs.toLocaleString('en-US') + '</td><td class="num">' + (r.rows > 1 ? r.rows.toLocaleString('en-US') : '—') + '</td></tr>';
+      }).join('')
+    + '</tbody></table></div>'
+    + '<p class="small">مرتبة حسب احتياج الماكينة (PCS فيها) الأكبر أولاً.</p>';
+  document.getElementById('mhDialogBody').innerHTML = body;
+  document.getElementById('shDlgClose').addEventListener('click', function(){ mhDlg.close(); });
+  if(typeof mhDlg.showModal === 'function'){ mhDlg.showModal(); } else { mhDlg.setAttribute('open', ''); }
+}
+
+/* ----- Per-machine shortage fix cost ----- */
+function fixCostData(){
+  var byMi = {};
+  USAGE.forEach(function(u){
+    var r = byMi[u[1]];
+    if(!r){ r = byMi[u[1]] = {mi:u[1], name:MACHINES[u[1]], seen:{}, items:[]}; }
+    if(r.seen[u[0]]) return;
+    r.seen[u[0]] = 1;
+    var c = CAT[u[0]];
+    if(!isAlert(c)) return;
+    var req = prioOf(c).req;
+    var p = priceOf(c);
+    var usd = p ? Number(p.price_usd) : NaN; if(isNaN(usd)) usd = null;
+    var eur = p ? Number(p.price_eur) : NaN; if(isNaN(eur)) eur = null;
+    r.items.push({ci:u[0], req:req, usd:usd, eur:eur, costUsd:(usd !== null ? req * usd : null), costEur:(eur !== null ? req * eur : null)});
+  });
+  var out = MACHINES.map(function(m, mi){
+    var r = byMi[mi] || {mi:mi, name:m, items:[]};
+    r.n = r.items.length; r.priced = 0; r.unpriced = 0; r.costUsd = 0; r.costEur = 0;
+    r.items.forEach(function(it){
+      if(it.usd !== null){ r.priced++; r.costUsd += (it.costUsd || 0); r.costEur += (it.costEur || 0); }
+      else r.unpriced++;
+    });
+    return r;
+  });
+  out.sort(function(a, b){ return (b.costUsd - a.costUsd) || (b.n - a.n) || String(a.name).localeCompare(String(b.name)); });
+  return out;
+}
+var fcState = {current:[]};
+function renderFixCost(){
+  var all = fixCostData();
+  var colUsd = 0, colEur = 0;
+  all.forEach(function(r){ colUsd += r.costUsd; colEur += r.costEur; });
+  var onceUsd = 0, onceEur = 0, onceN = 0, onceUnpriced = 0;
+  CAT.forEach(function(c){
+    if(!isAlert(c)) return;
+    onceN++;
+    var p = priceOf(c), usd = p ? Number(p.price_usd) : NaN;
+    if(isNaN(usd)){ onceUnpriced++; return; }
+    var req = prioOf(c).req, eur = Number(p.price_eur);
+    onceUsd += req * usd;
+    if(!isNaN(eur)) onceEur += req * eur;
+  });
+  var top = all.length ? all[0] : null;
+  document.getElementById('fcStats').innerHTML =
+    (top ? '<div><b dir="auto">' + esc(top.name) + '</b><span>أغلى ماكينة في سد النواقص — $' + fmtMoney(top.costUsd) + ' (' + top.n.toLocaleString('en-US') + ' صنف ناقص)</span></div>' : '')
+    + '<div><b>$' + fmtMoney(onceUsd) + '</b><span>التكلفة الفعلية مرة واحدة — كل الأصناف الناقصة المميزة (' + onceN.toLocaleString('en-US') + ' صنفاً، منها ' + (onceN - onceUnpriced).toLocaleString('en-US') + ' مسعّراً)</span></div>'
+    + '<div><b>€' + fmtMoney(onceEur) + '</b><span>نفس التكلفة الفعلية باليورو (للأصناف اللي ليها سعر يورو مسجل)</span></div>'
+    + '<div><b>$' + fmtMoney(colUsd) + '</b><span>مجموع عمود الماكينات (فيه ازدواج: الصنف المشترك محسوب في كل ماكيناته — للترتيب والمقارنة بس، مش ميزانية)</span></div>'
+    + '<div><b>' + onceUnpriced.toLocaleString('en-US') + '</b><span>صنف ناقص بلا سعر مسجل — تكلفته غير معروفة ومش داخلة في أي رقم فلوس هنا</span></div>';
+  var q = document.getElementById('fcQuery').value.trim().toLowerCase();
+  var rows = all.filter(function(r){ return !q || String(r.name).toLowerCase().indexOf(q) > -1; });
+  fcState.current = rows;
+  document.getElementById('fcCount').textContent = 'عرض ' + rows.length.toLocaleString('en-US') + ' ماكينة — مرتبة من الأغلى للأرخص في تكلفة سد النواقص';
+  document.querySelector('#fcTable tbody').innerHTML = rows.map(function(r, i){
+    return '<tr class="clickable" data-mi="' + r.mi + '"><td class="num">' + (i + 1) + '</td><td dir="auto"><b>' + esc(r.name) + '</b></td>'
+      + '<td class="num ltr"><b>$' + fmtMoney(r.costUsd) + '</b></td><td class="num ltr">€' + fmtMoney(r.costEur) + '</td>'
+      + '<td class="num">' + r.n.toLocaleString('en-US') + '</td><td class="num">' + r.priced.toLocaleString('en-US') + '</td><td class="num">' + r.unpriced.toLocaleString('en-US') + '</td>'
+      + '<td><span class="more">عرض التفصيل &#8592;</span></td></tr>';
+  }).join('') || '<tr><td colspan="8" class="empty">لا توجد ماكينات مطابقة</td></tr>';
+  document.querySelectorAll('#fcTable tbody tr.clickable').forEach(function(tr){
+    tr.addEventListener('click', function(){ openMachineFixCost(+tr.dataset.mi); });
+  });
+}
+document.getElementById('fcQuery').addEventListener('input', function(){ renderFixCost(); });
+document.getElementById('fcCsv').addEventListener('click', function(){
+  var rows = (fcState.current || []).map(function(r){ return [r.name, Math.round(r.costUsd * 100) / 100, Math.round(r.costEur * 100) / 100, r.n, r.priced, r.unpriced]; });
+  downloadCSV('machine-fix-cost.csv', ['Machine', 'Fix Cost USD', 'Fix Cost EUR', 'Shortage Items', 'Priced Items', 'Unpriced Items'], rows);
+});
+function openMachineFixCost(mi){
+  var r = null;
+  fixCostData().forEach(function(x){ if(x.mi === mi) r = x; });
+  if(!r) return;
+  var items = r.items.slice().sort(function(a, b){
+    if(a.costUsd === null && b.costUsd === null) return (b.req - a.req) || String(CAT[a.ci].name || '').localeCompare(String(CAT[b.ci].name || ''));
+    if(a.costUsd === null) return 1;
+    if(b.costUsd === null) return -1;
+    return (b.costUsd - a.costUsd) || (b.req - a.req);
+  });
+  var body = '<div class="dialog-head"><div><h2 style="margin-bottom:2px">تكلفة سد نواقص ماكينة <span dir="auto">' + esc(r.name) + '</span></h2>'
+    + '<p class="small">الإجمالي $' + fmtMoney(r.costUsd) + ' / €' + fmtMoney(r.costEur) + ' — ' + r.n.toLocaleString('en-US') + ' صنف ناقص (' + r.priced.toLocaleString('en-US') + ' مسعّراً و' + r.unpriced.toLocaleString('en-US') + ' بلا سعر)، مرتبة حسب تكلفة البند الأكبر أولاً، والبنود بلا سعر في الآخر مرتبة حسب الكمية المطلوبة</p></div>'
+    + '<button class="close-x" id="fcDlgClose" aria-label="إغلاق">✕</button></div>';
+  if(!items.length){
+    body += '<p class="empty" style="padding:10px">لا توجد نواقص — كل أصناف هذه الماكينة متوفرة حالياً، فتكلفة السد صفر.</p>';
+  } else {
+    body += '<div class="table-wrap"><table><thead><tr><th>اسم القطعة</th><th>New SAP</th><th class="num">الكمية المطلوبة</th><th class="num">المخزون</th><th class="num">سعر الوحدة ($)</th><th class="num">تكلفة البند ($)</th><th>الحالة</th></tr></thead><tbody>'
+      + items.map(function(it){
+          var c = CAT[it.ci];
+          return '<tr class="clickable" data-ci="' + it.ci + '"><td dir="auto">' + esc(c.name) + '</td><td class="ltr">' + num(c.newsap) + '</td><td class="num"><b>' + it.req.toLocaleString('en-US') + '</b></td><td class="num">' + effStock(c) + '</td><td class="num ltr">' + (it.usd !== null ? '$' + fmtMoney(it.usd) : '—') + '</td><td class="num ltr"><b>' + (it.costUsd !== null ? '$' + fmtMoney(it.costUsd) : '—') + '</b></td><td>' + badge(c.status) + '</td></tr>';
+        }).join('')
+      + '</tbody></table></div>'
+      + '<p class="small">اضغط على أي صنف لفتح تفاصيله الكاملة في الكتالوج الموحّد. الكمية المطلوبة هي احتياج الصنف الكلي (كل ماكيناته) لأن مخزونه واحد مشترك — شراء الكمية دي مرة واحدة بيسد الصنف في الماكينة دي وفي كل ماكيناته التانية.</p>';
+  }
+  document.getElementById('mhDialogBody').innerHTML = body;
+  document.getElementById('fcDlgClose').addEventListener('click', function(){ mhDlg.close(); });
+  document.querySelectorAll('#mhDialogBody tbody tr.clickable').forEach(function(tr){
+    tr.addEventListener('click', function(){ var ci = +tr.dataset.ci; mhDlg.close(); openPart(ci); });
+  });
+  if(typeof mhDlg.showModal === 'function'){ mhDlg.showModal(); } else { mhDlg.setAttribute('open', ''); }
+}
+
+/* ----- Ideas list #6, batch 1: risk ranking + machine comparison -----
+   Risk ranking: every alert item (isAlert — the same shortage set as the
+   alerts tab) gets a transparent score built ONLY from the five factors
+   named in the request, each shown per row so the number can be audited:
+     • effective stock is zero ........................... +40
+     • no PR number recorded in the sheet (c.prs empty) .. +20
+     • no recorded price (priceOf null) .................. +15
+     • no usable alternative: no successor code, or the successor
+       does not resolve (succTargetIdx) to a catalog item
+       with effective stock > 0 .......................... +15
+     • spread across machines: +2 per machine, capped .... +20
+   Maximum 110. Sorted most dangerous first; ties break on total PCS
+   need, then name. Nothing else enters the score.
+   Machine comparison: two machines side by side reusing the exact
+   machineHealthData() and fixCostData() definitions of the health and
+   fix-cost tabs, plus the shortage items they share (short in both —
+   buying one once fixes both). */
+function riskOf(c, ci){
+  var parts = [], score = 0;
+  if(effStock(c) === 0){ score += 40; parts.push({t:'مخزون صفر', e:'Zero stock', p:40}); }
+  if(!c.prs || !c.prs.length){ score += 20; parts.push({t:'بدون PR', e:'No PR', p:20}); }
+  if(!priceOf(c)){ score += 15; parts.push({t:'بدون سعر', e:'No price', p:15}); }
+  var alt = false;
+  if(c.succ){ var ti = succTargetIdx(c, ci); if(ti > -1 && effStock(CAT[ti]) > 0) alt = true; }
+  if(!alt){ score += 15; parts.push({t:'لا بديل متوفر', e:'No available alternative', p:15}); }
+  var nm = c.n_machines || 0, mp = Math.min(nm, 10) * 2;
+  if(mp > 0){ score += mp; parts.push({t:'في ' + nm.toLocaleString('en-US') + (nm === 1 ? ' ماكينة' : ' ماكينات'), e:'In ' + nm + ' machine(s)', p:mp}); }
+  return {score:score, parts:parts};
+}
+function riskLevel(score){
+  if(score >= 100) return {t:'خطر جداً', cls:'b-Critical'};
+  if(score >= 85) return {t:'خطر عالٍ', cls:'b-BelowMin'};
+  if(score >= 60) return {t:'خطر متوسط', cls:'b-ReorderSoon'};
+  return {t:'خطر أقل', cls:'b-NoMin'};
+}
+function riskRowsAll(){
+  var rows = [];
+  CAT.forEach(function(c, i){ if(isAlert(c)){ var r = riskOf(c, i); rows.push({ci:i, c:c, score:r.score, parts:r.parts}); } });
+  rows.sort(function(a, b){
+    if(b.score !== a.score) return b.score - a.score;
+    var d = (b.c.pcs || 0) - (a.c.pcs || 0); if(d) return d;
+    return String(a.c.name || '').localeCompare(String(b.c.name || ''));
+  });
+  return rows;
+}
+var rkState = {page:1, current:[]};
+function renderRisk(){
+  var all = riskRowsAll();
+  var top = all.length ? all[0] : null, veryHigh = 0, zeroNoPr = 0, maxScore = 0;
+  all.forEach(function(r){
+    if(r.score >= 100) veryHigh++;
+    if(r.score > maxScore) maxScore = r.score;
+    if(effStock(r.c) === 0 && (!r.c.prs || !r.c.prs.length)) zeroNoPr++;
+  });
+  document.getElementById('rkStats').innerHTML =
+    '<div><b>' + all.length.toLocaleString('en-US') + '</b><span>صنف ناقص داخل في الترتيب (كل أصناف تنبيهات المخزون)</span></div>'
+    + (top ? '<div><b dir="auto">' + esc(top.c.name) + '</b><span>أخطر صنف الآن — ' + top.score.toLocaleString('en-US') + ' نقطة من 110</span></div>' : '')
+    + '<div><b>' + veryHigh.toLocaleString('en-US') + '</b><span>صنف «خطر جداً» (100 نقطة فأكتر — كل العوامل الصعبة مجتمعة وانتشار واسع)</span></div>'
+    + '<div><b>' + zeroNoPr.toLocaleString('en-US') + '</b><span>صنف مخزونه صفر وبدون PR مسجل — أخطر تركيبة للمتابعة</span></div>'
+    + '<div><b>' + maxScore.toLocaleString('en-US') + '</b><span>أعلى نقاط خطورة مسجلة حالياً (الحد الأقصى النظري 110)</span></div>';
+  var minS = +document.getElementById('rkMin').value, q = document.getElementById('rkQuery').value.trim();
+  var rows = all.filter(function(r){
+    if(r.score < minS) return false;
+    if(q && !matchesPart(r.c, q)) return false;
+    return true;
+  });
+  rkState.current = rows;
+  document.getElementById('rkCount').textContent = 'عرض ' + rows.length.toLocaleString('en-US') + ' صنفاً — مرتبة من الأخطر للأقل خطورة';
+  var pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  if(rkState.page > pages) rkState.page = pages; if(rkState.page < 1) rkState.page = 1;
+  var start = (rkState.page - 1) * PAGE;
+  document.querySelector('#rkTable tbody').innerHTML = pageSlice(rows, rkState.page).map(function(r, k){
+    var c = r.c, lv = riskLevel(r.score);
+    var detail = r.parts.map(function(p){ return esc(p.t) + ' <b>+' + p.p + '</b>'; }).join(' · ') || '—';
+    return '<tr class="clickable" data-ci="' + r.ci + '"><td class="num">' + (start + k + 1) + '</td><td dir="auto">' + esc(c.name) + '</td><td class="ltr">' + num(c.newsap) + '</td>'
+      + '<td class="num"><b>' + r.score.toLocaleString('en-US') + '</b></td><td><span class="badge ' + lv.cls + '">' + lv.t + '</span></td>'
+      + '<td><span class="risk-detail">' + detail + '</span></td>'
+      + '<td class="num">' + effStock(c) + '</td><td class="num">' + num(c.pcs) + '</td><td class="num">' + (c.n_machines || 0).toLocaleString('en-US') + '</td><td>' + badge(c.status) + '</td></tr>';
+  }).join('') || '<tr><td colspan="10" class="empty">لا توجد نتائج مطابقة</td></tr>';
+  document.querySelectorAll('#rkTable tbody tr.clickable').forEach(function(tr){
+    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+  });
+  rkState.page = renderPager(document.getElementById('rkPager'), rows.length, rkState.page, function(p){ rkState.page = p; renderRisk(); });
+}
+document.getElementById('rkMin').addEventListener('change', function(){ rkState.page = 1; renderRisk(); });
+document.getElementById('rkQuery').addEventListener('input', function(){ rkState.page = 1; renderRisk(); });
+document.getElementById('rkCsv').addEventListener('click', function(){
+  var rows = (rkState.current || []).map(function(r){
+    var c = r.c;
+    return [c.name, c.newsap, r.score, riskLevel(r.score).t, r.parts.map(function(p){ return p.e + ' +' + p.p; }).join(' | '), effStock(c), c.pcs, c.n_machines, STATUS_AR[c.status] || c.status];
+  });
+  downloadCSV('risk-ranking.csv', ['Name', 'New SAP', 'Risk Score', 'Risk Level', 'Score Detail', 'Stock', 'PCS', 'Machines', 'Status'], rows);
+});
+
+/* ----- Compare two machines ----- */
+fillMachineSelect(document.getElementById('cmpA'));
+fillMachineSelect(document.getElementById('cmpB'));
+(function(){
+  var hd = machineHealthData();
+  if(hd.length) document.getElementById('cmpA').value = String(hd[0].mi);
+  if(hd.length > 1) document.getElementById('cmpB').value = String(hd[1].mi);
+})();
+function cmpMachineData(mi){
+  var h = null, f = null;
+  machineHealthData().forEach(function(x){ if(x.mi === mi) h = x; });
+  fixCostData().forEach(function(x){ if(x.mi === mi) f = x; });
+  return {mi:mi, name:MACHINES[mi], health:h, fix:f};
+}
+function cmpLineCost(ci){
+  var p = priceOf(CAT[ci]); if(!p) return null;
+  var u = Number(p.price_usd); if(isNaN(u)) return null;
+  return prioOf(CAT[ci]).req * u;
+}
+function cmpTopItem(f){
+  var best = null;
+  f.items.forEach(function(it){ if(it.costUsd !== null && (best === null || it.costUsd > best.costUsd)) best = it; });
+  return best;
+}
+function cmpPanel(d){
+  var h = d.health, f = d.fix;
+  var head = '<div class="cmp-head"><div><h3 style="margin:0" dir="auto">' + esc(d.name) + '</h3>'
+    + '<p class="small" style="margin:2px 0 0">صحة المخزون <b>' + h.pct.toLocaleString('en-US') + '%</b> · ' + f.n.toLocaleString('en-US') + ' صنف ناقص · تكلفة السد <b>$' + fmtMoney(f.costUsd) + '</b></p></div>'
+    + '<button type="button" class="btn ghost cmp-all" data-mi="' + d.mi + '">كل النواقص</button></div>'
+    + '<div class="health-bar"><div style="width:' + h.pct + '%;background:' + mhBarColor(h.pct) + '"></div></div>';
+  if(!f.items.length) return '<div class="panel">' + head + '<p class="empty" style="padding:10px">لا توجد نواقص — كل أصناف هذه الماكينة متوفرة حالياً، فتكلفة السد صفر.</p></div>';
+  var items = f.items.slice().sort(function(a, b){
+    if(a.costUsd === null && b.costUsd === null) return (b.req - a.req) || String(CAT[a.ci].name || '').localeCompare(String(CAT[b.ci].name || ''));
+    if(a.costUsd === null) return 1;
+    if(b.costUsd === null) return -1;
+    return (b.costUsd - a.costUsd) || (b.req - a.req);
+  });
+  var tbl = '<div class="table-wrap"><table><thead><tr><th>اسم القطعة</th><th class="num">PCS فيها</th><th class="num">المطلوب</th><th class="num">سعر الوحدة ($)</th><th class="num">تكلفة البند ($)</th></tr></thead><tbody>'
+    + items.slice(0, 25).map(function(it){
+        var c = CAT[it.ci];
+        return '<tr class="clickable" data-ci="' + it.ci + '"><td dir="auto">' + esc(c.name) + '</td><td class="num">' + machPcs(it.ci, d.mi).toLocaleString('en-US') + '</td><td class="num"><b>' + it.req.toLocaleString('en-US') + '</b></td><td class="num ltr">' + (it.usd !== null ? '$' + fmtMoney(it.usd) : '—') + '</td><td class="num ltr"><b>' + (it.costUsd !== null ? '$' + fmtMoney(it.costUsd) : '—') + '</b></td></tr>';
+      }).join('')
+    + '</tbody></table></div>'
+    + (items.length > 25 ? '<p class="small">معروض أول 25 بنداً حسب تكلفة البند من إجمالي ' + items.length.toLocaleString('en-US') + ' بنداً ناقصاً — اضغط «كل النواقص» للقائمة الكاملة.</p>' : '');
+  return '<div class="panel">' + head + tbl + '</div>';
+}
+function renderCompare(){
+  var selA = document.getElementById('cmpA'), selB = document.getElementById('cmpB');
+  var body = document.getElementById('cmpBody'), note = document.getElementById('cmpNote');
+  if(!selA.options.length || !selB.options.length){ note.textContent = ''; body.innerHTML = '<p class="empty">لا توجد ماكينات في البيانات الحالية.</p>'; return; }
+  var a = +selA.value, b = +selB.value;
+  if(a === b){
+    note.textContent = 'اخترت نفس الماكينة في الخانتين — اختر ماكينة تانية في الخانة التانية عشان المقارنة تتم.';
+    body.innerHTML = '';
+    return;
+  }
+  var dA = cmpMachineData(a), dB = cmpMachineData(b);
+  var setB = {};
+  dB.health.badIdx.forEach(function(ci){ setB[ci] = 1; });
+  var common = dA.health.badIdx.filter(function(ci){ return setB[ci]; });
+  note.textContent = 'مقارنة بين «' + dA.name + '» و«' + dB.name + '» — ' + common.length.toLocaleString('en-US') + ' صنف ناقص في الماكينتين معاً';
+  function betterNum(va, vb, higherBetter){
+    if(va === vb) return '';
+    var aWins = higherBetter ? va > vb : va < vb;
+    return aWins ? 'a' : 'b';
+  }
+  function row(label, va, vb, better, raw){
+    return '<tr><td>' + label + '</td><td class="' + (raw ? '' : 'num') + (better === 'a' ? ' cmp-better' : '') + '">' + va + '</td><td class="' + (raw ? '' : 'num') + (better === 'b' ? ' cmp-better' : '') + '">' + vb + '</td></tr>';
+  }
+  var topA = cmpTopItem(dA.fix), topB = cmpTopItem(dB.fix);
+  function topTxt(t){ return t ? '<span dir="auto">' + esc(CAT[t.ci].name) + '</span> — <b>$' + fmtMoney(t.costUsd) + '</b>' : '—'; }
+  var summary = '<div class="table-wrap" style="margin-bottom:16px"><table><thead><tr><th>المؤشر</th><th dir="auto">' + esc(dA.name) + '</th><th dir="auto">' + esc(dB.name) + '</th></tr></thead><tbody>'
+    + row('صحة المخزون', '<b>' + dA.health.pct.toLocaleString('en-US') + '%</b>', '<b>' + dB.health.pct.toLocaleString('en-US') + '%</b>', betterNum(dA.health.pct, dB.health.pct, true))
+    + row('إجمالي الأصناف المسجلة', dA.health.total.toLocaleString('en-US'), dB.health.total.toLocaleString('en-US'), '')
+    + row('أصناف سليمة', dA.health.ok.toLocaleString('en-US'), dB.health.ok.toLocaleString('en-US'), betterNum(dA.health.ok, dB.health.ok, true))
+    + row('أصناف ناقصة', dA.health.bad.toLocaleString('en-US'), dB.health.bad.toLocaleString('en-US'), betterNum(dA.health.bad, dB.health.bad, false))
+    + row('تكلفة سد النواقص ($)', '<b>$' + fmtMoney(dA.fix.costUsd) + '</b>', '<b>$' + fmtMoney(dB.fix.costUsd) + '</b>', betterNum(dA.fix.costUsd, dB.fix.costUsd, false))
+    + row('تكلفة سد النواقص (€)', '€' + fmtMoney(dA.fix.costEur), '€' + fmtMoney(dB.fix.costEur), betterNum(dA.fix.costEur, dB.fix.costEur, false))
+    + row('أصناف ناقصة بلا سعر (تكلفتها غير معروفة)', dA.fix.unpriced.toLocaleString('en-US'), dB.fix.unpriced.toLocaleString('en-US'), betterNum(dA.fix.unpriced, dB.fix.unpriced, false))
+    + row('أغلى بند ناقص', topTxt(topA), topTxt(topB), '', true)
+    + '</tbody></table></div>';
+  var panels = '<div class="grid2">' + cmpPanel(dA) + cmpPanel(dB) + '</div>';
+  var commonHtml = '';
+  if(common.length){
+    var cs = common.slice().sort(function(x, y){
+      var cx = cmpLineCost(x), cy = cmpLineCost(y);
+      if(cx === null && cy === null) return (prioOf(CAT[y]).req - prioOf(CAT[x]).req) || String(CAT[x].name || '').localeCompare(String(CAT[y].name || ''));
+      if(cx === null) return 1;
+      if(cy === null) return -1;
+      return cy - cx;
+    });
+    commonHtml = '<div class="panel"><h3 style="margin-top:0">ناقصة في الماكينتين معاً (' + common.length.toLocaleString('en-US') + ' صنفاً)</h3>'
+      + '<p class="count-note">الأصناف دي ناقصة في «' + esc(dA.name) + '» و«' + esc(dB.name) + '» في نفس الوقت — مخزونها واحد مشترك، فشراء الكمية المطلوبة مرة واحدة بيسدّها في الماكينتين.</p>'
+      + '<div class="table-wrap"><table><thead><tr><th>اسم القطعة</th><th>New SAP</th><th class="num">المخزون</th><th class="num">الكمية المطلوبة</th><th class="num">تكلفة البند ($)</th><th>الحالة</th></tr></thead><tbody>'
+      + cs.slice(0, 25).map(function(ci){
+          var c = CAT[ci], lc = cmpLineCost(ci);
+          return '<tr class="clickable" data-ci="' + ci + '"><td dir="auto">' + esc(c.name) + '</td><td class="ltr">' + num(c.newsap) + '</td><td class="num">' + effStock(c) + '</td><td class="num"><b>' + prioOf(c).req.toLocaleString('en-US') + '</b></td><td class="num ltr"><b>' + (lc !== null ? '$' + fmtMoney(lc) : '—') + '</b></td><td>' + badge(c.status) + '</td></tr>';
+        }).join('')
+      + '</tbody></table></div>'
+      + (cs.length > 25 ? '<p class="small">معروض أول 25 صنفاً حسب تكلفة البند من إجمالي ' + cs.length.toLocaleString('en-US') + ' صنفاً مشتركاً.</p>' : '')
+      + '</div>';
+  } else {
+    commonHtml = '<div class="panel"><h3 style="margin-top:0">ناقصة في الماكينتين معاً</h3><p class="empty" style="padding:6px 0">لا يوجد صنف ناقص في الماكينتين معاً حالياً.</p></div>';
+  }
+  body.innerHTML = summary + panels + commonHtml;
+  body.querySelectorAll('tr.clickable').forEach(function(tr){
+    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+  });
+  body.querySelectorAll('.cmp-all').forEach(function(btn){
+    btn.addEventListener('click', function(){ openMachineShortages(+btn.dataset.mi); });
+  });
+}
+document.getElementById('cmpA').addEventListener('change', function(){ renderCompare(); });
+document.getElementById('cmpB').addEventListener('change', function(){ renderCompare(); });
+document.getElementById('cmpSwap').addEventListener('click', function(){
+  var selA = document.getElementById('cmpA'), selB = document.getElementById('cmpB');
+  var t = selA.value; selA.value = selB.value; selB.value = t;
+  renderCompare();
+});
+
+/* ----- External warehouse (EXT) balance vs need -----
+   One row per catalog item, built around its recorded external balance.
+   extOf counts an unrecorded EXT (null) as 0 — the same reading the
+   alerts tab's EXT filter uses — and req is prioOf's required quantity
+   (the priority tab / buy list definition). Coverage classes for alert
+   items: full = EXT covers the whole required quantity, part = EXT
+   covers only part of it, zero = no external balance at all. */
+function extOf(c){ return (c.ext===null||c.ext===undefined) ? 0 : c.ext; }
+function extRow(c, ci){
+  var ext = extOf(c), req = prioOf(c).req, alert = isAlert(c);
+  var cov = 'none';
+  if(alert && ext === 0) cov = 'zero';
+  else if(alert && req > 0 && ext >= req) cov = 'full';
+  else if(alert && req > 0 && ext > 0) cov = 'part';
+  return {ci:ci, c:c, ext:ext, req:req, alert:alert, cov:cov, left:Math.max(req - ext, 0)};
+}
+function extCovCell(r){
+  if(r.cov === 'full') return '<span class="badge b-Healthy">يغطي الاحتياج بالكامل</span>';
+  if(r.cov === 'part') return '<span class="badge b-BelowMin">يغطي جزءاً من الاحتياج</span>';
+  if(r.cov === 'zero') return '<span class="badge b-Critical">لا يغطي — الخارجي صفر</span>';
+  if(r.ext > 0) return '<span class="badge b-ExtAvail">ليها رصيد خارجي</span>';
+  return '—';
+}
+function extCovTxt(r){
+  if(r.cov === 'full') return 'Covers need fully';
+  if(r.cov === 'part') return 'Covers part of need';
+  if(r.cov === 'zero') return 'No EXT cover';
+  if(r.ext > 0) return 'Has EXT, not short';
+  return 'No EXT';
+}
+var extState = {page:1, current:[]};
+function renderExtStock(){
+  var rowsAll = CAT.map(function(c, i){ return extRow(c, i); });
+  var have = rowsAll.filter(function(r){ return r.ext > 0; });
+  var units = 0; have.forEach(function(r){ units += r.ext; });
+  var needHave = rowsAll.filter(function(r){ return r.alert && r.ext > 0; });
+  var full = rowsAll.filter(function(r){ return r.cov === 'full'; });
+  var part = rowsAll.filter(function(r){ return r.cov === 'part'; });
+  var zero = rowsAll.filter(function(r){ return r.cov === 'zero'; });
+  var savedUnits = 0; full.forEach(function(r){ savedUnits += r.req; });
+  document.getElementById('extStats').innerHTML =
+    '<div><b>' + have.length.toLocaleString('en-US') + '</b><span>صنف ليه رصيد خارجي مسجل (EXT أكبر من صفر) — إجمالي ' + units.toLocaleString('en-US') + ' وحدة في المخزن الخارجي</span></div>'
+    + '<div><b>' + needHave.length.toLocaleString('en-US') + '</b><span>صنف ناقص (داخل في تنبيهات المخزون) وليه رصيد خارجي ممكن يتسحب بدل الشراء</span></div>'
+    + '<div><b>' + full.length.toLocaleString('en-US') + '</b><span>صنف خارجيه بيغطي احتياجه بالكامل — مجموع كمياته المطلوبة ' + savedUnits.toLocaleString('en-US') + ' وحدة ممكن تتسد من برّه من غير شراء</span></div>'
+    + '<div><b>' + part.length.toLocaleString('en-US') + '</b><span>صنف خارجيه بيغطي جزءاً من احتياجه بس — لسه فيه متبقي لازم يتشري</span></div>'
+    + '<div><b>' + zero.length.toLocaleString('en-US') + '</b><span>صنف ناقص ورصيده الخارجي صفر (مسجل صفر أو غير مسجل) — احتياجه كله شراء</span></div>';
+  var mode = document.getElementById('extMode').value, q = document.getElementById('extQuery').value.trim();
+  var rows = rowsAll.filter(function(r){
+    if(mode === 'have' && !(r.ext > 0)) return false;
+    if(mode === 'needhave' && !(r.alert && r.ext > 0)) return false;
+    if(mode === 'full' && r.cov !== 'full') return false;
+    if(mode === 'part' && r.cov !== 'part') return false;
+    if(mode === 'zero' && r.cov !== 'zero') return false;
+    if(q && !matchesPart(r.c, q)) return false;
+    return true;
+  });
+  rows.sort(function(a, b){
+    if(mode === 'zero'){ if(b.req !== a.req) return b.req - a.req; if(b.ext !== a.ext) return b.ext - a.ext; }
+    else { if(b.ext !== a.ext) return b.ext - a.ext; if(b.req !== a.req) return b.req - a.req; }
+    return String(a.c.name || '').localeCompare(String(b.c.name || ''));
+  });
+  extState.current = rows;
+  var modeTxt = {
+    have:'صنفاً ليه رصيد خارجي — مرتبة تنازلياً حسب الرصيد الخارجي',
+    needhave:'صنفاً ناقصاً وليه رصيد خارجي — مرتبة تنازلياً حسب الرصيد الخارجي',
+    full:'صنفاً خارجيه يغطي احتياجه بالكامل — مرتبة تنازلياً حسب الرصيد الخارجي',
+    part:'صنفاً خارجيه يغطي جزءاً من احتياجه — مرتبة تنازلياً حسب الرصيد الخارجي',
+    zero:'صنفاً ناقصاً ورصيده الخارجي صفر — مرتبة تنازلياً حسب الكمية المطلوبة'
+  }[mode];
+  document.getElementById('extCount').textContent = 'عرض ' + rows.length.toLocaleString('en-US') + ' ' + modeTxt;
+  var pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  if(extState.page > pages) extState.page = pages; if(extState.page < 1) extState.page = 1;
+  var start = (extState.page - 1) * PAGE;
+  document.querySelector('#extTable tbody').innerHTML = pageSlice(rows, extState.page).map(function(r, k){
+    var c = r.c;
+    return '<tr class="clickable" data-ci="' + r.ci + '"><td class="num">' + (start + k + 1) + '</td><td dir="auto">' + esc(c.name) + '</td><td class="ltr">' + num(c.newsap) + '</td><td class="ltr">' + num(c.vendor) + '</td>'
+      + '<td class="num">' + effStock(c) + '</td><td class="num"><b>' + r.ext.toLocaleString('en-US') + '</b></td><td class="num">' + num(c.pcs) + '</td><td class="num">' + r.req.toLocaleString('en-US') + '</td>'
+      + '<td>' + extCovCell(r) + '</td><td class="num">' + (r.alert ? r.left.toLocaleString('en-US') : '—') + '</td><td class="num">' + (c.n_machines || 0).toLocaleString('en-US') + '</td><td>' + badge(c.status) + '</td></tr>';
+  }).join('') || '<tr><td colspan="12" class="empty">لا توجد نتائج مطابقة</td></tr>';
+  document.querySelectorAll('#extTable tbody tr.clickable').forEach(function(tr){
+    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+  });
+  extState.page = renderPager(document.getElementById('extPager'), rows.length, extState.page, function(p){ extState.page = p; renderExtStock(); });
+}
+document.getElementById('extMode').addEventListener('change', function(){ extState.page = 1; renderExtStock(); });
+document.getElementById('extQuery').addEventListener('input', function(){ extState.page = 1; renderExtStock(); });
+document.getElementById('extCsv').addEventListener('click', function(){
+  var rows = (extState.current || []).map(function(r){
+    var c = r.c;
+    return [c.name, c.newsap, c.vendor, effStock(c), r.ext, c.pcs, r.req, extCovTxt(r), r.alert ? r.left : '', c.n_machines, STATUS_AR[c.status] || c.status];
+  });
+  downloadCSV('ext-stock.csv', ['Name', 'New SAP', 'Vendor Code', 'Internal Stock', 'EXT Stock', 'PCS Need', 'Required Qty', 'EXT Coverage', 'Remaining After EXT', 'Machines', 'Status'], rows);
+});
+
 /* ----- Successors (idea 3): items with a registered successor -----
    c.succ is the successor's model/part number as written in the sheet —
    NOT a SAP code. The successor counts as "in the catalog" when another
@@ -4539,7 +5641,7 @@ function renderAll(){
   renderMetaDates();
   renderDashboard();
   renderWatchlist(); renderOverstock();
-  renderCatalog(); renderMachine(); renderByMachine(); renderMhealth(); renderAlerts(); renderPriority(); renderBuy(); renderInvValue(); renderSucc(); renderCritNp(); renderWdLog(); renderPr(); renderPcs(); renderSa(); renderInt(); renderSync(); renderLog(); renderQuality(); renderMgmt(); renderHistory(); renderStocktake(); renderMinfill();
+  renderCatalog(); renderMachine(); renderByMachine(); renderMhealth(); renderShared(); renderFixCost(); renderRisk(); renderCompare(); renderExtStock(); renderAlerts(); renderPriority(); renderBuy(); renderInvValue(); renderSucc(); renderCritNp(); renderPrLog(); renderChronic();renderWdLog(); renderPr(); renderPcs(); renderSa(); renderInt(); renderSync(); renderLog(); renderQuality(); renderMgmt(); renderHistory(); renderStocktake(); renderMinfill();
   renderHealth(); renderBudget(); renderSavings();
   if(detailState.kind){ detailState.data=getDetailData(detailState.kind); renderDetail(); }
 }
@@ -4761,14 +5863,14 @@ function clLoad(){
   function fail(){
     if(done) return;
     left--;
-    if(left <= 0){ done = true; CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); }
+    if(left <= 0){ done = true; CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); }
   }
-  if(!attempts.length){ CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); return; }
+  if(!attempts.length){ CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); return; }
   attempts.forEach(function(p){
     p.then(function(raw){
       if(done) return;
       var entries = clNormalize(raw);
-      if(entries && entries.length){ done = true; CL = {state:'ok', entries:entries}; renderChangelog(); renderNewAlerts(); renderHealth(); }
+      if(entries && entries.length){ done = true; CL = {state:'ok', entries:entries}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); }
       else fail();
     }, fail);
   });
@@ -4858,6 +5960,137 @@ function renderNewAlerts(){
 var critBtn = document.getElementById('critBannerBtn');
 if(critBtn) critBtn.addEventListener('click', function(){ showTab('history'); });
 clLoad();
+
+/* ----- Chronic shortages (idea 6): items that stayed Critical across
+   more than one recorded update. Derived from changelog.json (CL): walk
+   the entries oldest → newest, an item's «critical since» starts at the
+   entry whose «critical» list names it and clears when a later entry's
+   «resolved» list names it. An item is chronic when it is still in that
+   state at the newest entry, spans ≥ 2 recorded updates (or became
+   critical more than once), and is still Critical in the catalog on
+   screen. Until changelog.json exists (it is generated with the next
+   workbook upload) the tab says so plainly, like the history tab. ----- */
+function chrKeyOf(x){
+  if(x === null || x === undefined) return '';
+  if(typeof x !== 'object') return 'n:' + String(x);
+  var code = x.newsap || x.code || '';
+  if(code) return 'c:' + String(code);
+  return x.name ? 'n:' + String(x.name) : '';
+}
+function chronicData(){
+  if(typeof CL === 'undefined' || !CL || CL.state === 'loading') return {state:'loading'};
+  if(CL.state !== 'ok' || !CL.entries || !CL.entries.length) return {state:'missing'};
+  var entries = CL.entries.slice().sort(function(a, b){ return String(a.date).localeCompare(String(b.date)); });
+  var anyList = entries.some(function(e){ return Array.isArray(e.critical); });
+  if(!anyList) return {state:'counts', entries:entries.length};
+  var byCode = {}, byName = {};
+  CAT.forEach(function(c, i){
+    if(c.newsap !== null && c.newsap !== undefined && c.newsap !== ''){ var k = String(c.newsap); if(!(k in byCode)) byCode[k] = i; }
+    if(c.name){ var n = String(c.name); if(!(n in byName)) byName[n] = i; }
+  });
+  var st = {};
+  entries.forEach(function(e, idx){
+    if(Array.isArray(e.critical)) e.critical.forEach(function(x){
+      var k = chrKeyOf(x); if(!k) return;
+      var s = st[k] || (st[k] = {since:null, apps:0, name:'', code:''});
+      var xi = naItem(x);
+      if(xi.name && xi.name !== '—') s.name = xi.name;
+      if(xi.newsap) s.code = String(xi.newsap);
+      if(s.since === null) s.since = idx;
+      s.apps++;
+    });
+    if(Array.isArray(e.resolved)) e.resolved.forEach(function(x){
+      var k = chrKeyOf(x); if(!k) return;
+      if(st[k]) st[k].since = null;
+    });
+  });
+  var last = entries.length - 1;
+  var rows = [];
+  Object.keys(st).forEach(function(k){
+    var s = st[k];
+    if(s.since === null) return;
+    var ci = -1;
+    if(s.code && (s.code in byCode)) ci = byCode[s.code];
+    if(ci < 0 && s.name && (s.name in byName)) ci = byName[s.name];
+    if(ci < 0) return;
+    var c = CAT[ci];
+    if(c.status !== 'Critical') return;
+    var span = last - s.since + 1;
+    if(span < 2 && s.apps < 2) return;
+    rows.push({ci:ci, c:c, sinceDate:entries[s.since].date, span:span, apps:s.apps, kind:(s.apps >= 2 ? 'متكرر — بقى حرج أكتر من مرة' : 'مستمر — حرج من غير انقطاع')});
+  });
+  rows.sort(function(a, b){ return (b.span - a.span) || (b.apps - a.apps) || String(a.c.name || '').localeCompare(String(b.c.name || '')); });
+  return {state:'ok', rows:rows, entries:entries.length, firstDate:entries[0].date, lastDate:entries[last].date};
+}
+var chrState = {current:[]};
+function renderChronic(){
+  var stats = document.getElementById('chrStats'); if(!stats) return;
+  var body = document.getElementById('chrBody');
+  var count = document.getElementById('chrCount');
+  var d = chronicData();
+  chrState.current = [];
+  if(d.state === 'loading'){
+    stats.innerHTML = '';
+    count.textContent = '';
+    body.innerHTML = '<p class="small" style="margin:0">جارٍ تحميل سجل التحديثات من GitHub…</p>';
+    return;
+  }
+  if(d.state === 'missing'){
+    var critNow = CAT.filter(function(c){ return c.status === 'Critical'; }).length;
+    stats.innerHTML = '';
+    count.textContent = '';
+    body.innerHTML = '<div class="panel"><p style="margin-top:0">لسه مفيش سجل تحديثات (<span class="ltr">changelog.json</span>) — <b>النواقص المزمنة هتتعبّى من أول تحديث جديد</b>: أول ما الـ GitHub Action يولّد ملف السجل مع رفع الشيت الجديد، كل تحديث بيسجّل الأصناف اللي بقت حرجة واللي اتحلّت، والتبويب ده هيقارن التحديثات ببعضها ويطلع الأصناف اللي فضلت حرجة على مدار أكتر من تحديث.</p>'
+      + '<div class="kv">'
+      + '<div><b>' + esc(DATA.generated ? dayText(DATA.generated) : '—') + '</b><span>تاريخ البيانات المعروضة حالياً — نقطة بداية السجل</span></div>'
+      + '<div><b>' + critNow.toLocaleString('en-US') + '</b><span>صنف حالته حرجة (Critical) دلوقتي — لو فضلوا حرجين في التحديثات الجاية هيظهروا هنا كنواقص مزمنة</span></div>'
+      + '<div><b>' + ALERTS.length.toLocaleString('en-US') + '</b><span>بند في تنبيهات المخزون حالياً</span></div>'
+      + '</div></div>';
+    return;
+  }
+  if(d.state === 'counts'){
+    stats.innerHTML = '<div><b>' + d.entries.toLocaleString('en-US') + '</b><span>تحديث مسجل في سجل التحديثات</span></div>';
+    count.textContent = '';
+    body.innerHTML = '<div class="panel"><p style="margin:0">ملف سجل التحديثات الحالي بيسجّل <b>أعداد</b> الأصناف اللي بقت حرجة في كل تحديث من غير أسمائها، فمش ممكن تحديد أنهي أصناف فضلت حرجة من تحديث للتاني. أول ما السجل يبدأ يسجّل قوائم الأصناف نفسها (الاسم أو الكود) هيتعبّى التبويب ده تلقائياً.</p></div>';
+    return;
+  }
+  var rows = d.rows;
+  var worst = rows.length ? rows[0] : null;
+  stats.innerHTML =
+    '<div><b>' + d.entries.toLocaleString('en-US') + '</b><span>تحديث مسجل في سجل التحديثات (' + esc(dayText(d.firstDate)) + ' ← ' + esc(dayText(d.lastDate)) + ')</span></div>'
+    + '<div><b>' + rows.length.toLocaleString('en-US') + '</b><span>صنف ناقص مزمن — فضل حرج على مدار أكتر من تحديث ولسه حرج دلوقتي</span></div>'
+    + (worst ? '<div><b dir="auto">' + esc(worst.c.name) + '</b><span>أقدم ناقص مزمن — حرج على مدار ' + worst.span.toLocaleString('en-US') + ' تحديثات منذ ' + esc(dayText(worst.sinceDate)) + '</span></div>' : '');
+  var q = document.getElementById('chrQuery').value.trim().toLowerCase();
+  var shown = rows.filter(function(r){
+    if(!q) return true;
+    return (r.c.name && String(r.c.name).toLowerCase().indexOf(q) > -1)
+      || (r.c.newsap !== null && r.c.newsap !== undefined && String(r.c.newsap).toLowerCase().indexOf(q) > -1);
+  });
+  chrState.current = shown;
+  count.textContent = 'عرض ' + shown.length.toLocaleString('en-US') + ' صنف ناقص مزمن — مرتبة حسب عدد التحديثات اللي فضل فيها حرج';
+  if(!shown.length){
+    body.innerHTML = '<p class="empty" style="padding:10px">' + (rows.length ? 'لا توجد أصناف مطابقة للبحث.' : 'لا توجد نواقص مزمنة في السجل الحالي — مفيش صنف فضل حرج على مدار أكتر من تحديث ولسه حرج دلوقتي.') + '</p>';
+    return;
+  }
+  body.innerHTML = '<div class="table-wrap"><table id="chrTable"><thead><tr><th class="num">#</th><th>اسم القطعة</th><th>New SAP</th><th>حرج منذ</th><th class="num">تحديثات وهو حرج</th><th class="num">مرات بقى حرج</th><th>النوع</th><th class="num">المخزون الحالي</th><th class="num">المطلوب (PCS)</th></tr></thead><tbody>'
+    + shown.map(function(r, i){
+        var c = r.c;
+        return '<tr class="clickable" data-ci="' + r.ci + '"><td class="num">' + (i + 1) + '</td><td dir="auto"><b>' + esc(c.name) + '</b></td><td class="ltr">' + num(c.newsap) + '</td>'
+          + '<td>' + esc(dayText(r.sinceDate)) + '</td><td class="num"><b>' + r.span.toLocaleString('en-US') + '</b></td><td class="num">' + r.apps.toLocaleString('en-US') + '</td>'
+          + '<td>' + esc(r.kind) + '</td><td class="num">' + effStock(c) + '</td><td class="num">' + num(c.pcs) + '</td></tr>';
+      }).join('')
+    + '</tbody></table></div>';
+  body.querySelectorAll('#chrTable tbody tr.clickable').forEach(function(tr){
+    tr.addEventListener('click', function(){ openPart(+tr.dataset.ci); });
+  });
+}
+document.getElementById('chrQuery').addEventListener('input', function(){ renderChronic(); });
+document.getElementById('chrCsv').addEventListener('click', function(){
+  var rows = (chrState.current || []).map(function(r){
+    var c = r.c;
+    return [c.name, c.newsap, r.sinceDate, r.span, r.apps, r.kind, effStock(c), c.pcs];
+  });
+  downloadCSV('chronic-shortages.csv', ['Name', 'New SAP', 'Critical Since', 'Updates While Critical', 'Times Became Critical', 'Type', 'Current Stock', 'PCS'], rows);
+});
 
 /* ----- Management one-page report ----- */
 function mgmtData(){
@@ -4957,6 +6190,111 @@ document.getElementById('mgmtPrint').addEventListener('click', function(){
 document.getElementById('reportClose').addEventListener('click', function(){ document.getElementById('reportView').classList.remove('open'); });
 document.getElementById('reportDownload').addEventListener('click', function(){
   exportFile('management-report.html', mgmtStandalone(), 'text/html;charset=utf-8', 'تقرير إدارة من صفحة واحدة — ملف HTML جاهز للفتح في المتصفح والطباعة منه أو حفظه PDF');
+});
+
+/* ===== Idea 8 (list #5): printable per-machine report =====
+   One sheet per machine: a summary (item count, healthy vs shortage,
+   stock-health %, shortage fix cost), the machine's own saved notes
+   (this device only, when any exist), the shortage lines with required
+   quantity and line cost, then every item of the machine with its PCS
+   in this machine. Every figure reuses the exact computations of the
+   health and fix-cost tabs (machineHealthData / fixCostData / prioOf),
+   so the sheet can never disagree with those tabs. Same dual path as
+   the management report: an on-screen preview overlay plus a
+   standalone HTML download the browser can print (the page itself
+   cannot invoke the print dialog). Opened from the «حسب الماكينة» and
+   «قطع الماكينة» tabs for the currently selected machine. */
+var mrepState = {mi:null};
+function machineReportData(mi){
+  var pcsMap = {};
+  (usageByMach[mi] || []).forEach(function(u){ pcsMap[u[0]] = (pcsMap[u[0]] || 0) + (u[2] || 0); });
+  var health = null, fc = null;
+  machineHealthData().forEach(function(r){ if(r.mi === mi) health = r; });
+  fixCostData().forEach(function(r){ if(r.mi === mi) fc = r; });
+  var items = Object.keys(pcsMap).map(function(k){
+    var ci = +k;
+    return {ci:ci, c:CAT[ci], pcsM:pcsMap[k]};
+  }).sort(function(a, b){ return (b.pcsM - a.pcsM) || String(a.c.name || '').localeCompare(String(b.c.name || '')); });
+  var shortages = (fc ? fc.items : []).map(function(it){
+    return {ci:it.ci, c:CAT[it.ci], pcsM:pcsMap[it.ci] || 0, req:it.req, usd:it.usd, eur:it.eur, costUsd:it.costUsd, costEur:it.costEur};
+  }).sort(function(a, b){
+    if(a.costUsd === null && b.costUsd === null) return (b.req - a.req) || String(a.c.name || '').localeCompare(String(b.c.name || ''));
+    if(a.costUsd === null) return 1;
+    if(b.costUsd === null) return -1;
+    return (b.costUsd - a.costUsd) || (b.req - a.req);
+  });
+  return {mi:mi, name:MACHINES[mi], health:health, fc:fc, items:items, shortages:shortages,
+    notes:(mnotesAll()[MACHINES[mi]] || [])};
+}
+function mrepInnerHtml(mi){
+  var d = machineReportData(mi);
+  var h = d.health || {total:d.items.length, ok:d.items.length, bad:0, pct:100};
+  var fc = d.fc || {costUsd:0, costEur:0, priced:0, unpriced:0};
+  var cards = [
+    {n:h.total.toLocaleString('en-US'), l:'صنف مسجل للماكينة في الكتالوج الموحّد'},
+    {n:h.ok.toLocaleString('en-US'), l:'صنف سليم — متوفر حالياً'},
+    {n:h.bad.toLocaleString('en-US'), l:'صنف ناقص الآن (في تنبيهات المخزون)', cls:(h.bad ? 'warn' : '')},
+    {n:h.pct.toLocaleString('en-US') + '%', l:'صحة مخزون الماكينة'},
+    {n:'$' + fmtMoney(fc.costUsd), l:'تكلفة سد النواقص — للأصناف المسعّرة فقط' + (fc.costEur > 0 ? ' (ونفس البنود بـ €' + fmtMoney(fc.costEur) + ')' : '')},
+    {n:fc.unpriced.toLocaleString('en-US'), l:'صنف ناقص بلا سعر مسجل — تكلفته غير معروفة ومش داخلة في أي إجمالي', cls:(fc.unpriced ? 'amber' : '')}
+  ];
+  var html = '<h2 style="margin:0 0 2px">تقرير ماكينة <span dir="auto">' + esc(d.name) + '</span></h2>'
+    + '<p class="count-note">بيانات حتى ' + esc(DATA.generated ? dayText(DATA.generated) : '—') + ' · أُنشئ في ' + esc(fmtDay(new Date().toISOString())) + ' · المخزون قيمة واحدة مشتركة للصنف عبر كل ماكيناته</p>'
+    + '<div class="cards">' + cards.map(function(c){
+        return '<div class="card ' + (c.cls || '') + '"><span class="num" style="display:block">' + c.n + '</span><span class="lbl" style="display:block">' + esc(c.l) + '</span></div>';
+      }).join('') + '</div>';
+  if(d.notes.length){
+    html += '<h3>ملاحظات الماكينة — المحفوظة على هذا الجهاز</h3>'
+      + '<ul class="notes-list">'
+      + d.notes.slice().reverse().map(function(n){
+          return '<li><span dir="auto">' + esc(n.text) + '<br><span class="note-when">' + esc(noteWhen(n.at)) + '</span></span></li>';
+        }).join('')
+      + '</ul>';
+  }
+  html += '<h3>نواقص الماكينة — ' + d.shortages.length.toLocaleString('en-US') + ' صنف ناقص</h3>'
+    + '<div class="table-wrap"><table><thead><tr><th>اسم القطعة</th><th>New SAP</th><th class="num">PCS في الماكينة</th><th class="num">المخزون</th><th class="num">الحد الأدنى</th><th>الحالة</th><th class="num">الكمية المطلوبة</th><th class="num">سعر الوحدة ($)</th><th class="num">تكلفة البند ($)</th></tr></thead><tbody>'
+    + (d.shortages.map(function(s){
+        return '<tr><td dir="auto">' + esc(s.c.name) + '</td><td class="ltr">' + num(s.c.newsap) + '</td><td class="num">' + s.pcsM.toLocaleString('en-US') + '</td><td class="num">' + effStock(s.c) + '</td><td class="num">' + num(s.c.min) + '</td><td>' + badge(s.c.status) + '</td><td class="num"><b>' + s.req.toLocaleString('en-US') + '</b></td><td class="num ltr">' + (s.usd !== null ? '$' + fmtMoney(s.usd) : '—') + '</td><td class="num ltr"><b>' + (s.costUsd !== null ? '$' + fmtMoney(s.costUsd) : '—') + '</b></td></tr>';
+      }).join('') || '<tr><td colspan="9" class="empty">لا توجد نواقص — كل أصناف هذه الماكينة متوفرة حالياً</td></tr>')
+    + '</tbody></table></div>';
+  html += '<h3>كل أصناف الماكينة — ' + d.items.length.toLocaleString('en-US') + ' صنف</h3>'
+    + '<div class="table-wrap"><table><thead><tr><th>اسم القطعة</th><th>New SAP</th><th>كود المورّد</th><th class="num">PCS في الماكينة</th><th class="num">المخزون</th><th class="num">الحد الأدنى</th><th>الحالة</th></tr></thead><tbody>'
+    + (d.items.map(function(it){
+        return '<tr><td dir="auto">' + esc(it.c.name) + '</td><td class="ltr">' + num(it.c.newsap) + '</td><td class="ltr">' + num(it.c.vendor) + '</td><td class="num">' + it.pcsM.toLocaleString('en-US') + '</td><td class="num">' + effStock(it.c) + '</td><td class="num">' + num(it.c.min) + '</td><td>' + badge(it.c.status) + '</td></tr>';
+      }).join('') || '<tr><td colspan="7" class="empty">لا توجد أصناف مسجلة لهذه الماكينة في الكتالوج</td></tr>')
+    + '</tbody></table></div>';
+  html += '<p class="small" style="margin-bottom:0">«الكمية المطلوبة» = إجمالي احتياج الصنف (PCS في كل ماكيناته) ناقص مخزونه الحالي، ولا تقل عن العجز عن الحد الأدنى عند وجوده — نفس تعريف قائمة الشراء وتبويب «تكلفة سد نواقص الماكينات»، فشراء الكمية مرة واحدة بيسدّ الصنف في الماكينة دي وفي كل ماكيناته التانية. المخزون غير المسجّل في الشيت يُعامل كصفر. الأسعار هي أحدث سعر مسجل للصنف في ملفات الأسعار، والصنف بلا سعر يظهر بعلامة — ولا يدخل في إجمالي التكلفة.</p>';
+  return html;
+}
+function mrepStandalone(mi){
+  var style = 'body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#111;margin:16px;font-size:12px}'
+    + 'h2{font-size:1.25rem;margin:0 0 2px}h3{font-size:1rem;margin:13px 0 5px}'
+    + '.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0 4px}'
+    + '.card{border:1px solid #bbb;border-radius:8px;padding:7px 9px}.card .num{font-size:1.25rem;font-weight:700;display:block}.card .lbl{color:#555;font-size:.78rem;display:block}.card.warn .num{color:#b3261e}.card.amber .num{color:#8a5a00}'
+    + 'table{border-collapse:collapse;width:100%;font-size:.8rem}th,td{border:1px solid #bbb;padding:3px 6px;text-align:start}th{background:#eee}td.num,th.num{text-align:end}thead{display:table-header-group}'
+    + '.badge{display:inline-block;padding:0 7px;border-radius:11px;font-size:.72rem;font-weight:600;background:#eee;white-space:nowrap}'
+    + '.b-Critical{background:#fdeceb;color:#b3261e}.b-BelowMin{background:#fdf3e0;color:#8a5a00}.b-ReorderSoon{background:#fdf3e0;color:#8a5a00}.b-Healthy{background:#e7f4ea;color:#1e7a34}.b-NoMin{background:#eee;color:#555}'
+    + '.count-note{color:#555;font-size:.85rem;margin:2px 0 8px}.small{color:#555;font-size:.78rem}.ltr{direction:ltr;unicode-bidi:isolate}'
+    + '.notes-list{list-style:none;margin:4px 0;padding:0}.notes-list li{border-top:1px solid #ccc;padding:5px 0}.note-when{color:#777;font-size:.75rem}'
+    + '.empty{text-align:center;color:#555}'
+    + '@page{size:A4;margin:10mm}@media print{body{margin:0}}';
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير ماكينة ' + esc(MACHINES[mi]) + '</title><style>' + style + '</style></head><body>'
+    + mrepInnerHtml(mi)
+    + '</body></html>';
+}
+function openMachineReport(mi){
+  if(mi === null || mi === undefined || isNaN(mi) || !MACHINES[mi]) return;
+  mrepState.mi = mi;
+  document.getElementById('mrepSheet').innerHTML = mrepInnerHtml(mi);
+  document.getElementById('mrepMeta').textContent = 'ماكينة ' + MACHINES[mi] + ' · بيانات حتى ' + (DATA.generated ? dayText(DATA.generated) : '—') + ' · أُنشئ في ' + fmtDay(new Date().toISOString());
+  document.getElementById('mrepView').classList.add('open');
+}
+document.getElementById('machPrint').addEventListener('click', function(){ openMachineReport(+document.getElementById('machSelect').value); });
+document.getElementById('bymachPrint').addEventListener('click', function(){ openMachineReport(+document.getElementById('bymachSelect').value); });
+document.getElementById('mrepClose').addEventListener('click', function(){ document.getElementById('mrepView').classList.remove('open'); });
+document.getElementById('mrepDownload').addEventListener('click', function(){
+  if(mrepState.mi === null || !MACHINES[mrepState.mi]) return;
+  exportFile('machine-report-' + String(MACHINES[mrepState.mi]).replace(/\s+/g, '_') + '.html', mrepStandalone(mrepState.mi), 'text/html;charset=utf-8', 'تقرير ماكينة ' + MACHINES[mrepState.mi] + ' — ملف HTML جاهز للفتح في المتصفح والطباعة منه أو حفظه PDF');
 });
 
 /* ===== Batch 4: stocktake mode (9) + min-stock completion (11) =====
@@ -6310,6 +7648,8 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
     fillMachineSelect(document.getElementById('alMachine'));
     fillMachineSelect(document.getElementById('machSelect'));
     fillMachineSelect(document.getElementById('bymachSelect'));
+    fillMachineSelect(document.getElementById('cmpA'));
+    fillMachineSelect(document.getElementById('cmpB'));
     fillMachineSelect(document.getElementById('prioMachine'));
     fillMachineSelect(document.getElementById('stMachine'));
     renderIntegritySummary();
@@ -6521,14 +7861,15 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
    Backup: one JSON file {version:1, exportedAt, dataDate, state:{key:value}}
    holding ONLY this dashboard's own localStorage keys — the spd- prefixed
    ones actually used by the page (inventoried in the code: spd-watchlist-v1,
-   spd-order-draft-v1, spd-order-templates-v1, spd-notes-v1) plus the new
+   spd-order-draft-v1, spd-order-templates-v1, spd-notes-v1,
+   spd-machine-notes-v1, spd-order-buffer-v1) plus the new
    spd-dark-mode preference. Download goes through the same save/share panel
    as every other export (exportFile), so the JSON can be saved as a file or
    copied as text from that panel. Restore validates the WHOLE file before
    writing anything: any defect shows «ملف النسخة غير صالح» and leaves the
    current state untouched. */
 var DARK_KEY = 'spd-dark-mode';
-var BACKUP_KEYS = ['spd-watchlist-v1','spd-order-draft-v1','spd-order-templates-v1','spd-notes-v1','spd-dark-mode'];
+var BACKUP_KEYS = ['spd-watchlist-v1','spd-order-draft-v1','spd-order-templates-v1','spd-notes-v1','spd-machine-notes-v1','spd-dark-mode'];
 function backupCollect(){
   var state = {}, seen = {};
   function add(k){
@@ -6570,6 +7911,7 @@ function backupValidate(obj){
     if(k === 'spd-order-templates-v1' && !Array.isArray(v)) return null;
     if(k === 'spd-order-draft-v1' && (typeof v !== 'object' || v === null || Array.isArray(v))) return null;
     if(k === 'spd-notes-v1' && (typeof v !== 'object' || v === null || Array.isArray(v))) return null;
+    if(k === 'spd-machine-notes-v1' && (typeof v !== 'object' || v === null || Array.isArray(v))) return null;
     if(k === DARK_KEY && !(v === '1' || v === '0' || v === 1 || v === 0)) return null;
     try{ JSON.stringify(v); }catch(e){ return null; }
   }
@@ -6586,11 +7928,14 @@ function renderBackupSummary(){
   if(!box) return;
   var notes = notesAll(), noteCount = 0;
   Object.keys(notes).forEach(function(k){ noteCount += (notes[k] || []).length; });
+  var mnotes = mnotesAll(), mnoteCount = 0;
+  Object.keys(mnotes).forEach(function(k){ mnoteCount += (mnotes[k] || []).length; });
   var rows = [
     {n: wlLoad().length, l: 'عنصر في قائمة المراقبة'},
     {n: Object.keys(draftLoad()).length, l: 'عنصر في مسودة الطلبية'},
     {n: tplLoad().length, l: 'قالب طلبية محفوظ'},
-    {n: noteCount, l: 'ملاحظة على الأصناف'}
+    {n: noteCount, l: 'ملاحظة على الأصناف'},
+    {n: mnoteCount, l: 'ملاحظة على الماكينات'}
   ];
   box.innerHTML = rows.map(function(r){
     return '<div><b>' + r.n.toLocaleString('en-US') + '</b><span>' + esc(r.l) + '</span></div>';
