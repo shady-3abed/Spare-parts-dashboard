@@ -487,8 +487,8 @@ try{
     <h3>قائمة التعديلات في هذه الجلسة</h3>
     <div id="chgList"><p class="small">لا توجد تعديلات بعد.</p></div>
     <p class="small">التعديلات مطبّقة على بيانات هذه الصفحة فوراً. لتصل إلى الفريق: اضغط «حفظ التعديلات» بالأعلى لتنزيل ملف <span class="ltr">stock-changes.json</span>، ثم ارفعه إلى GitHub كما ترفع ملف الشيت.</p>
-    <h3>دمج الأصناف المكررة — نفس الاسم ومن غير كود مشترك</h3>
-    <p class="count-note">الدمج لصفين بنفس الاسم بشرط ألا يشتركا في أي كود: بيجمّع صفين بنفس الاسم في صف واحد لو مفيش كود مشترك بينهم (لا نفس New SAP ولا نفس SAP قديم ولا نفس كود مورّد). الدمج ممنوع لو الصفين ليهم نفس الكود من نفس المورّد، ومسموح لو الأكواد مختلفة من مورّدين مختلفين، أو لو صف من غير كود خالص بيدمج مع صف ليه كود. الماكينات ومواضع التركيب بتتّحد في الصف الأساسي، والـ PCS بيتجمع. الدمج طبقة عرض بس — مش بيمسح أي حاجة من الشيت، وقابل للإلغاء في أي وقت من هنا.</p>
+    <h3>دمج الأصناف المكررة — نفس الاسم وكودان لمورّدين مختلفين</h3>
+    <p class="count-note">الدمج مسموح في حالة واحدة بس: صفّان بنفس الاسم وكل واحد فيهم ليه كود مورّد، والكودان مختلفان والمورّدان مختلفان (المورّد هو نوع الكود زي W&amp;H وKampf) — ساعتها الصفّان بيندمجوا في صف واحد. والدمج ممنوع في كل الحالات التانية: نفس كود المورّد، أو كودان مختلفان من نفس المورّد، أو كود SAP مختلف (New SAP مختلف أو SAP قديم مختلف)، أو أي صف من غير كود مورّد — الصف اللي من غير كود مورّد مش بيندمج مع أي صف. الماكينات ومواضع التركيب بتتّحد في الصف الأساسي، والـ PCS بيتجمع، وكودا المورّدين الاتنين بيتحفظوا. الدمج طبقة عرض بس — مش بيمسح أي حاجة من الشيت، وقابل للإلغاء في أي وقت من هنا.</p>
     <div id="mergePanel">
       <h4 style="margin:.6rem 0 .3rem">عمليات الدمج المطبّقة حالياً</h4>
       <div id="mergeActiveList"><p class="small">لا توجد عمليات دمج مطبّقة حالياً.</p></div>
@@ -6653,16 +6653,20 @@ renderAll();
 openDeepLink();
 
 /* ===== Catalog merge (دمج الأصناف) =====
-   Merge two catalog rows when they share the same normalised name
-   AND share no code of any kind (mergeSharesCode): no common New SAP,
-   no common old SAP and no common vendor code (vendor / allVendors).
-   A shared code blocks the merge; different codes from different
-   vendors do not, and a fully codeless row may merge with a coded one
-   (the pair shares no code). (Adora's rule, changed 2026-11-29 from
-   the stricter 2026-11-28 rule under which only fully codeless rows
-   could merge: «الدمج ممنوع لو نفس الاسم بس ليه نفس الكود من نفس
-   المورد، لكن لو نفس الاسم وفي كودين ل2 موردين غير بعض ممكن يحصل
-   دمج».)
+   Merge two catalog rows ONLY when they share the same normalised
+   name AND both carry a vendor code AND the two vendor codes differ
+   AND the two suppliers differ (mergePairAllowed). The supplier is
+   the row's vtype (e.g. W&H vs Kampf); when vtype is absent the
+   vendor code itself identifies the supplier. The merge is blocked
+   in every other case: the same vendor code, two different codes
+   from the same supplier, a different SAP code (different New SAP
+   when both rows have one, or different old SAP when both rows have
+   one), or either row having no vendor code at all — a codeless row
+   never merges with anything. (Adora's narrow rule, set 2026-11-29,
+   replacing the broader «no shared code» gate used earlier the same
+   day: «لو نفس الاسم وليه كود ساب مختلف يبقى ممنوع الدمج، ولو نفس
+   الاسم وليه كود نفس المورد مختلف ممنوع الدمج — الحالة الوحيدة اللي
+   ممكن يحصل دمج لو نفس الاسم بس كودين لموردين مختلفين».)
    Merging is a view-layer override only: CAT/USAGE are rebuilt from the
    pristine RAW_CAT/RAW_USAGE on every apply, the absorbed row vanishes
    from every view (catalog, alerts, buy list, priority, reconcile,
@@ -6695,35 +6699,53 @@ function mergeKey(c){
   var lab = (c.labels || []).slice().sort().join(',');
   return c.name + '||' + mach + '|' + lab + '|' + (Number(c.pcs) || 0);
 }
-function mergeCodesOf(c){
-  var s = {};
-  [c.newsap, c.sap, c.vendor].forEach(function(v){ if(v!==null && v!==undefined && String(v).trim()!=='') s[String(v)] = 1; });
-  if(c.allVendors) c.allVendors.forEach(function(v){ if(v!==null && v!==undefined && String(v).trim()!=='') s[String(v)] = 1; });
-  return s;
+function mergeVendorCode(c){
+  return (c.vendor===null || c.vendor===undefined) ? '' : String(c.vendor).trim();
 }
-function mergeSharesCode(a, b){
-  var sa = mergeCodesOf(a), sb = mergeCodesOf(b);
-  for(var k in sa){ if(sb[k]) return true; }
-  return false;
+/* The supplier of a row: its vtype (e.g. W&H, Kampf). When vtype is
+   absent, the vendor code itself identifies the supplier — so two
+   rows with different vendor codes and no vtype count as two
+   different suppliers, while two rows sharing a vtype count as the
+   same supplier even when their codes differ. */
+function mergeSupplierOf(c){
+  var t = (c.vtype===null || c.vtype===undefined) ? '' : String(c.vtype).trim();
+  if(t) return t;
+  return mergeVendorCode(c);
 }
-/* Candidate partners for CAT[ci]: same normalised name, and the pair
-   shares no code of any kind (mergeSharesCode). Codes on either row
-   are fine as long as none of them is common to both rows — so a
-   coded row can merge with a differently-coded row or with a fully
-   codeless row, but never with a row carrying the same code. */
+/* The narrow merge gate — the ONLY case in which two rows may merge:
+   same normalised name, BOTH rows carry a vendor code, the two codes
+   differ, and the two suppliers differ. Blocked in every other case:
+   same vendor code; two different codes from the same supplier;
+   a different SAP code (New SAP differing when both rows have one,
+   or old SAP differing when both rows have one); or either row
+   having no vendor code — a codeless row never merges. */
+function mergePairAllowed(a, b){
+  if(!a || !b) return false;
+  if(icmNormName(a.name)!==icmNormName(b.name)) return false;
+  var va = mergeVendorCode(a), vb = mergeVendorCode(b);
+  if(!va || !vb) return false;
+  if(va===vb) return false;
+  if(mergeSupplierOf(a)===mergeSupplierOf(b)) return false;
+  if(a.newsap && b.newsap && String(a.newsap)!==String(b.newsap)) return false;
+  if(a.sap && b.sap && String(a.sap)!==String(b.sap)) return false;
+  return true;
+}
+/* Candidate partners for CAT[ci]: rows passing the narrow gate
+   (mergePairAllowed) — same normalised name, both coded, different
+   vendor codes from different suppliers, no differing SAP code. */
 function mergeCandidatesFor(ci){
   var c = CAT[ci]; if(!c) return [];
   var key = icmNormName(c.name), out = [];
   for(var j=0;j<CAT.length;j++){
     if(j===ci) continue;
     if(icmNormName(CAT[j].name)!==key) continue;
-    if(mergeSharesCode(c, CAT[j])) continue;
+    if(!mergePairAllowed(c, CAT[j])) continue;
     out.push(j);
   }
   return out;
 }
-/* All candidate groups in the current catalog, grouped by name (the pair
-   count is large — hundreds — so the UI never lists pairs flat). */
+/* All candidate groups in the current catalog, grouped by name (pairs
+   are counted through the same narrow gate, mergePairAllowed). */
 function mergeCandidateGroups(){
   var byName = {};
   CAT.forEach(function(c, i){ var k = icmNormName(c.name); (byName[k] = byName[k] || []).push(i); });
@@ -6731,7 +6753,7 @@ function mergeCandidateGroups(){
   Object.keys(byName).forEach(function(k){
     var idxs = byName[k]; if(idxs.length<2) return;
     var pairs = 0;
-    for(var a=0;a<idxs.length;a++) for(var b=a+1;b<idxs.length;b++) if(!mergeSharesCode(CAT[idxs[a]], CAT[idxs[b]])) pairs++;
+    for(var a=0;a<idxs.length;a++) for(var b=a+1;b<idxs.length;b++) if(mergePairAllowed(CAT[idxs[a]], CAT[idxs[b]])) pairs++;
     if(pairs) groups.push({name: CAT[idxs[0]].name, idxs: idxs, pairs: pairs});
   });
   groups.sort(function(x, y){ return String(x.name).localeCompare(String(y.name)); });
@@ -6862,8 +6884,7 @@ function doMergePair(keepIdx, absorbIdx){
   if(!editMode) return false;
   var a = CAT[keepIdx], b = CAT[absorbIdx];
   if(!a || !b || keepIdx===absorbIdx) return false;
-  if(icmNormName(a.name)!==icmNormName(b.name)) return false;
-  if(mergeSharesCode(a, b)) return false;
+  if(!mergePairAllowed(a, b)) return false;
   MERGES.push({keep: mergeKey(a), absorb: mergeKey(b)});
   MERGES_DIRTY = true;
   refreshAfterMergeChange();
@@ -6913,13 +6934,13 @@ function mergeDescribeKey(key){
 function mergeSectionHtml(ci){
   var cands = mergeCandidatesFor(ci);
   if(!cands.length && !editMode) return '';
-  var h = '<div class="merge-box"><h3 style="margin-top:0">دمج الأصناف — صفوف بنفس الاسم ولا تشترك في أي كود</h3>';
+  var h = '<div class="merge-box"><h3 style="margin-top:0">دمج الأصناف — نفس الاسم وكودان لمورّدين مختلفين</h3>';
   if(!editMode){
-    h += '<p class="small" style="margin-bottom:0">يوجد ' + cands.length.toLocaleString('en-US') + ' صف بنفس الاسم ولا يشترك مع هذا الصف في أي كود — الدمج متاح في وضع التعديل (PIN) فقط.</p></div>';
+    h += '<p class="small" style="margin-bottom:0">يوجد ' + cands.length.toLocaleString('en-US') + ' صف بنفس الاسم وله كود مورّد مختلف من مورّد مختلف، فيمكن دمجه مع هذا الصف — الدمج متاح في وضع التعديل (PIN) فقط.</p></div>';
     return h;
   }
   if(!cands.length){
-    h += '<p class="small" style="margin-bottom:0">لا توجد صفوف أخرى بنفس الاسم يمكن دمجها مع هذا الصف — الدمج لصفين بنفس الاسم بشرط ألا يشتركا في أي كود (لا نفس New SAP ولا نفس SAP قديم ولا نفس كود مورّد)، فلو كل الصفوف اللي بنفس الاسم بتشارك هذا الصف كوداً فالدمج ممنوع.</p></div>';
+    h += '<p class="small" style="margin-bottom:0">لا توجد صفوف أخرى يمكن دمجها مع هذا الصف — الدمج مسموح في حالة واحدة بس: صفّان بنفس الاسم وكل واحد فيهم ليه كود مورّد، والكودان مختلفان والمورّدان مختلفان. والدمج ممنوع في كل الحالات التانية: نفس كود المورّد، أو كودان مختلفان من نفس المورّد، أو كود SAP مختلف (New SAP أو SAP قديم)، أو أي صف من غير كود مورّد — الصف اللي من غير كود مورّد مش بيندمج مع أي صف.</p></div>';
     return h;
   }
   h += '<p class="small">اختر الصف الأساسي لكل دمج: الصف التاني هيختفي من كل الشاشات، وماكيناته ومواضع تركيبه هتتجمّع في الصف الأساسي، والـ PCS هيتجمع. الدمج قابل للإلغاء من لوحة التعديل ومش بيمسح أي بيانات من الشيت.</p>';
@@ -6983,7 +7004,7 @@ function renderMergePanel(){
 var saveMergesBtn = document.getElementById('saveMergesBtn');
 if(saveMergesBtn) saveMergesBtn.addEventListener('click', function(){
   exportFile('merges.json', JSON.stringify(MERGES, null, 2), 'application/json;charset=utf-8',
-    MERGES.length.toLocaleString('en-US') + ' عملية دمج ({keep, absorb} — كل دمج بين صفين بنفس الاسم ولا يشتركان في أي كود؛ المفتاح هو New SAP أو الاسم|كود المورّد، وللصفوف اللي من غير أي كود خالص بصمة من الاسم والماكينات والمواضع والـ PCS) — ارفع هذا الملف إلى مجلد workbook في GitHub عشان الدمج يثبت لكل الفريق');
+    MERGES.length.toLocaleString('en-US') + ' عملية دمج ({keep, absorb} — كل دمج بين صفين بنفس الاسم وكودَي مورّد مختلفين من مورّدين مختلفين؛ المفتاح هو New SAP أو الاسم|كود المورّد، وللصفوف اللي من غير أي كود خالص بصمة من الاسم والماكينات والمواضع والـ PCS) — ارفع هذا الملف إلى مجلد workbook في GitHub عشان الدمج يثبت لكل الفريق');
 });
 /* ----- merges.json from the repo (same channels as changelog.json) -----
    When the repo carries merges.json it replaces the embedded copy —
