@@ -26380,6 +26380,26 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
         var sameData = false, olderData = false;
         try{ sameData = JSON.stringify(remote) === JSON.stringify(DATA); }catch(e){}
         if(remote && remote.generated && DATA.generated && String(remote.generated) < String(DATA.generated)) olderData = true;
+        /* The whole-file comparison above fires on ANY byte difference —
+           e.g. a new changelog_recent log row or a sub-threshold stock
+           tweak — even when nothing the team cares about changed, and the
+           banner then shows the same date twice. Before raising the
+           banner, compare the catalogs with the same diff the changelog
+           tab uses; if nothing meaningful changed, treat the copy as the
+           same data and let the normal apply path run (a no-op for an
+           identical catalog). */
+        if(!sameData && !olderData && remote && Array.isArray(remote.catalog)){
+          try{
+            var cd = computeDiff(DATA.catalog || [], remote.catalog || []);
+            var newAlerts = 0, curAlerts = 0, _i;
+            for(_i=0; _i<remote.catalog.length; _i++){ if(isAlert(remote.catalog[_i])) newAlerts++; }
+            for(_i=0; _i<(DATA.catalog || []).length; _i++){ if(isAlert(DATA.catalog[_i])) curAlerts++; }
+            if(cd.added.length===0 && cd.removed.length===0 && cd.critical.length===0 && cd.resolved.length===0 && cd.stock.length===0
+              && remote.catalog.length === (DATA.catalog || []).length && newAlerts === curAlerts){
+              sameData = true;
+            }
+          }catch(e){}
+        }
         if(!sameData && !olderData){
           /* A newer copy exists on GitHub: stash it, compute the diff for
              the «سجل التحديثات» tab, and show the update banner instead
