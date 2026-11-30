@@ -21019,7 +21019,7 @@ function mediaSectionHtml(c){
   if(!m) return '';
   var h = '<h3>الصورة والداتا شيت</h3><div class="media-box">';
   if(m.photo){
-    h += '<div class="media-photo"><a href="'+esc(m.photo)+'" target="_blank" rel="noopener" title="فتح الصورة بحجمها الكامل"><img src="'+esc(m.photo)+'" alt="'+esc(c.name)+'" loading="lazy" onerror="this.style.display=\'none\'"></a>'
+    h += '<div class="media-photo"><a href="'+esc(m.photo)+'" target="_blank" rel="noopener" title="فتح الصورة بحجمها الكامل"><img src="'+esc(m.photo)+'" alt="'+esc(c.name)+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'"></a>'
       + (m.photo_src ? '<p class="small" style="margin:4px 0 0">مصدر الصورة: <span dir="auto">'+esc(m.photo_src)+'</span></p>' : '')
       + '</div>';
   }
@@ -26635,7 +26635,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
 
 <script>
 /* ===== Voice search (بحث صوتي) — Idea 5 =====
-   Uses SpeechRecognition / webkitSpeechRecognition with lang 'ar-EG'.
+   Uses SpeechRecognition / webkitSpeechRecognition with lang 'en-US'.
    Final results only: the transcript is placed in the target search box and
    an 'input' event is dispatched, so the existing search handlers run exactly
    as if the user typed it. Degrades gracefully where the API is unavailable
@@ -26684,7 +26684,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
         showNote(note, 'البحث الصوتي غير متاح في هذا المتصفح — جرّب كروم');
         return;
       }
-      rec.lang = 'ar-EG';
+      rec.lang = 'en-US';
       rec.interimResults = false;
       rec.continuous = false;
       rec.maxAlternatives = 1;
