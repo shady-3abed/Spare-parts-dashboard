@@ -21640,7 +21640,12 @@ function matchesPart(c, q){
    overall and per group — is remembered on this device (spd-nav-v1, the
    same spd- localStorage scheme as the rest of the page) and restored on
    load. Views without a tab button (detail) leave the group row as it is. */
-var tabs = document.querySelectorAll('nav.tabs button');
+/* Scoped to #subTabs on purpose: a bare 'nav.tabs button' also matches the
+   electrical calculator's inner sub-tab buttons (they live in their own
+   nav.tabs inside #view-elec and carry data-elec, not data-tab/data-group).
+   Including them here hid all three on every syncNav() (dataset.group !== g)
+   and made a click on them call showTab(undefined), deactivating every view. */
+var tabs = document.querySelectorAll('#subTabs button');
 var groupBtns = document.querySelectorAll('nav.tabgroups button');
 var subTabsNav = document.getElementById('subTabs');
 var NAV_KEY = 'spd-nav-v1';
