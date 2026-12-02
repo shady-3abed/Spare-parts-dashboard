@@ -21367,6 +21367,12 @@ function mediaOf(c){
      code — so for a codeless item whose exact name|vendor key is absent,
      fall back to the name-only key before giving up. */
   if(!m && (c.newsap===null || c.newsap===undefined || c.newsap==='') && c.name) m = MEDIA[c.name + '|'];
+  /* Some codeless entries are keyed in media.json by the vendor code alone
+     (e.g. "05007.18.0007") — not by name|vendor. Vendor codes are unique
+     among codeless catalog items and every such entry's name matches the
+     catalog name exactly, so falling back to the vendor key is safe.
+     This recovers media for 25 items (2,081 -> 2,106 cards with media). */
+  if(!m && (c.newsap===null || c.newsap===undefined || c.newsap==='') && c.vendor) m = MEDIA[String(c.vendor)];
   if(!m || (!m.photo && !m.datasheet)) return null;
   return m;
 }
