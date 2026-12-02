@@ -492,7 +492,6 @@ try{
       <button role="tab" data-tab="ext" data-group="stock" aria-selected="false">رصيد المخزن الخارجي EXT</button>
       <button role="tab" data-tab="quality" data-group="stock" aria-selected="false">جودة البيانات</button>
       <button role="tab" data-tab="bymachine" data-group="machines" aria-selected="false">قطع الماكينة</button>
-      <button role="tab" data-tab="machine" data-group="machines" aria-selected="false">حسب الماكينة</button>
       <button role="tab" data-tab="mhealth" data-group="machines" aria-selected="false">صحة مخزون الماكينات</button>
       <button role="tab" data-tab="ready" data-group="machines" aria-selected="false">جاهزية الماكينات</button>
       <button role="tab" data-tab="shared" data-group="machines" aria-selected="false">القطع المشتركة</button>
@@ -601,7 +600,7 @@ try{
     </div>
     <div class="panel">
       <h2>عدد صفوف القطع في كل ماكينة</h2>
-      <p class="count-note">اضغط على أي ماكينة لعرض كل صفوفها كما هي مسجلة في ورقتها.</p>
+      <p class="count-note">اضغط على أي ماكينة لعرض قطعها مجمّعة صنفاً صنفاً في تبويب «قطع الماكينة».</p>
       <div class="machines" id="machineChips"></div>
     </div>
   </section>
@@ -656,30 +655,10 @@ try{
     <p class="small">اضغط على أي صف لعرض تفاصيل القطعة: أين تُستخدم في كل ماكينة، والبديل، وأرقام طلبات الشراء (PR).</p>
   </section>
 
-  <!-- ===== Machine view ===== -->
-  <section class="view" id="view-machine">
-    <div class="filters">
-      <label>الماكينة<select id="machSelect"></select></label>
-      <label>بحث داخل الماكينة<input type="search" id="machQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="machCsv">تصدير CSV</button>
-      <button class="btn" id="machPrint">تقرير مطبوع للماكينة</button>
-    </div>
-    <p class="count-note" id="machCount"></p>
-    <div class="draft-bar" id="machNotesBar">
-      <div id="machNotesBox"></div>
-    </div>
-    <div class="table-wrap"><table id="machTable">
-      <thead><tr><th>اسم القطعة</th><th>New SAP</th><th>SAP</th><th>كود المورّد</th><th class="num">PCS</th><th class="num">المخزون</th><th class="num">مخزون خارجي</th><th>البديل (Successor)</th><th>PR</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
-    <div class="pager" id="machPager"></div>
-    <p class="small">الصفوف معروضة كما هي مسجلة في ورقة الماكينة بالضبط (بما فيها أي اسم أو كود مختلف عن الكتالوج الموحّد). اضغط على صف لفتح تفاصيل القطعة.</p>
-  </section>
-
   <!-- ===== By machine (grouped by catalog item) ===== -->
   <section class="view" id="view-bymachine">
     <h2>قطع الماكينة — كل صنف بالكمية الخاصة بهذه الماكينة</h2>
-    <p class="count-note">اختر ماكينة لعرض كل أصنافها مجمّعة صنفاً صنفاً: عمود PCS هنا هو كمية الصنف في هذه الماكينة وحدها (وليس إجمالي كل الماكينات)، والترتيب الافتراضي تنازلي حسب هذه الكمية. المخزون قيمة مشتركة واحدة للصنف في كل الماكينات. هذا العرض يختلف عن تبويب «حسب الماكينة» الذي يعرض صفوف ورقة الماكينة كما هي مسجلة، سطراً لكل استخدام.</p>
+    <p class="count-note">اختر ماكينة لعرض كل أصنافها مجمّعة صنفاً صنفاً: عمود PCS هنا هو كمية الصنف في هذه الماكينة وحدها (وليس إجمالي كل الماكينات)، والترتيب الافتراضي تنازلي حسب هذه الكمية. المخزون قيمة مشتركة واحدة للصنف في كل الماكينات.</p>
     <div class="filters">
       <label>الماكينة<select id="bymachSelect"></select></label>
       <label>الترتيب<select id="bymachSort"><option value="pcs">PCS في الماكينة — الأكبر أولاً</option><option value="name">الاسم أبجدياً</option><option value="stock">المخزون — الأقل أولاً</option></select></label>
@@ -689,6 +668,9 @@ try{
     </div>
     <div class="kv" id="bymachStats"></div>
     <p class="count-note" id="bymachCount"></p>
+    <div class="draft-bar" id="machNotesBar">
+      <div id="machNotesBox"></div>
+    </div>
     <div class="table-wrap"><table id="bymachTable">
       <thead><tr><th>اسم القطعة</th><th>New SAP</th><th>كود المورّد</th><th class="num">PCS في هذه الماكينة</th><th class="num">المخزون</th><th class="num">الحد الأدنى</th><th>الحالة</th><th>البديل (Successor)</th><th class="num">صفوف بالماكينة</th></tr></thead>
       <tbody></tbody>
@@ -1603,13 +1585,12 @@ try{
       <p class="small" id="labelsMeta" style="margin:0"></p>
     </div>
     <div class="print-actions">
-      <button class="btn" id="labelsPrint">طباعة من المتصفح</button>
       <button class="btn" id="labelsDownload">تنزيل نسخة للطباعة</button>
       <button class="btn ghost" id="labelsClose">إغلاق</button>
     </div>
   </div>
   <p class="small" id="labelsProg" style="max-width:1180px;margin:0 auto 12px" role="status"></p>
-  <p class="small" style="max-width:1180px;margin:0 auto 12px">الملصقات للأصناف المفلترة حالياً في تبويب الكتالوج — فلتر بالماكينة أولاً لطباعة ماكينة واحدة فقط. كل ملصق فيه رمز QR يفتح بطاقة الصنف في اللوحة عند مسحه، والكود والاسم والمخزون والحد الأدنى. للطباعة على الورق: اطبع هذه المعاينة مباشرة من المتصفح، أو نزّل النسخة وافتح الملف واطبعه — النسخة المنزّلة فيها صور QR مضمّنة وتعمل بدون إنترنت.</p>
+  <p class="small" style="max-width:1180px;margin:0 auto 12px">الملصقات للأصناف المفلترة حالياً في تبويب الكتالوج — فلتر بالماكينة أولاً لطباعة ماكينة واحدة فقط. كل ملصق فيه رمز QR يفتح بطاقة الصنف في اللوحة عند مسحه، والكود والاسم والمخزون والحد الأدنى. للطباعة على الورق: نزّل النسخة وافتح الملف في المتصفح واطبعه من قائمة المتصفح — النسخة المنزّلة فيها صور QR مضمّنة وتعمل بدون إنترنت.</p>
   <div id="labelsBody"></div>
 </div>
 
@@ -22127,7 +22108,7 @@ function renderDashboard(){
   document.querySelectorAll('.machine-chip').forEach(function(ch){
     ch.addEventListener('click', function(){
       var mi=+ch.dataset.mach;
-      document.getElementById('machSelect').value=String(mi); machState.page=1; renderMachine(); showTab('machine');
+      document.getElementById('bymachSelect').value=String(mi); bymachState.page=1; renderByMachine(); showTab('bymachine');
     });
   });
 }
@@ -22384,11 +22365,10 @@ function fillMachineSelect(sel, withAll){
   var prev = sel.value;
   for(var k=sel.options.length-1;k>=0;k--){ if(sel.options[k].value!=='') sel.remove(k); }
   MACHINES.forEach(function(m,i){ var o=document.createElement('option'); o.value=String(i); o.textContent=m; sel.appendChild(o); });
-  if(prev!=='' && +prev<MACHINES.length) sel.value=prev; else if(sel.id==='machSelect' && sel.options.length) sel.value='0';
+  if(prev!=='' && +prev<MACHINES.length) sel.value=prev; else if(sel.id==='bymachSelect' && sel.options.length) sel.value='0';
 }
 fillMachineSelect(document.getElementById('catMachine'));
 fillMachineSelect(document.getElementById('alMachine'));
-fillMachineSelect(document.getElementById('machSelect'));
 fillMachineSelect(document.getElementById('bymachSelect'));
 document.getElementById('bymachSelect').value='0';
 fillMachineSelect(document.getElementById('prioMachine'));
@@ -22661,8 +22641,8 @@ function bindNotesSection(ci){
    {machineName: [{text, at}, ...]}. Storage is re-read on every render,
    so notes survive applyRemote data refreshes (which swap DATA/MACHINES
    but never localStorage). If a machine is renamed in the workbook, its
-   notes stay stored under the old name. Shown in the «حسب الماكينة» tab,
-   in the bar above that machine's sheet rows. */
+   notes stay stored under the old name. Shown in the «قطع الماكينة» tab,
+   in the bar above that machine's items. */
 var MNOTES_KEY='spd-machine-notes-v1';
 function mnotesAll(){
   try{
@@ -22709,7 +22689,6 @@ function renderMachNotes(mi){
     all[name].push({text:txt, at:Date.now()});
     mnotesSaveAll(all);
     renderMachNotes(mi);
-    renderMachineCount(mi);
   });
   box.querySelectorAll('.mnote-del').forEach(function(b){
     b.addEventListener('click', function(){
@@ -22721,18 +22700,9 @@ function renderMachNotes(mi){
         mnotesSaveAll(all);
       }
       renderMachNotes(mi);
-      renderMachineCount(mi);
     });
   });
 }
-function renderMachineCount(mi){
-  var rows=machRows();
-  var txt='ماكينة '+MACHINES[mi]+' — '+rows.length.toLocaleString('en-US')+' صفاً (إجمالي الورقة '+machCounts[mi].toLocaleString('en-US')+' صف)';
-  var mn=(mnotesAll()[MACHINES[mi]]||[]).length;
-  if(mn) txt+=' · '+mn.toLocaleString('en-US')+' ملاحظة محفوظة على الماكينة';
-  document.getElementById('machCount').textContent=txt;
-}
-
 /* ===== Part detail dialog ===== */
 var dlg = document.getElementById('partDialog');
 /* ===== Row-click helpers =====
@@ -22955,48 +22925,6 @@ document.getElementById('globalSearch').addEventListener('input', function(){
 document.getElementById('catCsv').addEventListener('click', function(){
   var rows=(catState.current||[]).map(function(i){ var c=CAT[i]; var pr=priceOf(c); return [c.name,c.newsap,c.sap,c.vendor,c.vtype,c.pcs,c.stock,c.ext,c.min,STATUS_AR[c.status]||c.status,c.n_machines,c.machines.map(function(m){return MACHINES[m];}).join(' | '),c.succ,c.prs.join(' | '),pr? pr.price_usd : '',pr? pr.supplier||'' : '']; });
   downloadCSV('catalog.csv', ['Name','New SAP','SAP','Vendor Code','Vendor Type','Total PCS','Stock','EXT Stock','Min Stock','Status','Machines Count','Machines','Successor','PR Numbers','Unit Price ($)','Price Supplier'], rows);
-});
-
-/* ===== Machine view ===== */
-var machState = {page:1};
-function machRows(){
-  var mi = +document.getElementById('machSelect').value;
-  var q = document.getElementById('machQuery').value.trim().toLowerCase();
-  return (usageByMach[mi]||[]).filter(function(u){
-    if(!q) return true;
-    var c=CAT[u[0]];
-    var name=(u[5]||c.name||'');
-    if(name.toLowerCase().indexOf(q)>-1) return true;
-    var fields=[c.newsap, u[7]||c.sap, u[6]||c.vendor, u[9]];
-    for(var i=0;i<fields.length;i++){ if(fields[i] && String(fields[i]).toLowerCase().indexOf(q)>-1) return true; }
-    return false;
-  });
-}
-function renderMachine(){
-  var mi = +document.getElementById('machSelect').value;
-  var rows = machRows();
-  var pages = Math.max(1, Math.ceil(rows.length/PAGE));
-  if(machState.page>pages) machState.page=pages; if(machState.page<1) machState.page=1;
-  var slice = pageSlice(rows, machState.page);
-  document.querySelector('#machTable tbody').innerHTML = slice.map(function(u){
-    var c=CAT[u[0]];
-    var pr = u[9] || (c.prs.length? c.prs.join(', ') : null);
-    return '<tr class="clickable" data-ci="'+u[0]+'"><td dir="auto">'+esc(u[5]||c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="ltr">'+num(u[7]||c.sap)+'</td><td class="ltr">'+num(u[6]||c.vendor)+'</td><td class="num">'+num(u[2])+'</td><td class="num">'+num(u[3])+'</td><td class="num">'+num(u[4])+'</td><td class="ltr">'+num(u[8]||c.succ)+'</td><td class="ltr">'+num(pr)+'</td></tr>';
-  }).join('') || '<tr><td colspan="9" class="empty">لا توجد نتائج مطابقة</td></tr>';
-  renderMachineCount(mi);
-  renderMachNotes(mi);
-  document.querySelectorAll('#machTable tbody tr.clickable').forEach(function(tr){
-    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
-  });
-  machState.page = renderPager(document.getElementById('machPager'), rows.length, machState.page, function(p){ machState.page=p; renderMachine(); });
-  machState.current = rows;
-}
-document.getElementById('machSelect').addEventListener('change', function(){ machState.page=1; renderMachine(); });
-document.getElementById('machQuery').addEventListener('input', function(){ machState.page=1; renderMachine(); });
-document.getElementById('machCsv').addEventListener('click', function(){
-  var mi=+document.getElementById('machSelect').value;
-  var rows=(machState.current||[]).map(function(u){ var c=CAT[u[0]]; return [u[5]||c.name, c.newsap, u[7]||c.sap, u[6]||c.vendor, u[2], u[3], u[4], u[8]||c.succ, u[9]||c.prs.join(', ')]; });
-  downloadCSV('machine-'+MACHINES[mi].replace(/\s+/g,'_')+'.csv', ['Name','New SAP','SAP','Vendor Code','PCS','Stock','EXT Stock','Successor','PR'], rows);
 });
 
 /* ===== Alerts ===== */
@@ -23455,9 +23383,9 @@ document.getElementById('logCsv').addEventListener('click', function(){
 });
 
 /* ===== By machine, grouped by catalog item =====
-   Unlike the raw «حسب الماكينة» sheet rows, this view aggregates each
-   machine's usage rows per catalog item, so every item appears once with
-   the PCS quantity that belongs to this machine alone. */
+   This view aggregates each machine's usage rows per catalog item, so
+   every item appears once with the PCS quantity that belongs to this
+   machine alone. */
 var bymachState={page:1};
 function bymachItems(){
   var mi=+document.getElementById('bymachSelect').value;
@@ -23499,6 +23427,7 @@ function renderByMachine(){
     return '<tr class="clickable" data-ci="'+a.ci+'"><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="ltr">'+num(c.vendor)+'</td><td class="num"><b>'+(a.hasPcs?num(a.pcs):'—')+'</b></td><td class="num">'+num(c.stock)+'</td><td class="num">'+num(c.min)+'</td><td>'+badge(c.status)+'</td><td class="ltr">'+num(c.succ)+'</td><td class="num">'+(a.rows>1?a.rows:'—')+'</td></tr>';
   }).join('') || '<tr><td colspan="9" class="empty">لا توجد نتائج مطابقة</td></tr>';
   document.getElementById('bymachCount').textContent='ماكينة '+MACHINES[mi]+' — عرض '+items.length.toLocaleString('en-US')+' صنفاً';
+  renderMachNotes(mi);
   document.querySelectorAll('#bymachTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); }); });
   bymachState.page=renderPager(document.getElementById('bymachPager'), items.length, bymachState.page, function(p){ bymachState.page=p; renderByMachine(); });
   bymachState.current=items;
@@ -24834,7 +24763,6 @@ function openLabels(){
   var body = document.getElementById('labelsBody');
   var prog = document.getElementById('labelsProg');
   document.getElementById('labelsMeta').textContent = total.toLocaleString('en-US') + ' صنف — ' + groups.length.toLocaleString('en-US') + ' ماكينة · بيانات حتى ' + (DATA.generated ? dayText(DATA.generated) : '—');
-  document.getElementById('labelsPrint').disabled = true;
   document.getElementById('labelsDownload').disabled = true;
   body.innerHTML = '';
   prog.textContent = total ? 'جارٍ تجهيز الملصقات… (0 / ' + total.toLocaleString('en-US') + ')' : 'لا توجد أصناف مطابقة للفلتر الحالي.';
@@ -24846,7 +24774,6 @@ function openLabels(){
       labelsState.done = true; labelsState.html = html;
       body.innerHTML = html;
       prog.textContent = total ? 'جاهزة للطباعة — ' + total.toLocaleString('en-US') + ' ملصق على ' + groups.length.toLocaleString('en-US') + ' ورقة (ورقة لكل ماكينة).' : '';
-      document.getElementById('labelsPrint').disabled = false;
       document.getElementById('labelsDownload').disabled = false;
       return;
     }
@@ -24860,7 +24787,6 @@ function openLabels(){
   step();
 }
 document.getElementById('labelsClose').addEventListener('click', function(){ labelsState.token++; document.getElementById('labelsView').classList.remove('open'); });
-document.getElementById('labelsPrint').addEventListener('click', function(){ if(labelsState.done) window.print(); });
 document.getElementById('labelsDownload').addEventListener('click', function(){
   if(!labelsState.done) return;
   exportFile('shelf-labels.html', labelsStandalone(), 'text/html;charset=utf-8', 'ملصقات رف للأصناف المفلترة حالياً — ورقة لكل ماكينة، برمز QR يفتح بطاقة الصنف؛ افتح الملف في المتصفح واطبعه');
@@ -26009,7 +25935,7 @@ function renderAll(){
   renderMetaDates();
   renderDashboard();
   renderWatchlist(); renderOverstock();
-  renderCatalog(); renderMachine(); renderByMachine(); renderMhealth(); renderReady(); renderShared(); renderFixCost(); renderRisk(); renderCompare(); renderExtStock(); renderAlerts(); renderPriority(); renderBuy(); renderInvValue(); renderSucc(); renderCritNp(); renderPrLog(); renderChronic();renderWdLog(); renderPr(); renderPcs(); renderSa(); renderInt(); renderSync(); renderLog(); renderQuality(); renderMgmt(); renderHistory(); renderStocktake(); renderMinfill();
+  renderCatalog(); renderByMachine(); renderMhealth(); renderReady(); renderShared(); renderFixCost(); renderRisk(); renderCompare(); renderExtStock(); renderAlerts(); renderPriority(); renderBuy(); renderInvValue(); renderSucc(); renderCritNp(); renderPrLog(); renderChronic();renderWdLog(); renderPr(); renderPcs(); renderSa(); renderInt(); renderSync(); renderLog(); renderQuality(); renderMgmt(); renderHistory(); renderStocktake(); renderMinfill();
   renderHealth(); renderBudget(); renderSavings();
   if(detailState.kind){ detailState.data=getDetailData(detailState.kind); renderDetail(); }
 }
@@ -26611,8 +26537,8 @@ document.getElementById('reportDownload').addEventListener('click', function(){
    so the sheet can never disagree with those tabs. Same dual path as
    the management report: an on-screen preview overlay plus a
    standalone HTML download the browser can print (the page itself
-   cannot invoke the print dialog). Opened from the «حسب الماكينة» and
-   «قطع الماكينة» tabs for the currently selected machine. */
+   cannot invoke the print dialog). Opened from the «قطع الماكينة» tab
+   for the currently selected machine. */
 var mrepState = {mi:null};
 function machineReportData(mi){
   var pcsMap = {};
@@ -26698,7 +26624,6 @@ function openMachineReport(mi){
   document.getElementById('mrepMeta').textContent = 'ماكينة ' + MACHINES[mi] + ' · بيانات حتى ' + (DATA.generated ? dayText(DATA.generated) : '—') + ' · أُنشئ في ' + fmtDay(new Date().toISOString());
   document.getElementById('mrepView').classList.add('open');
 }
-document.getElementById('machPrint').addEventListener('click', function(){ openMachineReport(+document.getElementById('machSelect').value); });
 document.getElementById('bymachPrint').addEventListener('click', function(){ openMachineReport(+document.getElementById('bymachSelect').value); });
 document.getElementById('mrepClose').addEventListener('click', function(){ document.getElementById('mrepView').classList.remove('open'); });
 document.getElementById('mrepDownload').addEventListener('click', function(){
@@ -28095,7 +28020,6 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
     buildIndexes(); buildAlerts(); buildTopPcs(); refreshMediaCounts();
     fillMachineSelect(document.getElementById('catMachine'));
     fillMachineSelect(document.getElementById('alMachine'));
-    fillMachineSelect(document.getElementById('machSelect'));
     fillMachineSelect(document.getElementById('bymachSelect'));
     fillMachineSelect(document.getElementById('cmpA'));
     fillMachineSelect(document.getElementById('cmpB'));
@@ -28105,7 +28029,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
     reapplyLocalChanges();
     mgLoad(); /* merges.json rides along with every data refresh; a no-op while a fetch is in flight or when the file is absent */
     wdLoad(); /* stock-changes.json (saved withdrawals) rides along too; a missing file just leaves the saved side empty */
-    catState.page=1; machState.page=1; alState.page=1; pcsState.page=1; saState.page=1; intState.page=1; syncState.page=1; logState.page=1; bymachState.page=1; prioState.page=1; buyState.page=1; qState.page=1;
+    catState.page=1; alState.page=1; pcsState.page=1; saState.page=1; intState.page=1; syncState.page=1; logState.page=1; bymachState.page=1; prioState.page=1; buyState.page=1; qState.page=1;
     renderWatch();
     renderAll();
     return 'applied';
