@@ -105,6 +105,15 @@ nav.tabs button[hidden]{display:none}
 .elec-big .unit{font-size:1rem;font-weight:600}
 .elec-formula{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92rem;color:var(--ink);margin:4px 0;word-break:break-word}
 .elec-vals{font-size:.88rem;color:var(--muted);margin:2px 0}
+.elec-suggest[hidden]{display:none}
+.elec-suggest{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:4px 0 10px;background:var(--surface)}
+.elec-suggest h3{margin:0 0 6px;font-size:1.08rem}
+.sugg-review-h{margin:14px 0 4px;font-size:.98rem;color:var(--amber)}
+.sugg-item{border-top:1px solid var(--line);padding:8px 0}
+.sugg-top{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;align-items:baseline}
+.sugg-name{font-weight:600}
+.sugg-amps{color:var(--accent);white-space:nowrap}
+.sugg-meta{font-size:.85rem;color:var(--muted);margin-top:2px}
 .vquick{display:inline-flex;gap:6px;margin-inline-start:6px;vertical-align:middle}
 .vquick button{border:1px solid var(--line);background:transparent;color:var(--accent);border-radius:6px;padding:2px 10px;cursor:pointer;font-weight:600;font-size:.85rem}
 main{padding-top:18px}
@@ -1449,6 +1458,12 @@ try{
         <button type="submit" class="btn">احسب التيار</button>
       </form>
       <div class="elec-result" id="eaResult"><p class="small" style="margin:0">اكتب القدرة واضغط «احسب التيار».</p></div>
+      <div class="elec-suggest" id="eaSuggest" hidden>
+        <h3>قطع مقترحة من المخزن</h3>
+        <p class="small" style="margin:0 0 8px">اقتراحات من كتالوج المخزن للأصناف المتوفرة (رصيد أكبر من صفر) التي تيارها المقنن — مفسَّرًا من كود الصنف أو اسمه كما هو موضّح بجانب كل اقتراح — يساوي التيار المحسوب أو أكبر منه، مرتبة من الأقرب للأبعد. هذا اقتراح أولي فقط ويجب التحقق منه قبل الطلب: راجع داتا شيت القطعة (جهد ملف الكونتاكتور، عدد الأقطاب، منحنى فصل القاطع، فئة التشغيل) قبل الطلب أو التركيب.</p>
+        <div id="eaSuggestBody"></div>
+        <p class="elec-vals" id="eaCableNote" style="margin-top:10px"></p>
+      </div>
       <p class="small">النتيجة استرشادية: التيار الفعلي يعتمد على بيانات لوحة المحرك (Nameplate) وظروف التشغيل.</p>
     </div>
 
@@ -28477,7 +28492,8 @@ function applyDarkModeFromStorage(){
 </script>
 
 <script>
-/* ===== Electrical calculator (حاسبة كهرباء) — fully offline, no data access ===== */
+/* ===== Electrical calculator (حاسبة كهرباء) — fully offline; the in-stock
+   suggestions below read only the page's own embedded #DATA/#PRICES blocks ===== */
 (function(){
   function $(id){ return document.getElementById(id); }
   function num(id){ var v = parseFloat($(id).value); return isFinite(v) ? v : NaN; }
@@ -28500,17 +28516,128 @@ function applyDarkModeFromStorage(){
   });
   function bad(el, msg){ el.innerHTML = '<p class="small" style="margin:0">' + msg + '</p>'; }
 
+  /* --- Suggested in-stock parts for the computed current (قطع مقترحة من المخزن) ---
+     Reads the SAME embedded catalog the dashboard itself is built from (the
+     #DATA JSON block; #PRICES for recorded supplier names). A rated current
+     is parsed ONLY from patterns that state it unambiguously: Siemens 3RT
+     frame codes (AC-3 at 400 V), Schneider LC1D and Eaton DILM (the number
+     in the code IS the AC-3 rating), or a rating written out in the item
+     name itself (e.g. "MCB ... /6A"). A range written in a name (e.g.
+     "18A-25A") is never collapsed to one number. Anything else in the two
+     categories is listed under "راجع المواصفة قبل الاختيار" with NO guessed
+     current; items outside the categories never appear. */
+  var lastCable = null;
+  var suggCat = null, suggPrices = null;
+  function escS(s){ return String(s === null || s === undefined ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function suggLoad(){
+    if(suggCat) return;
+    try{ suggCat = JSON.parse(document.getElementById('DATA').textContent).catalog || []; }catch(e){ suggCat = []; }
+    try{ suggPrices = JSON.parse(document.getElementById('PRICES').textContent) || {}; }catch(e){ suggPrices = {}; }
+  }
+  function suggCategory(name){
+    var n = String(name || '').toLowerCase();
+    if(/circuit board|printed circuit/.test(n)) return '';
+    if(/auxiliary contactor/.test(n) || /3rh\d/.test(n)) return ''; /* control relays, not power contactors */
+    if(/surge suppressor|overload|auxiliary contact/.test(n)) return ''; /* accessories, not the device itself */
+    if(/contactor/.test(n)) return 'كونتاكتور';
+    if(/circuit[-\s]?breaker/.test(n) || /\bbreaker\b/.test(n) || /\bmcb\b/.test(n)) return 'قاطع دائرة';
+    return '';
+  }
+  var RT_S00 = {'15':7, '16':9, '17':12};
+  var RT_BIG = {'34':32, '35':40, '36':50, '44':65, '45':80, '46':95, '54':115, '55':150, '56':185, '64':225, '65':265, '66':300, '75':400, '76':500};
+  var LC1D_OK = {9:1,12:1,18:1,25:1,32:1,38:1,40:1,50:1,65:1,80:1,95:1,115:1,150:1,185:1,225:1,300:1,400:1,500:1,630:1,800:1};
+  var DILM_OK = {7:1,9:1,12:1,17:1,25:1,32:1,40:1,50:1,65:1,80:1,95:1,115:1,150:1,185:1,225:1,250:1,300:1,400:1,500:1,580:1,650:1,750:1,820:1,1000:1};
+  function suggAmps(name){
+    var n = String(name || '').toUpperCase().replace(/\s+/g, ' ');
+    if(/\d+(?:[.,]\d+)?\s*A\s*[-–]\s*\d+(?:[.,]\d+)?\s*A/.test(n)) return null; /* a range, not one rating */
+    var m = n.match(/3RT(?:10|20)(15|16|17)(?![0-9])/);
+    if(m) return {a: RT_S00[m[1]], src: 'من كود Siemens 3RT (مقاس S00)'};
+    m = n.match(/3RT10(34|35|36|44|45|46|54|55|56|64|65|66|75|76)(?![0-9])/);
+    if(m) return {a: RT_BIG[m[1]], src: 'من كود Siemens 3RT'};
+    m = n.match(/LC1D(\d{2,3})(?![0-9])/);
+    if(m && LC1D_OK[+m[1]]) return {a: +m[1], src: 'من كود Schneider LC1D'};
+    m = n.match(/DILM(\d{1,4})(?![0-9])/);
+    if(m && DILM_OK[+m[1]]) return {a: +m[1], src: 'من كود Eaton DILM'};
+    m = n.match(/(?:^|[\s\/\-])(\d{1,3}(?:[.,]\d+)?)\s*A(?=$|[\s\/\.,\)])/);
+    if(m) return {a: parseFloat(m[1].replace(',', '.')), src: 'مكتوب صراحة في اسم الصنف'};
+    return null;
+  }
+  function suggRow(it, withAmps){
+    var meta = [];
+    if(it.code) meta.push('الكود: <span dir="ltr">' + escS(it.code) + '</span>');
+    meta.push('الرصيد: ' + it.stock.toLocaleString('en-US'));
+    if(it.sup) meta.push('المورد: ' + escS(it.sup));
+    meta.push(it.cat);
+    if(withAmps) meta.push('التيار مفسَّر ' + it.src);
+    else meta.push('التيار المقنن غير مفسَّر من الاسم أو الكود');
+    return '<div class="sugg-item"><div class="sugg-top"><span class="sugg-name">' + escS(it.name) + '</span>'
+      + (withAmps ? '<span class="sugg-amps">التيار المقنن: <b dir="ltr">' + fmt(it.a, it.a % 1 ? 1 : 0) + ' A</b></span>' : '')
+      + '</div><div class="sugg-meta">' + meta.join(' · ') + '</div></div>';
+  }
+  function renderSuggest(amps){
+    var box = $('eaSuggest'), body = $('eaSuggestBody');
+    if(!box || !body) return;
+    if(!(amps > 0)){ box.hidden = true; return; }
+    suggLoad();
+    var ok = [], review = [];
+    suggCat.forEach(function(c){
+      var stock = (c.stock === null || c.stock === undefined) ? 0 : +c.stock;
+      if(!(stock > 0)) return;
+      var cg = suggCategory(c.name);
+      if(!cg) return;
+      var p = suggAmps(c.name);
+      var sup = '';
+      if(c.newsap !== null && c.newsap !== undefined && c.newsap !== '' && suggPrices[String(c.newsap)] && suggPrices[String(c.newsap)].supplier) sup = String(suggPrices[String(c.newsap)].supplier);
+      else if(c.vtype) sup = String(c.vtype);
+      var code = '';
+      if(c.newsap !== null && c.newsap !== undefined && c.newsap !== '') code = String(c.newsap);
+      else if(c.vendor !== null && c.vendor !== undefined && c.vendor !== '') code = String(c.vendor);
+      else if(c.sap !== null && c.sap !== undefined && c.sap !== '') code = String(c.sap);
+      var it = {name: c.name || '', code: code, stock: stock, sup: sup, cat: cg, a: p ? p.a : null, src: p ? p.src : ''};
+      if(p){ if(p.a >= amps) ok.push(it); }
+      else review.push(it);
+    });
+    ok.sort(function(x, y){ return (x.a - y.a) || (y.stock - x.stock); });
+    review.sort(function(x, y){ return (x.cat < y.cat ? -1 : x.cat > y.cat ? 1 : (x.name < y.name ? -1 : 1)); });
+    var h = '';
+    if(ok.length){
+      h += ok.slice(0, 10).map(function(it){ return suggRow(it, true); }).join('');
+      if(ok.length > 10) h += '<p class="small" style="margin:6px 0 0">و' + (ok.length - 10).toLocaleString('en-US') + ' صنف آخر بنفس الشروط — ابحث في الكتالوج لمزيد من التفاصيل.</p>';
+    } else {
+      h += '<p class="small" style="margin:0">لا توجد في المخزن قطعة متوفرة بتيار مقنن مفسَّر بيقين يساوي هذا التيار أو أكبر منه.</p>';
+    }
+    if(review.length){
+      h += '<h4 class="sugg-review-h">راجع المواصفة قبل الاختيار</h4>'
+        + '<p class="small" style="margin:0 0 6px">الأصناف التالية من نفس الفئة ومتوفرة في المخزن، لكن تيارها المقنن لا يمكن تفسيره بيقين من الاسم أو الكود — راجع الداتا شيت قبل اعتبارها مناسبة:</p>'
+        + review.slice(0, 10).map(function(it){ return suggRow(it, false); }).join('');
+      if(review.length > 10) h += '<p class="small" style="margin:6px 0 0">و' + (review.length - 10).toLocaleString('en-US') + ' صنف آخر من نفس الفئة.</p>';
+    }
+    body.innerHTML = h;
+    box.hidden = false;
+    renderCableNote();
+  }
+  function renderCableNote(){
+    var el = $('eaCableNote');
+    if(!el) return;
+    if(lastCable){
+      el.innerHTML = 'تذكير بمقطع الكابل: آخر مقطع محسوب في تبويب «مقطع الكابل» = <b>' + lastCable.area + ' مم²</b> (لتيار ' + fmt(lastCable.a, 2) + ' أمبير وطول ' + fmt(lastCable.len, 1) + ' متر — هبوط الجهد ' + fmt(lastCable.pct, 2) + '%).';
+    } else {
+      el.textContent = 'تذكير بمقطع الكابل: لم يُحسب مقطع كابل بعد — احسبه من تبويب «مقطع الكابل» وسيظهر هنا.';
+    }
+  }
+
   /* 1) Current from power: 3ph I = P/(√3·V·cosφ·η), 1ph I = P/(V·cosφ·η) */
   function calcAmps(){
     var kw = num('eaKw'), v = num('eaVolt'), pf = num('eaPf'), eff = num('eaEff'), ph = $('eaPhase').value;
     var el = $('eaResult');
-    if(!(kw > 0) || !(v > 0) || !(pf > 0 && pf <= 1) || !(eff > 0 && eff <= 1)){ bad(el, 'اكتب قدرة وجهدًا صحيحين، ومعامل قدرة وكفاءة بين 0 و1.'); return; }
+    if(!(kw > 0) || !(v > 0) || !(pf > 0 && pf <= 1) || !(eff > 0 && eff <= 1)){ bad(el, 'اكتب قدرة وجهدًا صحيحين، ومعامل قدرة وكفاءة بين 0 و1.'); renderSuggest(0); return; }
     var p = kw * 1000, i, f;
     if(ph === '3'){ i = p / (Math.sqrt(3) * v * pf * eff); f = 'I = P / (√3 × V × cos φ × η) = ' + fmt(p,0) + ' / (1.732 × ' + fmt(v,0) + ' × ' + pf + ' × ' + eff + ')'; }
     else { i = p / (v * pf * eff); f = 'I = P / (V × cos φ × η) = ' + fmt(p,0) + ' / (' + fmt(v,0) + ' × ' + pf + ' × ' + eff + ')'; }
     el.innerHTML = '<div class="elec-big">' + fmt(i,2) + ' <span class="unit">أمبير (A)</span></div>'
       + '<p class="elec-formula">' + f + ' = ' + fmt(i,2) + ' A</p>'
       + '<p class="elec-vals">المدخلات: القدرة ' + fmt(kw,2) + ' كيلوواط — الجهد ' + fmt(v,0) + ' فولت — ' + (ph==='3' ? '3 فاز' : '1 فاز') + ' — cos φ = ' + pf + ' — الكفاءة η = ' + eff + '</p>';
+    renderSuggest(i);
   }
   /* 2) Power from current: 3ph P = √3·V·I·cosφ·η, 1ph P = V·I·cosφ·η */
   function calcPower(){
@@ -28537,7 +28664,7 @@ function applyDarkModeFromStorage(){
   function calcCable(){
     var a = num('ecAmp'), len = num('ecLen'), v = num('ecVolt'), pf = num('ecPf'), allow = num('ecDrop'), ph = $('ecPhase').value;
     var el = $('ecResult');
-    if(!(a > 0) || !(len > 0) || !(v > 0) || !(pf > 0 && pf <= 1) || !(allow > 0)){ bad(el, 'اكتب تيارًا وطولًا وجهدًا صحيحين، ومعامل قدرة بين 0 و1، ونسبة هبوط مسموحة أكبر من صفر.'); return; }
+    if(!(a > 0) || !(len > 0) || !(v > 0) || !(pf > 0 && pf <= 1) || !(allow > 0)){ bad(el, 'اكتب تيارًا وطولًا وجهدًا صحيحين، ومعامل قدرة بين 0 و1، ونسبة هبوط مسموحة أكبر من صفر.'); lastCable = null; renderCableNote(); return; }
     var pick = null, failNote = '';
     for(var s = 0; s < SIZES.length; s++){
       var area = SIZES[s][0], amp = SIZES[s][1];
@@ -28555,6 +28682,7 @@ function applyDarkModeFromStorage(){
     if(!pick){
       el.innerHTML = '<div class="elec-big">لا يوجد مقطع قياسي كافٍ</div>'
         + '<p class="elec-vals">حتى أكبر مقطع (120 مم²، سعة 269 أمبير) لا يحقق شرط السعة وهبوط الجهد معًا لهذه المدخلات — قلّل الطول أو قسّم الحمل على كابلين متوازيين بعد مراجعة فنية.</p>' + vals;
+      lastCable = null; renderCableNote();
       return;
     }
     var f = fBase + ' = ' + (ph==='3' ? '1.732' : '2') + ' × ' + fmt(len,1) + ' × ' + fmt(a,2) + ' × 0.0225' + (ph==='3' ? ' × ' + pf : '') + ' / ' + pick.area;
@@ -28563,6 +28691,8 @@ function applyDarkModeFromStorage(){
       + '<p class="elec-formula">' + f + ' = ' + fmt(pick.dv,2) + ' V (' + fmt(pick.pct,2) + '%)</p>'
       + (failNote ? '<p class="elec-vals">' + failNote + '</p>' : '')
       + vals;
+    lastCable = {area: pick.area, a: a, len: len, pct: pick.pct};
+    renderCableNote();
   }
   $('elecAmpsForm').addEventListener('submit', function(e){ e.preventDefault(); calcAmps(); });
   $('elecPowerForm').addEventListener('submit', function(e){ e.preventDefault(); calcPower(); });
