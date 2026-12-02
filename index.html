@@ -98,6 +98,15 @@ nav.tabgroups button[aria-selected=true]:hover{color:var(--accent-ink)}
 nav.tabs.subtabs{border-top:1px solid var(--line);margin-top:8px;padding-top:2px}
 nav.tabs[hidden]{display:none}
 nav.tabs button[hidden]{display:none}
+/* ===== Electrical calculator (view-elec) ===== */
+.elec-sub[hidden]{display:none}
+.elec-result{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:4px 0 10px;background:var(--surface)}
+.elec-big{font-size:1.55rem;font-weight:700;color:var(--accent);margin:2px 0 6px}
+.elec-big .unit{font-size:1rem;font-weight:600}
+.elec-formula{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92rem;color:var(--ink);margin:4px 0;word-break:break-word}
+.elec-vals{font-size:.88rem;color:var(--muted);margin:2px 0}
+.vquick{display:inline-flex;gap:6px;margin-inline-start:6px;vertical-align:middle}
+.vquick button{border:1px solid var(--line);background:transparent;color:var(--accent);border-radius:6px;padding:2px 10px;cursor:pointer;font-weight:600;font-size:.85rem}
 main{padding-top:18px}
 section.view{display:none}
 section.view.active{display:block}
@@ -499,6 +508,7 @@ try{
       <button role="tab" data-tab="invcheck" data-group="tools" aria-selected="false">مطابقة المخزن</button>
       <button role="tab" data-tab="backup" data-group="tools" aria-selected="false">نسخة احتياطية</button>
       <button role="tab" data-tab="pm" data-group="tools" aria-selected="false">خطة الصيانة الوقائية</button>
+      <button role="tab" data-tab="elec" data-group="tools" aria-selected="false">حاسبة كهرباء</button>
     </nav>
   </div>
 </header>
@@ -1417,6 +1427,57 @@ try{
     </div>
     <p class="export-msg" id="backupMsg" role="status"></p>
     <p class="small">التنزيل يتم من لوحة الحفظ/المشاركة زي باقي صادرات اللوحة: من هناك تقدر تحفظ ملف النسخة <span class="ltr">spare-parts-backup.json</span> على الجهاز أو تنسخ نصه وتحفظه في ملف بامتداد <span class="ltr">.json</span>. الاستعادة بتستبدل المحفوظ حالياً على هذا الجهاز بمحتوى الملف بعد التحقق منه كاملاً.</p>
+  </section>
+
+  <!-- ===== Electrical calculator: current / power / cable size ===== -->
+  <section class="view" id="view-elec">
+    <h2>حاسبة كهرباء</h2>
+    <p class="count-note">ثلاث حاسبات: التيار من القدرة، والقدرة من التيار، ومقطع الكابل المناسب مع هبوط الجهد. كل الحسابات تتم داخل المتصفح وتعمل بدون إنترنت.</p>
+    <nav class="tabs" role="tablist" aria-label="حاسبات الكهرباء" style="margin-bottom:14px">
+      <button type="button" role="tab" data-elec="amps" aria-selected="true">التيار من القدرة</button>
+      <button type="button" role="tab" data-elec="power" aria-selected="false">القدرة من التيار</button>
+      <button type="button" role="tab" data-elec="cable" aria-selected="false">مقطع الكابل</button>
+    </nav>
+
+    <div class="elec-sub" id="elec-amps">
+      <form class="filters" id="elecAmpsForm">
+        <label>القدرة (كيلوواط)<input type="number" id="eaKw" min="0" step="any" dir="ltr" style="min-width:120px" placeholder="5.5"></label>
+        <label>الجهد (فولت)<span><input type="number" id="eaVolt" min="0" step="any" dir="ltr" style="min-width:100px" value="380"><span class="vquick"><button type="button" data-vset="eaVolt" data-v="380">380</button><button type="button" data-vset="eaVolt" data-v="220">220</button></span></span></label>
+        <label>النوع<select id="eaPhase"><option value="3">3 فاز</option><option value="1">1 فاز</option></select></label>
+        <label>معامل القدرة cos φ<input type="number" id="eaPf" min="0" max="1" step="any" dir="ltr" style="min-width:90px" value="0.85"></label>
+        <label>الكفاءة η<input type="number" id="eaEff" min="0" max="1" step="any" dir="ltr" style="min-width:90px" value="0.9"></label>
+        <button type="submit" class="btn">احسب التيار</button>
+      </form>
+      <div class="elec-result" id="eaResult"><p class="small" style="margin:0">اكتب القدرة واضغط «احسب التيار».</p></div>
+      <p class="small">النتيجة استرشادية: التيار الفعلي يعتمد على بيانات لوحة المحرك (Nameplate) وظروف التشغيل.</p>
+    </div>
+
+    <div class="elec-sub" id="elec-power" hidden>
+      <form class="filters" id="elecPowerForm">
+        <label>التيار (أمبير)<input type="number" id="epAmp" min="0" step="any" dir="ltr" style="min-width:120px" placeholder="11"></label>
+        <label>الجهد (فولت)<span><input type="number" id="epVolt" min="0" step="any" dir="ltr" style="min-width:100px" value="380"><span class="vquick"><button type="button" data-vset="epVolt" data-v="380">380</button><button type="button" data-vset="epVolt" data-v="220">220</button></span></span></label>
+        <label>النوع<select id="epPhase"><option value="3">3 فاز</option><option value="1">1 فاز</option></select></label>
+        <label>معامل القدرة cos φ<input type="number" id="epPf" min="0" max="1" step="any" dir="ltr" style="min-width:90px" value="0.85"></label>
+        <label>الكفاءة η<input type="number" id="epEff" min="0" max="1" step="any" dir="ltr" style="min-width:90px" value="0.9"></label>
+        <button type="submit" class="btn">احسب القدرة</button>
+      </form>
+      <div class="elec-result" id="epResult"><p class="small" style="margin:0">اكتب التيار واضغط «احسب القدرة».</p></div>
+      <p class="small">النتيجة استرشادية: القدرة الفعلية تعتمد على بيانات لوحة المحرك (Nameplate) وظروف التشغيل.</p>
+    </div>
+
+    <div class="elec-sub" id="elec-cable" hidden>
+      <form class="filters" id="elecCableForm">
+        <label>التيار (أمبير)<input type="number" id="ecAmp" min="0" step="any" dir="ltr" style="min-width:120px" placeholder="11"></label>
+        <label>طول الكابل (متر)<input type="number" id="ecLen" min="0" step="any" dir="ltr" style="min-width:110px" placeholder="50"></label>
+        <label>الجهد (فولت)<span><input type="number" id="ecVolt" min="0" step="any" dir="ltr" style="min-width:100px" value="380"><span class="vquick"><button type="button" data-vset="ecVolt" data-v="380">380</button><button type="button" data-vset="ecVolt" data-v="220">220</button></span></span></label>
+        <label>النوع<select id="ecPhase"><option value="3">3 فاز</option><option value="1">1 فاز</option></select></label>
+        <label>معامل القدرة cos φ<input type="number" id="ecPf" min="0" max="1" step="any" dir="ltr" style="min-width:90px" value="0.85"></label>
+        <label>هبوط الجهد المسموح (%)<input type="number" id="ecDrop" min="0" step="any" dir="ltr" style="min-width:90px" value="3"></label>
+        <button type="submit" class="btn">احسب المقطع</button>
+      </form>
+      <div class="elec-result" id="ecResult"><p class="small" style="margin:0">اكتب التيار والطول واضغط «احسب المقطع».</p></div>
+      <p class="small">النتيجة استرشادية: مقطع الكابل يعتمد أيضًا على طريقة التمديد (هوائي / في مواسير / مدفون) ودرجة حرارة الوسط وعوامل التجميع مع كابلات أخرى، وسعات التيار المستخدمة هنا قيم تحفظية لكابلات نحاس بعزل PVC — راجع جداول الشركة المصنّعة والكود الكهربائي قبل التنفيذ.</p>
+    </div>
   </section>
 
   <footer>
@@ -21367,11 +21428,10 @@ function mediaOf(c){
      code — so for a codeless item whose exact name|vendor key is absent,
      fall back to the name-only key before giving up. */
   if(!m && (c.newsap===null || c.newsap===undefined || c.newsap==='') && c.name) m = MEDIA[c.name + '|'];
-  /* Some codeless entries are keyed in media.json by the vendor code alone
-     (e.g. "05007.18.0007") — not by name|vendor. Vendor codes are unique
-     among codeless catalog items and every such entry's name matches the
-     catalog name exactly, so falling back to the vendor key is safe.
-     This recovers media for 25 items (2,081 -> 2,106 cards with media). */
+  /* Last resort for codeless items: some media.json entries are keyed by
+     the vendor code alone. Vendor codes are unique among the codeless
+     items and the entry names match the catalog names exactly, so this
+     vendor-only lookup is safe — it recovers the media for 25 items. */
   if(!m && (c.newsap===null || c.newsap===undefined || c.newsap==='') && c.vendor) m = MEDIA[String(c.vendor)];
   if(!m || (!m.photo && !m.datasheet)) return null;
   return m;
@@ -28408,6 +28468,103 @@ function applyDarkModeFromStorage(){
   var tabBtn = document.querySelector('nav.tabs button[data-tab="backup"]');
   if(tabBtn) tabBtn.addEventListener('click', renderBackupSummary);
   renderBackupSummary();
+})();
+</script>
+
+<script>
+/* ===== Electrical calculator (حاسبة كهرباء) — fully offline, no data access ===== */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function num(id){ var v = parseFloat($(id).value); return isFinite(v) ? v : NaN; }
+  function fmt(x, d){ return x.toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d}); }
+
+  /* inner sub-tabs */
+  var subBtns = document.querySelectorAll('#view-elec [data-elec]');
+  subBtns.forEach(function(b){
+    b.addEventListener('click', function(){
+      subBtns.forEach(function(x){ x.setAttribute('aria-selected', x===b ? 'true':'false'); });
+      ['amps','power','cable'].forEach(function(k){ $('elec-'+k).hidden = (k !== b.dataset.elec); });
+    });
+  });
+  /* quick voltage buttons */
+  document.querySelectorAll('#view-elec [data-vset]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var inp = $(b.dataset.vset);
+      if(inp){ inp.value = b.dataset.v; inp.dispatchEvent(new Event('input', {bubbles:true})); }
+    });
+  });
+  function bad(el, msg){ el.innerHTML = '<p class="small" style="margin:0">' + msg + '</p>'; }
+
+  /* 1) Current from power: 3ph I = P/(√3·V·cosφ·η), 1ph I = P/(V·cosφ·η) */
+  function calcAmps(){
+    var kw = num('eaKw'), v = num('eaVolt'), pf = num('eaPf'), eff = num('eaEff'), ph = $('eaPhase').value;
+    var el = $('eaResult');
+    if(!(kw > 0) || !(v > 0) || !(pf > 0 && pf <= 1) || !(eff > 0 && eff <= 1)){ bad(el, 'اكتب قدرة وجهدًا صحيحين، ومعامل قدرة وكفاءة بين 0 و1.'); return; }
+    var p = kw * 1000, i, f;
+    if(ph === '3'){ i = p / (Math.sqrt(3) * v * pf * eff); f = 'I = P / (√3 × V × cos φ × η) = ' + fmt(p,0) + ' / (1.732 × ' + fmt(v,0) + ' × ' + pf + ' × ' + eff + ')'; }
+    else { i = p / (v * pf * eff); f = 'I = P / (V × cos φ × η) = ' + fmt(p,0) + ' / (' + fmt(v,0) + ' × ' + pf + ' × ' + eff + ')'; }
+    el.innerHTML = '<div class="elec-big">' + fmt(i,2) + ' <span class="unit">أمبير (A)</span></div>'
+      + '<p class="elec-formula">' + f + ' = ' + fmt(i,2) + ' A</p>'
+      + '<p class="elec-vals">المدخلات: القدرة ' + fmt(kw,2) + ' كيلوواط — الجهد ' + fmt(v,0) + ' فولت — ' + (ph==='3' ? '3 فاز' : '1 فاز') + ' — cos φ = ' + pf + ' — الكفاءة η = ' + eff + '</p>';
+  }
+  /* 2) Power from current: 3ph P = √3·V·I·cosφ·η, 1ph P = V·I·cosφ·η */
+  function calcPower(){
+    var a = num('epAmp'), v = num('epVolt'), pf = num('epPf'), eff = num('epEff'), ph = $('epPhase').value;
+    var el = $('epResult');
+    if(!(a > 0) || !(v > 0) || !(pf > 0 && pf <= 1) || !(eff > 0 && eff <= 1)){ bad(el, 'اكتب تيارًا وجهدًا صحيحين، ومعامل قدرة وكفاءة بين 0 و1.'); return; }
+    var p, f;
+    if(ph === '3'){ p = Math.sqrt(3) * v * a * pf * eff; f = 'P = √3 × V × I × cos φ × η = 1.732 × ' + fmt(v,0) + ' × ' + fmt(a,2) + ' × ' + pf + ' × ' + eff; }
+    else { p = v * a * pf * eff; f = 'P = V × I × cos φ × η = ' + fmt(v,0) + ' × ' + fmt(a,2) + ' × ' + pf + ' × ' + eff; }
+    var kw = p / 1000, hp = kw / 0.7457;
+    el.innerHTML = '<div class="elec-big">' + fmt(kw,2) + ' <span class="unit">كيلوواط (kW)</span> — ' + fmt(hp,2) + ' <span class="unit">حصان (HP)</span></div>'
+      + '<p class="elec-formula">' + f + ' = ' + fmt(p,0) + ' W = ' + fmt(kw,2) + ' kW</p>'
+      + '<p class="elec-vals">المدخلات: التيار ' + fmt(a,2) + ' أمبير — الجهد ' + fmt(v,0) + ' فولت — ' + (ph==='3' ? '3 فاز' : '1 فاز') + ' — cos φ = ' + pf + ' — الكفاءة η = ' + eff + '</p>';
+  }
+  /* 3) Cable size: smallest standard size passing ampacity AND voltage drop.
+     Copper/PVC conservative ampacities; ρ = 0.0225 Ω·mm²/m at operating temp.
+     ΔV: 1ph = 2·L·I·ρ/A, 3ph = √3·L·I·ρ·cosφ/A */
+  var SIZES = [[1.5,18],[2.5,24],[4,32],[6,41],[10,57],[16,76],[25,101],[35,125],[50,151],[70,192],[95,232],[120,269]];
+  var RHO = 0.0225;
+  function dropV(a, len, area, ph, pf){
+    if(ph === '3') return Math.sqrt(3) * len * a * RHO * pf / area;
+    return 2 * len * a * RHO / area;
+  }
+  function calcCable(){
+    var a = num('ecAmp'), len = num('ecLen'), v = num('ecVolt'), pf = num('ecPf'), allow = num('ecDrop'), ph = $('ecPhase').value;
+    var el = $('ecResult');
+    if(!(a > 0) || !(len > 0) || !(v > 0) || !(pf > 0 && pf <= 1) || !(allow > 0)){ bad(el, 'اكتب تيارًا وطولًا وجهدًا صحيحين، ومعامل قدرة بين 0 و1، ونسبة هبوط مسموحة أكبر من صفر.'); return; }
+    var pick = null, failNote = '';
+    for(var s = 0; s < SIZES.length; s++){
+      var area = SIZES[s][0], amp = SIZES[s][1];
+      var dv = dropV(a, len, area, ph, pf), pct = dv / v * 100;
+      if(amp >= a && pct <= allow){ pick = {area:area, amp:amp, dv:dv, pct:pct}; break; }
+      if(s === 0){
+        if(amp < a) failNote = 'أصغر مقطع (' + area + ' مم²) سعته ' + amp + ' أمبير — أقل من التيار المطلوب.';
+        else failNote = 'أصغر مقطع (' + area + ' مم²) هبوط جهده ' + fmt(pct,2) + '% — فوق المسموح ' + fmt(allow,2) + '%.';
+      }
+    }
+    var fBase = (ph === '3')
+      ? 'ΔV = √3 × L × I × ρ × cos φ / A'
+      : 'ΔV = 2 × L × I × ρ / A';
+    var vals = '<p class="elec-vals">المدخلات: التيار ' + fmt(a,2) + ' أمبير — الطول ' + fmt(len,1) + ' متر — الجهد ' + fmt(v,0) + ' فولت — ' + (ph==='3' ? '3 فاز' : '1 فاز') + ' — cos φ = ' + pf + ' — الهبوط المسموح ' + fmt(allow,2) + '% — ρ للنحاس = 0.0225 Ω·mm²/m</p>';
+    if(!pick){
+      el.innerHTML = '<div class="elec-big">لا يوجد مقطع قياسي كافٍ</div>'
+        + '<p class="elec-vals">حتى أكبر مقطع (120 مم²، سعة 269 أمبير) لا يحقق شرط السعة وهبوط الجهد معًا لهذه المدخلات — قلّل الطول أو قسّم الحمل على كابلين متوازيين بعد مراجعة فنية.</p>' + vals;
+      return;
+    }
+    var f = fBase + ' = ' + (ph==='3' ? '1.732' : '2') + ' × ' + fmt(len,1) + ' × ' + fmt(a,2) + ' × 0.0225' + (ph==='3' ? ' × ' + pf : '') + ' / ' + pick.area;
+    el.innerHTML = '<div class="elec-big">' + pick.area + ' <span class="unit">مم² (mm²)</span></div>'
+      + '<p class="elec-vals">سعة المقطع المختار: ' + pick.amp + ' أمبير — هبوط الجهد: ' + fmt(pick.dv,2) + ' فولت (' + fmt(pick.pct,2) + '% من ' + fmt(v,0) + ' فولت)</p>'
+      + '<p class="elec-formula">' + f + ' = ' + fmt(pick.dv,2) + ' V (' + fmt(pick.pct,2) + '%)</p>'
+      + (failNote ? '<p class="elec-vals">' + failNote + '</p>' : '')
+      + vals;
+  }
+  $('elecAmpsForm').addEventListener('submit', function(e){ e.preventDefault(); calcAmps(); });
+  $('elecPowerForm').addEventListener('submit', function(e){ e.preventDefault(); calcPower(); });
+  $('elecCableForm').addEventListener('submit', function(e){ e.preventDefault(); calcCable(); });
+  ['eaKw','eaVolt','eaPf','eaEff','eaPhase'].forEach(function(id){ $(id).addEventListener('input', calcAmps); $(id).addEventListener('change', calcAmps); });
+  ['epAmp','epVolt','epPf','epEff','epPhase'].forEach(function(id){ $(id).addEventListener('input', calcPower); $(id).addEventListener('change', calcPower); });
+  ['ecAmp','ecLen','ecVolt','ecPf','ecDrop','ecPhase'].forEach(function(id){ $(id).addEventListener('input', calcCable); $(id).addEventListener('change', calcCable); });
 })();
 </script>
 
