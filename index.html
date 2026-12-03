@@ -513,7 +513,6 @@ try{
       <button role="tab" data-tab="wdlog" data-group="reports" aria-selected="false">سجل السحوبات</button>
       <button role="tab" data-tab="reports" data-group="reports" aria-selected="false">التقارير</button>
       <button role="tab" data-tab="review" data-group="reports" aria-selected="false">المراجعة</button>
-      <button role="tab" data-tab="stocktake" data-group="tools" aria-selected="false">وضع الجرد</button>
       <button role="tab" data-tab="minfill" data-group="tools" aria-selected="false">استكمال الحدود الدنيا</button>
       <button role="tab" data-tab="invcheck" data-group="tools" aria-selected="false">مطابقة المخزن</button>
       <button role="tab" data-tab="backup" data-group="tools" aria-selected="false">نسخة احتياطية</button>
@@ -1300,11 +1299,6 @@ try{
   <!-- ===== Data update history + what changed ===== -->
   <section class="view" id="view-history">
     <h2>سجل تحديثات البيانات — إيه اللي اتغير من آخر رفع؟</h2>
-    <div class="panel" id="lastUpdatePanel">
-      <h3 style="margin-top:0">ملخص آخر تحديث للبيانات</h3>
-      <div id="lastUpdateBody"><p class="small" style="margin:0">جارٍ تحميل ملخص آخر تحديث…</p></div>
-      <p class="small" style="margin-bottom:0">المصدر: أحدث إدخال في سجل التحديثات (<span class="ltr">changelog.json</span>) في مستودع البيانات — نفس الملف اللي بيغذّي الخط الزمني بالأسفل. تغيّرات المخزون المعروضة هنا هي الكبيرة فقط (10 قطع فأكثر) لأن ده اللي يسجّله الملف.</p>
-    </div>
     <div class="panel" id="newAlertsPanel" style="border-color:var(--red)">
       <h3 style="margin-top:0">تنبيهات جديدة — أصناف بقت حرجة في آخر تحديث</h3>
       <div id="newAlertsBody"><p class="small" style="margin:0">جارٍ فحص آخر تحديث…</p></div>
@@ -1362,33 +1356,6 @@ try{
     </div>
     <p class="count-note">ملخص جاهز للإدارة من البيانات المعروضة حالياً: صحة المخزون، أهم 10 نواقص، حالة طلبات الشراء (المفتوحة والتي وصلت كل قطعها)، والنواقص حسب الماكينة، وعدد الأصناف المسعّرة وإجمالي تكلفة قائمة الشراء بالدولار واليورو، والأصناف اللي هتخلص قريب (تغطية أقل من 1×)، وأقل الماكينات جاهزية. اضغط «معاينة الطباعة / حفظ التقرير» لنسخة من صفحة واحدة جاهزة للطباعة أو الحفظ — الطباعة من المعاينة تطبع التقرير فقط.</p>
     <div id="mgmtBody"></div>
-  </section>
-
-  <!-- ===== Stocktake mode ===== -->
-  <section class="view" id="view-stocktake">
-    <h2>وضع الجرد — عدّ فعلي ومقارنة بمخزون النظام</h2>
-    <p class="count-note">امشِ على الأصناف صنفاً صنفاً وأدخل الكمية المعدودة فعلياً في المخزن؛ اللوحة تقارنها بمخزون النظام المسجل في الشيت وتجمع الفروقات في جدول بالأسفل. العدّ هنا لا يغيّر بيانات اللوحة المعروضة: في النهاية تصدّر الفروقات ملفاً بنفس صيغة <span class="ltr">stock-changes.json</span> وترفعه إلى GitHub في مجلد <span class="ltr">workbook/</span> — زي ملف تعديلات وضع التعديل بالضبط — فتتحدث بيانات الفريق. مخزون غير مسجل يُعامل كصفر (نفس قاعدة التنبيهات). الجرد محفوظ في هذه الجلسة فقط، فإغلاق الصفحة يمسحه.</p>
-    <div class="filters">
-      <label>نطاق الجرد — الماكينة<select id="stMachine"><option value="">كل الكتالوج</option></select></label>
-      <label>بحث<input type="search" id="stQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="stReset">بدء جرد جديد (مسح العدّ)</button>
-    </div>
-    <p class="count-note" id="stProgressText"></p>
-    <div class="prog" aria-hidden="true"><div id="stProgBar" style="width:0%"></div></div>
-    <div id="stWalk"></div>
-    <div class="kv" id="stStats"></div>
-    <h3>جدول الفروقات — المعدود يختلف عن مخزون النظام</h3>
-    <p class="count-note" id="stDiffCount"></p>
-    <div class="table-wrap"><table id="stDiffTable">
-      <thead><tr><th>الصنف</th><th>New SAP</th><th class="num">مخزون النظام</th><th class="num">الكمية المعدودة</th><th class="num">الفرق</th><th></th></tr></thead>
-      <tbody></tbody>
-    </table></div>
-    <div class="export-actions">
-      <button class="btn" id="stExportJson">تصدير الفروقات — stock-changes.json</button>
-      <button class="btn ghost" id="stExportCsv">تصدير الفروقات CSV</button>
-    </div>
-    <p class="export-msg" id="stMsg" role="status"></p>
-    <p class="small">ملف الفروقات فيه قيم مطلقة: مخزون كل صنف مختلف = الكمية المعدودة فعلياً، وحدّه الأدنى كما هو مسجل — بنفس صيغة ملف تعديلات وضع التعديل، فيُرفع إلى GitHub في مجلد <span class="ltr">workbook/</span> وتتحدث بيانات الفريق مع أول تحديث. الأصناف المعدودة المطابقة لمخزون النظام لا تدخل الملف لأنه لا فرق فيها.</p>
   </section>
 
   <!-- ===== Min-stock completion ===== -->
@@ -1477,13 +1444,12 @@ try{
   <!-- ===== Electrical calculator: current / power / cable size ===== -->
   <section class="view" id="view-elec">
     <h2>حاسبة كهرباء</h2>
-    <p class="count-note">خمس حاسبات: التيار من القدرة، والقدرة من التيار، ومقطع الكابل المناسب مع هبوط الجهد، ومقاسات القاطع والكونتاكتور والأوفرلود للموتور، وحمل المحول المناسب. كل الحسابات تتم داخل المتصفح وتعمل بدون إنترنت.</p>
+    <p class="count-note">أربع حاسبات: التيار من القدرة، والقدرة من التيار، ومقطع الكابل المناسب مع هبوط الجهد، ومقاسات القاطع والكونتاكتور والأوفرلود للموتور. كل الحسابات تتم داخل المتصفح وتعمل بدون إنترنت.</p>
     <nav class="tabs" role="tablist" aria-label="حاسبات الكهرباء" style="margin-bottom:14px">
       <button type="button" role="tab" data-elec="amps" aria-selected="true">التيار من القدرة</button>
       <button type="button" role="tab" data-elec="power" aria-selected="false">القدرة من التيار</button>
       <button type="button" role="tab" data-elec="cable" aria-selected="false">مقطع الكابل</button>
       <button type="button" role="tab" data-elec="starter" aria-selected="false">القاطع والكونتاكتور</button>
-      <button type="button" role="tab" data-elec="xfmr" aria-selected="false">حمل المحول</button>
     </nav>
 
     <div class="elec-sub" id="elec-amps">
@@ -1544,17 +1510,6 @@ try{
       </form>
       <div class="elec-result" id="esResult"><p class="small" style="margin:0">اكتب قدرة الموتور واضغط «احسب المقاسات».</p></div>
       <p class="small">النتيجة استرشادية: القاطع أول مقاس قياسي ≥ 1.25 × تيار الحمل الكامل، والكونتاكتور أول مقاس AC-3 قياسي ≥ التيار، والأوفرلود المدى القياسي الذي يقع فيه التيار (عند تداخل مديين يُختار الأعلى حتى لا يكون الضبط في أقصى المدى). راجع داتا شيت القطع ولوحة بيانات الموتور (Nameplate) قبل الشراء أو التركيب.</p>
-    </div>
-
-    <div class="elec-sub" id="elec-xfmr" hidden>
-      <form class="filters" id="elecXfmrForm">
-        <label>إجمالي الأحمال (كيلوواط)<input type="number" id="exKw" min="0" step="any" dir="ltr" style="min-width:120px" placeholder="200"></label>
-        <label>معامل الطلب (Demand)<input type="number" id="exDemand" min="0" max="1" step="any" dir="ltr" style="min-width:90px" value="0.8"></label>
-        <label>معامل القدرة cos φ<input type="number" id="exPf" min="0" max="1" step="any" dir="ltr" style="min-width:90px" value="0.85"></label>
-        <button type="submit" class="btn">احسب المحول</button>
-      </form>
-      <div class="elec-result" id="exResult"><p class="small" style="margin:0">اكتب إجمالي الأحمال واضغط «احسب المحول».</p></div>
-      <p class="small">القاعدة: القدرة المطلوبة (kVA) = إجمالي الأحمال (kW) × معامل الطلب ÷ معامل القدرة cos φ، ثم يُختار أول مقاس قياسي أكبر من أو يساوي المطلوب من [50، 100، 160، 200، 250، 315، 400، 500، 630، 800، 1000، 1250، 1600، 2000، 2500] ك.ف.أ، وتُحسب نسبة التحميل عليه. النتيجة استرشادية: راجع مواصفات المحول وظروف التشغيل (الأحمال المستقبلية، تيار البدء، درجة الحرارة) قبل الاختيار النهائي.</p>
     </div>
   </section>
 
@@ -26122,7 +26077,7 @@ function renderAll(){
   renderMetaDates();
   renderDashboard();
   renderWatchlist(); renderOverstock();
-  renderCatalog(); renderByMachine(); renderMhealth(); renderReady(); renderShared(); renderShared0(); renderFixCost(); renderRisk(); renderCompare(); renderExtStock(); renderAlerts(); renderPriority(); renderBuy(); renderInvValue(); renderSucc(); renderCritNp(); renderPrLog(); renderChronic();renderWdLog(); renderPr(); renderPcs(); renderSa(); renderInt(); renderSync(); renderLog(); renderQuality(); renderNomedia(); renderMgmt(); renderHistory(); renderStocktake(); renderMinfill();
+  renderCatalog(); renderByMachine(); renderMhealth(); renderReady(); renderShared(); renderShared0(); renderFixCost(); renderRisk(); renderCompare(); renderExtStock(); renderAlerts(); renderPriority(); renderBuy(); renderInvValue(); renderSucc(); renderCritNp(); renderPrLog(); renderChronic();renderWdLog(); renderPr(); renderPcs(); renderSa(); renderInt(); renderSync(); renderLog(); renderQuality(); renderNomedia(); renderMgmt(); renderHistory(); renderMinfill();
   renderHealth(); renderBudget(); renderSavings();
   if(detailState.kind){ detailState.data=getDetailData(detailState.kind); renderDetail(); }
 }
@@ -26263,7 +26218,6 @@ function clNormalize(raw){
       critical: (e.critical !== undefined ? e.critical : (e.became_critical !== undefined ? e.became_critical : (e.new_critical !== undefined ? e.new_critical : null))),
       resolved: (e.resolved !== undefined ? e.resolved : null),
       stock: (e.stock_changes !== undefined ? e.stock_changes : (e.big_stock_changes !== undefined ? e.big_stock_changes : (e.stockChanges !== undefined ? e.stockChanges : null))),
-      removed: (e.removed !== undefined ? e.removed : null),
       note: e.note || e.message || ''
     });
   });
@@ -26348,14 +26302,14 @@ function clLoad(){
   function fail(){
     if(done) return;
     left--;
-    if(left <= 0){ done = true; CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); renderLastUpdate(); }
+    if(left <= 0){ done = true; CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); }
   }
-  if(!attempts.length){ CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); renderLastUpdate(); return; }
+  if(!attempts.length){ CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); return; }
   attempts.forEach(function(p){
     p.then(function(raw){
       if(done) return;
       var entries = clNormalize(raw);
-      if(entries && entries.length){ done = true; CL = {state:'ok', entries:entries}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); renderLastUpdate(); }
+      if(entries && entries.length){ done = true; CL = {state:'ok', entries:entries}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); }
       else fail();
     }, fail);
   });
@@ -26393,87 +26347,7 @@ function renderChangelog(){
       + '</li>';
   }).join('') + '</ul>';
 }
-/* ----- v6.5 Feature 1: «ملخص آخر تحديث للبيانات» -----
-   One-glance summary of the LATEST changelog.json entry (CL, loaded by
-   clLoad): counts, new items, biggest stock changes, newly critical,
-   resolved. Renders ONLY what the changelog actually records:
-   - added / critical / resolved: [{name, newsap}]
-   - stock_changes: [{name, newsap, old, new}] for |new-old| >= 10
-   - removed: NOT recorded by the workflow (build_data.py
-     compute_changelog_entry never lists items that vanished from the
-     catalog) — the panel says so honestly instead of showing 0, and
-     points at the live-diff panel («المقارنة مع أحدث نسخة») which DOES
-     compute removed when a newer version is found. If a future
-     changelog entry carries a «removed» list (see the v65-work workflow
-     patch), it is rendered like the other lists.
-   Stock changes are sorted by |delta| desc, biggest first. */
-function lastUpdList(title, arr, lineFn){
-  if(!Array.isArray(arr)) return '';
-  var items = arr.map(function(x){
-    if(x === null || x === undefined) return null;
-    if(typeof x === 'object') return x;
-    return {name: String(x)};
-  }).filter(function(x){ return !!x; });
-  if(!items.length) return '';
-  return diffListHtml(title, items, lineFn);
-}
-function renderLastUpdate(){
-  var box = document.getElementById('lastUpdateBody'); if(!box) return;
-  if(CL.state === 'loading'){
-    box.innerHTML = '<p class="small" style="margin:0">جارٍ تحميل ملخص آخر تحديث…</p>';
-    return;
-  }
-  if(CL.state !== 'ok' || !CL.entries || !CL.entries.length){
-    box.innerHTML = '<p style="margin-top:0">لسه مفيش سجل تحديثات (<span class="ltr">changelog.json</span>) — الملخص هيظهر هنا مع أول تحديث مسجّل بعد رفع الشيت الجديد.</p>'
-      + '<div class="kv">'
-      + '<div><b>' + esc(DATA.generated ? dayText(DATA.generated) : '—') + '</b><span>تاريخ البيانات المعروضة حالياً</span></div>'
-      + '<div><b>' + CAT.length.toLocaleString('en-US') + '</b><span>بند في الكتالوج الموحّد حالياً</span></div>'
-      + '<div><b>' + ALERTS.length.toLocaleString('en-US') + '</b><span>بند في تنبيهات المخزون حالياً</span></div>'
-      + '</div>';
-    return;
-  }
-  var e = CL.entries[0];
-  var prev = CL.entries.length > 1 ? CL.entries[1] : null;
-  function dNum(cur, old){
-    if(cur === null || old === null || cur === undefined || old === undefined) return '—';
-    var d = cur - old;
-    return (d > 0 ? '+' : '') + d.toLocaleString('en-US');
-  }
-  var res = ciResolver();
-  var html = '<p class="count-note" style="margin-top:0">آخر تحديث مسجّل: <b>' + esc(e.date ? dayText(e.date) : '—') + '</b>' + (e.note ? ' — ' + esc(e.note) : '') + '</p>'
-    + '<div class="kv">'
-    + '<div><b>' + (e.items !== null && e.items !== undefined ? e.items.toLocaleString('en-US') : '—') + '</b><span>بند في الكتالوج بعد التحديث' + (prev && prev.items !== null && prev.items !== undefined ? ' (' + dNum(e.items, prev.items) + ' عن التحديث اللي قبله)' : '') + '</span></div>'
-    + '<div><b>' + (e.alerts !== null && e.alerts !== undefined ? e.alerts.toLocaleString('en-US') : '—') + '</b><span>تنبيه مخزون بعد التحديث' + (prev && prev.alerts !== null && prev.alerts !== undefined ? ' (' + dNum(e.alerts, prev.alerts) + ' عن التحديث اللي قبله)' : '') + '</span></div>'
-    + '<div><b>' + (clCount(e.added) !== null ? clCount(e.added).toLocaleString('en-US') : '—') + '</b><span>صنف جديد في التحديث ده</span></div>'
-    + '<div><b>' + (clCount(e.stock) !== null ? clCount(e.stock).toLocaleString('en-US') : '—') + '</b><span>تغيّر مخزون كبير (10 قطع فأكثر)</span></div>'
-    + '<div><b>' + (clCount(e.critical) !== null ? clCount(e.critical).toLocaleString('en-US') : '—') + '</b><span>صنف بقى حرجاً في التحديث ده</span></div>'
-    + '<div><b>' + (clCount(e.resolved) !== null ? clCount(e.resolved).toLocaleString('en-US') : '—') + '</b><span>صنف اتحلّت مشكلته في التحديث ده</span></div>'
-    + '</div>';
-  var stock = Array.isArray(e.stock) ? e.stock.map(function(x){
-    return {name: x.name, newsap: x.newsap, old: x.old, 'new': x['new']};
-  }).filter(function(x){ return x && typeof x.old === 'number' && typeof x['new'] === 'number'; }) : [];
-  stock.sort(function(a, b){ return Math.abs(b['new'] - b.old) - Math.abs(a['new'] - a.old); });
-  html += lastUpdList('أصناف جديدة', e.added, function(c){ return diffItemLine(c, '', res); });
-  if(typeof e.added === 'number' && e.added > 0) html += '<p style="margin:.6rem 0 0"><b>' + e.added.toLocaleString('en-US') + ' صنف جديد</b> في التحديث ده — السجل فيه العدد بس من غير أسماء الأصناف.</p>';
-  if(!Array.isArray(e.added) && typeof e.added !== 'number') html += '<p class="small" style="margin:.6rem 0 0">لا توجد أصناف جديدة في التحديث ده.</p>';
-  html += lastUpdList('أكبر تغيرات المخزون', stock, function(x){
-    var d = x['new'] - x.old;
-    return diffItemLine(x, ' · المخزون: ' + num(x.old) + ' ← ' + num(x['new']) + ' (' + (d > 0 ? '+' : '') + d.toLocaleString('en-US') + ')', res);
-  });
-  if(Array.isArray(e.stock) && !stock.length) html += '<p class="small" style="margin:.6rem 0 0">لا توجد تغيرات مخزون كبيرة (10 قطع فأكثر) في التحديث ده.</p>';
-  html += lastUpdList('أصناف بقت حرجة', e.critical, function(c){ return diffItemLine(c, '', res); });
-  html += lastUpdList('أصناف اتحلّت', e.resolved, function(c){ return diffItemLine(c, '', res); });
-  if(Array.isArray(e.removed) && e.removed.length){
-    html += lastUpdList('أصناف محذوفة من الكتالوج', e.removed, function(c){ return diffItemLine(c, '', res); });
-  } else if(typeof e.removed === 'number' && e.removed > 0){
-    html += '<p style="margin:.6rem 0 0"><b>' + e.removed.toLocaleString('en-US') + ' صنف محذوف</b> من الكتالوج في التحديث ده — السجل فيه العدد بس من غير أسماء الأصناف.</p>';
-  } else {
-    html += '<p class="small" style="margin:.6rem 0 0">الأصناف المحذوفة: <b>غير مسجّلة في سجل التحديثات الحالي</b> — ملف <span class="ltr">changelog.json</span> لا يحتوي حقلاً للمحذوفة (سكربت التوليد لا يسجّلها)، فلا يمكن عرض عددها أو أسمائها هنا من غير تخمين. لو ظهرت نسخة بيانات أجدد على GitHub، لوحة «المقارنة مع أحدث نسخة» بالأسفل بتحسب المحذوفة من المقارنة المباشرة بين النسختين.</p>';
-  }
-  box.innerHTML = html;
-  wireLiOpen(box);
-}
-function renderHistory(){ renderDiff(); renderChangelog(); renderNewAlerts(); renderLastUpdate(); }
+function renderHistory(){ renderDiff(); renderChangelog(); renderNewAlerts(); }
 
 /* ----- New alerts: items that became Critical in the latest update -----
    Uses the same became-critical comparison the history tab already
@@ -26899,167 +26773,6 @@ document.getElementById('mrepDownload').addEventListener('click', function(){
   exportFile('machine-report-' + String(MACHINES[mrepState.mi]).replace(/\s+/g, '_') + '.html', mrepStandalone(mrepState.mi), 'text/html;charset=utf-8', 'تقرير ماكينة ' + MACHINES[mrepState.mi] + ' — ملف HTML جاهز للفتح في المتصفح والطباعة منه أو حفظه PDF');
 });
 
-/* ===== Batch 4: stocktake mode (9) + min-stock completion (11) =====
-   9) Stocktake: walk the catalog item by item (optionally scoped to one
-      machine, or narrowed by search), type the physically counted
-      quantity, and the page compares it against the system stock —
-      unrecorded stock counts as zero, the same rule the alerts use.
-      Counts live only in this session and never change the on-screen
-      data; the differences export as a stock-changes.json file in the
-      exact format edit mode produces (absolute stock values), ready to
-      upload to GitHub in workbook/ like the workbook itself. Counts are
-      keyed by item key (New SAP, else name), so a mid-session GitHub
-      data refresh cannot silently re-point them at different items.
-   11) Min-stock completion: walk the items that have no Min Stock,
-      biggest total need (PCS) first, with an automatic suggestion —
-      20% of the item's total PCS need, at least 1 — editable before
-      saving. Saving goes through edit mode (applyStockMin), so it needs
-      the edit PIN and lands in the same session change list that
-      «حفظ التعديلات» exports as stock-changes.json. */
-var ST = {counts:{}, pos:0};
-var ST_DRAFT = '';
-function stMsg(txt, ok){
-  var m=document.getElementById('stMsg'); if(!m) return;
-  m.textContent=txt||''; m.className='export-msg '+(ok===true?'ok':ok===false?'err':'');
-}
-function stQueue(){
-  var mi=document.getElementById('stMachine').value;
-  var q=document.getElementById('stQuery').value.trim();
-  var idxs=CAT.map(function(c,i){ return i; }).filter(function(i){
-    var c=CAT[i];
-    if(mi!=='' && c.machines.indexOf(+mi)===-1) return false;
-    if(q && !matchesPart(c, q)) return false;
-    return true;
-  });
-  idxs.sort(function(a,b){ return String(CAT[a].name||'').localeCompare(String(CAT[b].name||''), 'en'); });
-  return idxs;
-}
-function stKeyIndex(){
-  var m={};
-  CAT.forEach(function(c,i){ var k=itemKey(c); if(!(k in m)) m[k]=i; });
-  return m;
-}
-function stDiffs(){
-  var ki=stKeyIndex(), out=[];
-  Object.keys(ST.counts).forEach(function(k){
-    if(!(k in ki)) return;
-    var ci=ki[k], c=CAT[ci], sys=effStock(c), cnt=ST.counts[k];
-    if(cnt!==sys) out.push({ci:ci, sys:sys, cnt:cnt, diff:cnt-sys});
-  });
-  out.sort(function(a,b){ return Math.abs(b.diff)-Math.abs(a.diff); });
-  return out;
-}
-function renderStocktake(){
-  var walk=document.getElementById('stWalk'); if(!walk) return;
-  var queue=stQueue();
-  if(ST.pos>=queue.length) ST.pos=Math.max(0, queue.length-1);
-  if(ST.pos<0) ST.pos=0;
-  var counted=0;
-  queue.forEach(function(ci){ if(itemKey(CAT[ci]) in ST.counts) counted++; });
-  document.getElementById('stProgressText').textContent = queue.length
-    ? ('نطاق الجرد الحالي: '+queue.length.toLocaleString('en-US')+' صنف · عُدّ منها '+counted.toLocaleString('en-US')+' · الصنف الحالي '+(ST.pos+1).toLocaleString('en-US')+' من '+queue.length.toLocaleString('en-US'))
-    : 'لا توجد أصناف مطابقة لنطاق الجرد الحالي.';
-  document.getElementById('stProgBar').style.width = queue.length ? Math.round(counted/queue.length*100)+'%' : '0%';
-  if(!queue.length){
-    walk.innerHTML='<div class="panel"><p class="empty" style="padding:10px">لا توجد أصناف في هذا النطاق — غيّر الماكينة أو كلمة البحث.</p></div>';
-  }else{
-    var ci=queue[ST.pos], c=CAT[ci], k=itemKey(c);
-    var has=Object.prototype.hasOwnProperty.call(ST.counts, k);
-    var sysTxt=(c.stock===null||c.stock===undefined) ? 'غير مسجّل (يُعامل كصفر)' : String(c.stock);
-    walk.innerHTML='<div class="walk-card">'
-      + '<p class="walk-name" dir="auto">'+esc(c.name)+'</p>'
-      + '<p class="walk-codes">New SAP: <span class="ltr">'+num(c.newsap)+'</span> · كود المورّد: <span class="ltr">'+num(c.vendor)+'</span> · المورّد/النوع: '+esc(c.vtype||'—')+' · إجمالي PCS: '+(c.pcs||0).toLocaleString('en-US')+' · ماكينات: '+c.n_machines+'</p>'
-      + '<div class="kv" style="margin:0 0 4px">'
-      + '<div><b>'+sysTxt+'</b><span>مخزون النظام</span></div>'
-      + '<div><b>'+(has ? ST.counts[k] : '—')+'</b><span>المعدود حتى الآن</span></div>'
-      + '<div><b>'+esc(STATUS_AR[c.status]||c.status||'—')+'</b><span>حالة الصنف</span></div>'
-      + '<div><b>'+num(c.min)+'</b><span>الحد الأدنى المسجل</span></div>'
-      + '</div>'
-      + '<div class="walk-actions">'
-      + '<label>الكمية المعدودة فعلياً<input type="number" class="count-num" id="stCountInput" min="0" step="1" inputmode="numeric" value="'+(has ? ST.counts[k] : esc(ST_DRAFT))+'"></label>'
-      + '<button type="button" class="btn" id="stSaveNext">حفظ العدّ والتالي</button>'
-      + '<button type="button" class="btn ghost" id="stMatch">مطابق لمخزون النظام</button>'
-      + '<button type="button" class="btn ghost" id="stSkip">تخطي</button>'
-      + '<button type="button" class="btn ghost" id="stPrev"'+(ST.pos===0?' disabled':'')+'>السابق</button>'
-      + '</div>'
-      + (has ? '<p class="small" style="margin:8px 0 0">هذا الصنف معدود من قبل في هذه الجلسة — حفظ قيمة جديدة يستبدل العدّ السابق.</p>' : '')
-      + '</div>';
-    var inp=document.getElementById('stCountInput');
-    inp.addEventListener('input', function(){ ST_DRAFT=inp.value; });
-    inp.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); stSaveCount(false); } });
-    document.getElementById('stSaveNext').addEventListener('click', function(){ stSaveCount(false); });
-    document.getElementById('stMatch').addEventListener('click', function(){ stSaveCount(true); });
-    document.getElementById('stSkip').addEventListener('click', function(){ ST_DRAFT=''; if(ST.pos<queue.length-1) ST.pos++; renderStocktake(); });
-    document.getElementById('stPrev').addEventListener('click', function(){ ST_DRAFT=''; if(ST.pos>0) ST.pos--; renderStocktake(); });
-  }
-  var diffs=stDiffs();
-  var totalCounted=Object.keys(ST.counts).length, posSum=0, negSum=0;
-  diffs.forEach(function(d){ if(d.diff>0) posSum+=d.diff; else negSum+=d.diff; });
-  document.getElementById('stStats').innerHTML=
-      '<div><b>'+totalCounted.toLocaleString('en-US')+'</b><span>صنف معدود في هذه الجلسة (كل النطاقات)</span></div>'
-    + '<div><b>'+(totalCounted-diffs.length).toLocaleString('en-US')+'</b><span>مطابق لمخزون النظام</span></div>'
-    + '<div><b>'+diffs.length.toLocaleString('en-US')+'</b><span>صنف فيه فرق</span></div>'
-    + '<div><b>'+(posSum ? '+'+posSum.toLocaleString('en-US') : '0')+'</b><span>إجمالي فائض العدّ (المعدود أكثر من النظام)</span></div>'
-    + '<div><b>'+(negSum ? negSum.toLocaleString('en-US') : '0')+'</b><span>إجمالي عجز العدّ (المعدود أقل من النظام)</span></div>';
-  document.getElementById('stDiffCount').textContent = diffs.length
-    ? ('يعرض '+diffs.length.toLocaleString('en-US')+' صنفاً بفروقات، مرتبة حسب حجم الفرق الأكبر. «إلغاء العدّ» يمسح عدّ الصنف فيرجع غير معدود.')
-    : 'لا توجد فروقات حتى الآن — كل المعدود مطابق لمخزون النظام.';
-  var tb=document.querySelector('#stDiffTable tbody');
-  tb.innerHTML = diffs.map(function(d){
-    var c=CAT[d.ci];
-    return '<tr class="clickable" data-ci="'+d.ci+'"><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="num">'+d.sys+'</td><td class="num">'+d.cnt+'</td><td class="num '+(d.diff>0?'diff-pos':'diff-neg')+'">'+(d.diff>0?'+':'')+d.diff+'</td><td><button type="button" class="btn ghost wl-unpin" data-stundo="'+esc(itemKey(c))+'">إلغاء العدّ</button></td></tr>';
-  }).join('') || '<tr><td colspan="6" class="empty">لا فروقات بعد</td></tr>';
-  tb.querySelectorAll('[data-stundo]').forEach(function(b){
-    b.addEventListener('click', function(){ delete ST.counts[b.getAttribute('data-stundo')]; renderStocktake(); });
-  });
-  wireRowOpen(tb);
-}
-function stSaveCount(useSystem){
-  var queue=stQueue(); if(!queue.length) return;
-  if(ST.pos>=queue.length) ST.pos=queue.length-1;
-  var ci=queue[ST.pos], c=CAT[ci], v;
-  if(useSystem){
-    v=effStock(c);
-  }else{
-    var raw=document.getElementById('stCountInput').value.trim();
-    if(raw===''){ stMsg('أدخل الكمية المعدودة أولاً، أو اضغط «تخطي» للانتقال للصنف التالي.', false); return; }
-    v=Number(raw);
-    if(isNaN(v) || v<0 || Math.floor(v)!==v){ stMsg('الكمية المعدودة لازم تكون عدداً صحيحاً: صفر أو أكبر.', false); return; }
-  }
-  ST.counts[itemKey(c)]=v;
-  ST_DRAFT='';
-  stMsg('');
-  if(ST.pos<queue.length-1) ST.pos++;
-  renderStocktake();
-  var inp=document.getElementById('stCountInput'); if(inp) inp.focus();
-}
-document.getElementById('stMachine').addEventListener('change', function(){ ST.pos=0; ST_DRAFT=''; renderStocktake(); });
-document.getElementById('stQuery').addEventListener('input', function(){ ST.pos=0; ST_DRAFT=''; renderStocktake(); });
-document.getElementById('stReset').addEventListener('click', function(){
-  ST.counts={}; ST.pos=0; ST_DRAFT='';
-  renderStocktake();
-  stMsg('بدأ جرد جديد — اتمسح كل العدّ السابق في هذه الجلسة.', true);
-});
-document.getElementById('stExportJson').addEventListener('click', function(){
-  var diffs=stDiffs();
-  if(!diffs.length){ stMsg('لا توجد فروقات للتصدير — عدّ أصنافاً تختلف كميتها عن مخزون النظام أولاً.', false); return; }
-  var changes=diffs.map(function(d){
-    var c=CAT[d.ci];
-    return {key:itemKey(c), newsap:c.newsap||null, name:c.name, stock:d.cnt, min:(c.min===undefined?null:c.min)};
-  });
-  var out={generated:new Date().toISOString(), changes:changes, withdrawals:[]};
-  exportFile('stock-changes.json', JSON.stringify(out, null, 2), 'application/json;charset=utf-8',
-    'فروقات جرد: '+changes.length.toLocaleString('en-US')+' صنف — مخزون كل صنف = الكمية المعدودة فعلياً وحدّه الأدنى كما هو مسجل، بنفس صيغة ملف تعديلات وضع التعديل. ارفعه إلى GitHub في مجلد workbook/ كما ترفع ملف الشيت.');
-});
-document.getElementById('stExportCsv').addEventListener('click', function(){
-  var diffs=stDiffs();
-  if(!diffs.length){ stMsg('لا توجد فروقات للتصدير.', false); return; }
-  downloadCSV('stocktake-differences.csv',
-    ['اسم القطعة','New SAP','كود المورّد','مخزون النظام','الكمية المعدودة','الفرق'],
-    diffs.map(function(d){ var c=CAT[d.ci]; return [c.name, c.newsap||'', c.vendor||'', d.sys, d.cnt, d.diff]; }));
-});
-fillMachineSelect(document.getElementById('stMachine'));
-
 /* ----- 11) Min-stock completion ----- */
 var MF = {pos:0, skipped:{}, saved:[], hist:[], sug:0};
 var MF_DRAFT = '';
@@ -27138,7 +26851,6 @@ function renderMinfill(){
       + '<div class="walk-actions">'
       + '<label>الحد الأدنى Min<input type="number" class="count-num" id="mfInput" min="1" step="1" inputmode="numeric" value="'+(MF_DRAFT!=='' ? esc(MF_DRAFT) : sug)+'"></label>'
       + '<button type="button" class="btn" id="mfSave"'+(editMode?'':' disabled')+'>حفظ الحد الأدنى والتالي</button>'
-      + '<button type="button" class="btn ghost" id="mfUseSug">استخدام المقترح ('+sug+')</button>'
       + '<button type="button" class="btn ghost" id="mfSkip">تخطي</button>'
       + '<button type="button" class="btn ghost" id="mfPrev"'+(MF.hist.length?'':' disabled')+'>السابق</button>'
       + '</div>'
@@ -27149,7 +26861,6 @@ function renderMinfill(){
     inp.addEventListener('input', function(){ MF_DRAFT=inp.value; });
     inp.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); mfSave(); } });
     document.getElementById('mfSave').addEventListener('click', mfSave);
-    document.getElementById('mfUseSug').addEventListener('click', function(){ MF_DRAFT=''; inp.value=MF.sug; inp.focus(); });
     document.getElementById('mfSkip').addEventListener('click', mfSkip);
     document.getElementById('mfPrev').addEventListener('click', mfPrev);
   }
@@ -28292,7 +28003,6 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
     fillMachineSelect(document.getElementById('cmpA'));
     fillMachineSelect(document.getElementById('cmpB'));
     fillMachineSelect(document.getElementById('prioMachine'));
-    fillMachineSelect(document.getElementById('stMachine'));
     renderIntegritySummary();
     reapplyLocalChanges();
     mgLoad(); /* merges.json rides along with every data refresh; a no-op while a fetch is in flight or when the file is absent */
@@ -28696,7 +28406,7 @@ function applyDarkModeFromStorage(){
   subBtns.forEach(function(b){
     b.addEventListener('click', function(){
       subBtns.forEach(function(x){ x.setAttribute('aria-selected', x===b ? 'true':'false'); });
-      ['amps','power','cable','starter','xfmr'].forEach(function(k){ $('elec-'+k).hidden = (k !== b.dataset.elec); });
+      ['amps','power','cable','starter'].forEach(function(k){ $('elec-'+k).hidden = (k !== b.dataset.elec); });
     });
   });
   /* quick voltage buttons */
@@ -28934,33 +28644,6 @@ function applyDarkModeFromStorage(){
   }
   $('elecStarterForm').addEventListener('submit', function(e){ e.preventDefault(); calcStarter(); });
   ['esKw','esUnit','esVolt','esPf','esEff','esPhase'].forEach(function(id){ $(id).addEventListener('input', calcStarter); $(id).addEventListener('change', calcStarter); });
-  /* 5) Transformer sizing (v6.5): required kVA = kW x demand / cos phi,
-     then the first standard size >= required, plus load % at that size.
-     Standard sizes (kVA): 50 100 160 200 250 315 400 500 630 800 1000
-     1250 1600 2000 2500. Same rule as the standalone calculator. */
-  var XFMR_SIZES = [50, 100, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500];
-  function calcXfmr(){
-    var kw = num('exKw'), dem = num('exDemand'), pf = num('exPf');
-    var el = $('exResult');
-    if(!(kw > 0) || !(dem > 0 && dem <= 1) || !(pf > 0 && pf <= 1)){ bad(el, 'اكتب إجمالي أحمال أكبر من صفر، ومعامل طلب ومعامل قدرة بين 0 و1.'); return; }
-    var kva = kw * dem / pf;
-    var pick = nextSize(XFMR_SIZES, kva);
-    var f = 'S = P × معامل الطلب / cos φ = ' + fmt(kw,2) + ' × ' + dem + ' / ' + pf + ' = ' + fmt(kva,2) + ' kVA';
-    if(!pick){
-      el.innerHTML = '<div class="elec-big">أكبر من أكبر مقاس قياسي</div>'
-        + '<p class="elec-formula">' + f + '</p>'
-        + '<p class="elec-vals">القدرة المطلوبة ' + fmt(kva,2) + ' ك.ف.أ — أكبر من أكبر مقاس قياسي (2500 ك.ف.أ). قسّم الأحمال على محولين أو راجع الحساب مع استشاري كهرباء.</p>';
-      return;
-    }
-    var load = kva / pick * 100;
-    el.innerHTML = '<div class="elec-big">' + fmt(kva,2) + ' <span class="unit">ك.ف.أ مطلوبة (kVA)</span></div>'
-      + '<p class="elec-formula">' + f + '</p>'
-      + '<p class="elec-vals">المحول المقترح: <b dir="ltr">' + pick + ' kVA</b> (أول مقاس قياسي ≥ ' + fmt(kva,2) + ' ك.ف.أ)</p>'
-      + '<p class="elec-vals">نسبة التحميل على المقاس المقترح: <b dir="ltr">' + fmt(load,2) + '%</b></p>'
-      + '<p class="elec-vals">المدخلات: إجمالي الأحمال ' + fmt(kw,2) + ' كيلوواط — معامل الطلب ' + dem + ' — cos φ = ' + pf + '</p>';
-  }
-  $('elecXfmrForm').addEventListener('submit', function(e){ e.preventDefault(); calcXfmr(); });
-  ['exKw','exDemand','exPf'].forEach(function(id){ $(id).addEventListener('input', calcXfmr); $(id).addEventListener('change', calcXfmr); });
 })();
 </script>
 
