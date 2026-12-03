@@ -1300,6 +1300,11 @@ try{
   <!-- ===== Data update history + what changed ===== -->
   <section class="view" id="view-history">
     <h2>سجل تحديثات البيانات — إيه اللي اتغير من آخر رفع؟</h2>
+    <div class="panel" id="lastUpdatePanel">
+      <h3 style="margin-top:0">ملخص آخر تحديث للبيانات</h3>
+      <div id="lastUpdateBody"><p class="small" style="margin:0">جارٍ تحميل ملخص آخر تحديث…</p></div>
+      <p class="small" style="margin-bottom:0">المصدر: أحدث إدخال في سجل التحديثات (<span class="ltr">changelog.json</span>) في مستودع البيانات — نفس الملف اللي بيغذّي الخط الزمني بالأسفل. تغيّرات المخزون المعروضة هنا هي الكبيرة فقط (10 قطع فأكثر) لأن ده اللي يسجّله الملف.</p>
+    </div>
     <div class="panel" id="newAlertsPanel" style="border-color:var(--red)">
       <h3 style="margin-top:0">تنبيهات جديدة — أصناف بقت حرجة في آخر تحديث</h3>
       <div id="newAlertsBody"><p class="small" style="margin:0">جارٍ فحص آخر تحديث…</p></div>
@@ -1472,12 +1477,13 @@ try{
   <!-- ===== Electrical calculator: current / power / cable size ===== -->
   <section class="view" id="view-elec">
     <h2>حاسبة كهرباء</h2>
-    <p class="count-note">أربع حاسبات: التيار من القدرة، والقدرة من التيار، ومقطع الكابل المناسب مع هبوط الجهد، ومقاسات القاطع والكونتاكتور والأوفرلود للموتور. كل الحسابات تتم داخل المتصفح وتعمل بدون إنترنت.</p>
+    <p class="count-note">خمس حاسبات: التيار من القدرة، والقدرة من التيار، ومقطع الكابل المناسب مع هبوط الجهد، ومقاسات القاطع والكونتاكتور والأوفرلود للموتور، وحمل المحول المناسب. كل الحسابات تتم داخل المتصفح وتعمل بدون إنترنت.</p>
     <nav class="tabs" role="tablist" aria-label="حاسبات الكهرباء" style="margin-bottom:14px">
       <button type="button" role="tab" data-elec="amps" aria-selected="true">التيار من القدرة</button>
       <button type="button" role="tab" data-elec="power" aria-selected="false">القدرة من التيار</button>
       <button type="button" role="tab" data-elec="cable" aria-selected="false">مقطع الكابل</button>
       <button type="button" role="tab" data-elec="starter" aria-selected="false">القاطع والكونتاكتور</button>
+      <button type="button" role="tab" data-elec="xfmr" aria-selected="false">حمل المحول</button>
     </nav>
 
     <div class="elec-sub" id="elec-amps">
@@ -1538,6 +1544,17 @@ try{
       </form>
       <div class="elec-result" id="esResult"><p class="small" style="margin:0">اكتب قدرة الموتور واضغط «احسب المقاسات».</p></div>
       <p class="small">النتيجة استرشادية: القاطع أول مقاس قياسي ≥ 1.25 × تيار الحمل الكامل، والكونتاكتور أول مقاس AC-3 قياسي ≥ التيار، والأوفرلود المدى القياسي الذي يقع فيه التيار (عند تداخل مديين يُختار الأعلى حتى لا يكون الضبط في أقصى المدى). راجع داتا شيت القطع ولوحة بيانات الموتور (Nameplate) قبل الشراء أو التركيب.</p>
+    </div>
+
+    <div class="elec-sub" id="elec-xfmr" hidden>
+      <form class="filters" id="elecXfmrForm">
+        <label>إجمالي الأحمال (كيلوواط)<input type="number" id="exKw" min="0" step="any" dir="ltr" style="min-width:120px" placeholder="200"></label>
+        <label>معامل الطلب (Demand)<input type="number" id="exDemand" min="0" max="1" step="any" dir="ltr" style="min-width:90px" value="0.8"></label>
+        <label>معامل القدرة cos φ<input type="number" id="exPf" min="0" max="1" step="any" dir="ltr" style="min-width:90px" value="0.85"></label>
+        <button type="submit" class="btn">احسب المحول</button>
+      </form>
+      <div class="elec-result" id="exResult"><p class="small" style="margin:0">اكتب إجمالي الأحمال واضغط «احسب المحول».</p></div>
+      <p class="small">القاعدة: القدرة المطلوبة (kVA) = إجمالي الأحمال (kW) × معامل الطلب ÷ معامل القدرة cos φ، ثم يُختار أول مقاس قياسي أكبر من أو يساوي المطلوب من [50، 100، 160، 200، 250، 315، 400، 500، 630، 800، 1000، 1250، 1600، 2000، 2500] ك.ف.أ، وتُحسب نسبة التحميل عليه. النتيجة استرشادية: راجع مواصفات المحول وظروف التشغيل (الأحمال المستقبلية، تيار البدء، درجة الحرارة) قبل الاختيار النهائي.</p>
     </div>
   </section>
 
@@ -26246,6 +26263,7 @@ function clNormalize(raw){
       critical: (e.critical !== undefined ? e.critical : (e.became_critical !== undefined ? e.became_critical : (e.new_critical !== undefined ? e.new_critical : null))),
       resolved: (e.resolved !== undefined ? e.resolved : null),
       stock: (e.stock_changes !== undefined ? e.stock_changes : (e.big_stock_changes !== undefined ? e.big_stock_changes : (e.stockChanges !== undefined ? e.stockChanges : null))),
+      removed: (e.removed !== undefined ? e.removed : null),
       note: e.note || e.message || ''
     });
   });
@@ -26330,14 +26348,14 @@ function clLoad(){
   function fail(){
     if(done) return;
     left--;
-    if(left <= 0){ done = true; CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); }
+    if(left <= 0){ done = true; CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); renderLastUpdate(); }
   }
-  if(!attempts.length){ CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); return; }
+  if(!attempts.length){ CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); renderLastUpdate(); return; }
   attempts.forEach(function(p){
     p.then(function(raw){
       if(done) return;
       var entries = clNormalize(raw);
-      if(entries && entries.length){ done = true; CL = {state:'ok', entries:entries}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); }
+      if(entries && entries.length){ done = true; CL = {state:'ok', entries:entries}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); renderLastUpdate(); }
       else fail();
     }, fail);
   });
@@ -26375,7 +26393,87 @@ function renderChangelog(){
       + '</li>';
   }).join('') + '</ul>';
 }
-function renderHistory(){ renderDiff(); renderChangelog(); renderNewAlerts(); }
+/* ----- v6.5 Feature 1: «ملخص آخر تحديث للبيانات» -----
+   One-glance summary of the LATEST changelog.json entry (CL, loaded by
+   clLoad): counts, new items, biggest stock changes, newly critical,
+   resolved. Renders ONLY what the changelog actually records:
+   - added / critical / resolved: [{name, newsap}]
+   - stock_changes: [{name, newsap, old, new}] for |new-old| >= 10
+   - removed: NOT recorded by the workflow (build_data.py
+     compute_changelog_entry never lists items that vanished from the
+     catalog) — the panel says so honestly instead of showing 0, and
+     points at the live-diff panel («المقارنة مع أحدث نسخة») which DOES
+     compute removed when a newer version is found. If a future
+     changelog entry carries a «removed» list (see the v65-work workflow
+     patch), it is rendered like the other lists.
+   Stock changes are sorted by |delta| desc, biggest first. */
+function lastUpdList(title, arr, lineFn){
+  if(!Array.isArray(arr)) return '';
+  var items = arr.map(function(x){
+    if(x === null || x === undefined) return null;
+    if(typeof x === 'object') return x;
+    return {name: String(x)};
+  }).filter(function(x){ return !!x; });
+  if(!items.length) return '';
+  return diffListHtml(title, items, lineFn);
+}
+function renderLastUpdate(){
+  var box = document.getElementById('lastUpdateBody'); if(!box) return;
+  if(CL.state === 'loading'){
+    box.innerHTML = '<p class="small" style="margin:0">جارٍ تحميل ملخص آخر تحديث…</p>';
+    return;
+  }
+  if(CL.state !== 'ok' || !CL.entries || !CL.entries.length){
+    box.innerHTML = '<p style="margin-top:0">لسه مفيش سجل تحديثات (<span class="ltr">changelog.json</span>) — الملخص هيظهر هنا مع أول تحديث مسجّل بعد رفع الشيت الجديد.</p>'
+      + '<div class="kv">'
+      + '<div><b>' + esc(DATA.generated ? dayText(DATA.generated) : '—') + '</b><span>تاريخ البيانات المعروضة حالياً</span></div>'
+      + '<div><b>' + CAT.length.toLocaleString('en-US') + '</b><span>بند في الكتالوج الموحّد حالياً</span></div>'
+      + '<div><b>' + ALERTS.length.toLocaleString('en-US') + '</b><span>بند في تنبيهات المخزون حالياً</span></div>'
+      + '</div>';
+    return;
+  }
+  var e = CL.entries[0];
+  var prev = CL.entries.length > 1 ? CL.entries[1] : null;
+  function dNum(cur, old){
+    if(cur === null || old === null || cur === undefined || old === undefined) return '—';
+    var d = cur - old;
+    return (d > 0 ? '+' : '') + d.toLocaleString('en-US');
+  }
+  var res = ciResolver();
+  var html = '<p class="count-note" style="margin-top:0">آخر تحديث مسجّل: <b>' + esc(e.date ? dayText(e.date) : '—') + '</b>' + (e.note ? ' — ' + esc(e.note) : '') + '</p>'
+    + '<div class="kv">'
+    + '<div><b>' + (e.items !== null && e.items !== undefined ? e.items.toLocaleString('en-US') : '—') + '</b><span>بند في الكتالوج بعد التحديث' + (prev && prev.items !== null && prev.items !== undefined ? ' (' + dNum(e.items, prev.items) + ' عن التحديث اللي قبله)' : '') + '</span></div>'
+    + '<div><b>' + (e.alerts !== null && e.alerts !== undefined ? e.alerts.toLocaleString('en-US') : '—') + '</b><span>تنبيه مخزون بعد التحديث' + (prev && prev.alerts !== null && prev.alerts !== undefined ? ' (' + dNum(e.alerts, prev.alerts) + ' عن التحديث اللي قبله)' : '') + '</span></div>'
+    + '<div><b>' + (clCount(e.added) !== null ? clCount(e.added).toLocaleString('en-US') : '—') + '</b><span>صنف جديد في التحديث ده</span></div>'
+    + '<div><b>' + (clCount(e.stock) !== null ? clCount(e.stock).toLocaleString('en-US') : '—') + '</b><span>تغيّر مخزون كبير (10 قطع فأكثر)</span></div>'
+    + '<div><b>' + (clCount(e.critical) !== null ? clCount(e.critical).toLocaleString('en-US') : '—') + '</b><span>صنف بقى حرجاً في التحديث ده</span></div>'
+    + '<div><b>' + (clCount(e.resolved) !== null ? clCount(e.resolved).toLocaleString('en-US') : '—') + '</b><span>صنف اتحلّت مشكلته في التحديث ده</span></div>'
+    + '</div>';
+  var stock = Array.isArray(e.stock) ? e.stock.map(function(x){
+    return {name: x.name, newsap: x.newsap, old: x.old, 'new': x['new']};
+  }).filter(function(x){ return x && typeof x.old === 'number' && typeof x['new'] === 'number'; }) : [];
+  stock.sort(function(a, b){ return Math.abs(b['new'] - b.old) - Math.abs(a['new'] - a.old); });
+  html += lastUpdList('أصناف جديدة', e.added, function(c){ return diffItemLine(c, '', res); });
+  if(typeof e.added === 'number' && e.added > 0) html += '<p style="margin:.6rem 0 0"><b>' + e.added.toLocaleString('en-US') + ' صنف جديد</b> في التحديث ده — السجل فيه العدد بس من غير أسماء الأصناف.</p>';
+  if(!Array.isArray(e.added) && typeof e.added !== 'number') html += '<p class="small" style="margin:.6rem 0 0">لا توجد أصناف جديدة في التحديث ده.</p>';
+  html += lastUpdList('أكبر تغيرات المخزون', stock, function(x){
+    var d = x['new'] - x.old;
+    return diffItemLine(x, ' · المخزون: ' + num(x.old) + ' ← ' + num(x['new']) + ' (' + (d > 0 ? '+' : '') + d.toLocaleString('en-US') + ')', res);
+  });
+  if(Array.isArray(e.stock) && !stock.length) html += '<p class="small" style="margin:.6rem 0 0">لا توجد تغيرات مخزون كبيرة (10 قطع فأكثر) في التحديث ده.</p>';
+  html += lastUpdList('أصناف بقت حرجة', e.critical, function(c){ return diffItemLine(c, '', res); });
+  html += lastUpdList('أصناف اتحلّت', e.resolved, function(c){ return diffItemLine(c, '', res); });
+  if(Array.isArray(e.removed) && e.removed.length){
+    html += lastUpdList('أصناف محذوفة من الكتالوج', e.removed, function(c){ return diffItemLine(c, '', res); });
+  } else if(typeof e.removed === 'number' && e.removed > 0){
+    html += '<p style="margin:.6rem 0 0"><b>' + e.removed.toLocaleString('en-US') + ' صنف محذوف</b> من الكتالوج في التحديث ده — السجل فيه العدد بس من غير أسماء الأصناف.</p>';
+  } else {
+    html += '<p class="small" style="margin:.6rem 0 0">الأصناف المحذوفة: <b>غير مسجّلة في سجل التحديثات الحالي</b> — ملف <span class="ltr">changelog.json</span> لا يحتوي حقلاً للمحذوفة (سكربت التوليد لا يسجّلها)، فلا يمكن عرض عددها أو أسمائها هنا من غير تخمين. لو ظهرت نسخة بيانات أجدد على GitHub، لوحة «المقارنة مع أحدث نسخة» بالأسفل بتحسب المحذوفة من المقارنة المباشرة بين النسختين.</p>';
+  }
+  box.innerHTML = html;
+  wireLiOpen(box);
+}
+function renderHistory(){ renderDiff(); renderChangelog(); renderNewAlerts(); renderLastUpdate(); }
 
 /* ----- New alerts: items that became Critical in the latest update -----
    Uses the same became-critical comparison the history tab already
@@ -28598,7 +28696,7 @@ function applyDarkModeFromStorage(){
   subBtns.forEach(function(b){
     b.addEventListener('click', function(){
       subBtns.forEach(function(x){ x.setAttribute('aria-selected', x===b ? 'true':'false'); });
-      ['amps','power','cable','starter'].forEach(function(k){ $('elec-'+k).hidden = (k !== b.dataset.elec); });
+      ['amps','power','cable','starter','xfmr'].forEach(function(k){ $('elec-'+k).hidden = (k !== b.dataset.elec); });
     });
   });
   /* quick voltage buttons */
@@ -28836,6 +28934,33 @@ function applyDarkModeFromStorage(){
   }
   $('elecStarterForm').addEventListener('submit', function(e){ e.preventDefault(); calcStarter(); });
   ['esKw','esUnit','esVolt','esPf','esEff','esPhase'].forEach(function(id){ $(id).addEventListener('input', calcStarter); $(id).addEventListener('change', calcStarter); });
+  /* 5) Transformer sizing (v6.5): required kVA = kW x demand / cos phi,
+     then the first standard size >= required, plus load % at that size.
+     Standard sizes (kVA): 50 100 160 200 250 315 400 500 630 800 1000
+     1250 1600 2000 2500. Same rule as the standalone calculator. */
+  var XFMR_SIZES = [50, 100, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500];
+  function calcXfmr(){
+    var kw = num('exKw'), dem = num('exDemand'), pf = num('exPf');
+    var el = $('exResult');
+    if(!(kw > 0) || !(dem > 0 && dem <= 1) || !(pf > 0 && pf <= 1)){ bad(el, 'اكتب إجمالي أحمال أكبر من صفر، ومعامل طلب ومعامل قدرة بين 0 و1.'); return; }
+    var kva = kw * dem / pf;
+    var pick = nextSize(XFMR_SIZES, kva);
+    var f = 'S = P × معامل الطلب / cos φ = ' + fmt(kw,2) + ' × ' + dem + ' / ' + pf + ' = ' + fmt(kva,2) + ' kVA';
+    if(!pick){
+      el.innerHTML = '<div class="elec-big">أكبر من أكبر مقاس قياسي</div>'
+        + '<p class="elec-formula">' + f + '</p>'
+        + '<p class="elec-vals">القدرة المطلوبة ' + fmt(kva,2) + ' ك.ف.أ — أكبر من أكبر مقاس قياسي (2500 ك.ف.أ). قسّم الأحمال على محولين أو راجع الحساب مع استشاري كهرباء.</p>';
+      return;
+    }
+    var load = kva / pick * 100;
+    el.innerHTML = '<div class="elec-big">' + fmt(kva,2) + ' <span class="unit">ك.ف.أ مطلوبة (kVA)</span></div>'
+      + '<p class="elec-formula">' + f + '</p>'
+      + '<p class="elec-vals">المحول المقترح: <b dir="ltr">' + pick + ' kVA</b> (أول مقاس قياسي ≥ ' + fmt(kva,2) + ' ك.ف.أ)</p>'
+      + '<p class="elec-vals">نسبة التحميل على المقاس المقترح: <b dir="ltr">' + fmt(load,2) + '%</b></p>'
+      + '<p class="elec-vals">المدخلات: إجمالي الأحمال ' + fmt(kw,2) + ' كيلوواط — معامل الطلب ' + dem + ' — cos φ = ' + pf + '</p>';
+  }
+  $('elecXfmrForm').addEventListener('submit', function(e){ e.preventDefault(); calcXfmr(); });
+  ['exKw','exDemand','exPf'].forEach(function(id){ $(id).addEventListener('input', calcXfmr); $(id).addEventListener('change', calcXfmr); });
 })();
 </script>
 
