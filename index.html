@@ -491,10 +491,12 @@ try{
       <button role="tab" data-tab="overstock" data-group="stock" aria-selected="false">المخزون الزائد</button>
       <button role="tab" data-tab="ext" data-group="stock" aria-selected="false">رصيد المخزن الخارجي EXT</button>
       <button role="tab" data-tab="quality" data-group="stock" aria-selected="false">جودة البيانات</button>
+      <button role="tab" data-tab="nomedia" data-group="stock" aria-selected="false">بلا صورة أو داتا شيت</button>
       <button role="tab" data-tab="bymachine" data-group="machines" aria-selected="false">قطع الماكينة</button>
       <button role="tab" data-tab="mhealth" data-group="machines" aria-selected="false">صحة مخزون الماكينات</button>
       <button role="tab" data-tab="ready" data-group="machines" aria-selected="false">جاهزية الماكينات</button>
       <button role="tab" data-tab="shared" data-group="machines" aria-selected="false">القطع المشتركة</button>
+      <button role="tab" data-tab="shared0" data-group="machines" aria-selected="false">نواقص مشتركة</button>
       <button role="tab" data-tab="compare" data-group="machines" aria-selected="false">مقارنة ماكينتين</button>
       <button role="tab" data-tab="fixcost" data-group="machines" aria-selected="false">تكلفة سد نواقص الماكينات</button>
       <button role="tab" data-tab="buy" data-group="buy" aria-selected="false">قائمة الشراء حسب المورّد</button>
@@ -739,6 +741,30 @@ try{
       <tbody></tbody>
     </table></div>
     <div class="pager" id="shPager"></div>
+    <p class="small">اضغط على أي صف لفتح تفاصيل القطعة كاملة، واضغط «الماكينات» لعرض قائمة الماكينات اللي بتستخدم القطعة وكمية PCS بتاعتها في كل ماكينة. القائمة تُحسب لحظياً من بيانات الكتالوج الحالية، فأي تعديل في المخزون من وضع التعديل أو تحديث من GitHub ينعكس عليها فوراً.</p>
+  </section>
+
+  <!-- ===== Shared shortages: stock 0 in 2+ machines (v6.4) ===== -->
+  <section class="view" id="view-shared0">
+    <h2>نواقص مشتركة — مخزون صفر في ماكينتين أو أكتر</h2>
+    <p class="count-note">أصناف مخزونها صفر (المخزون الفارغ يُعامل كصفر، زي التنبيهات) ومسجلة في ماكينتين أو أكتر، مرتبة تنازلياً حسب عدد الماكينات ثم حسب العجز (إجمالي PCS ناقص المخزون). نقص صنف واحد هنا بيوقف كذا ماكينة في نفس الوقت، فهو أولى بالشراء من صنف ناقص في ماكينة واحدة. دي أضيق من تبويب «القطع المشتركة»: هناك «ناقص الآن» تشمل أي صنف داخل في التنبيهات (تحت الحد الأدنى أو حرج)، لكن هنا المخزون صفر بالظبط.</p>
+    <div class="kv" id="szStats"></div>
+    <div class="filters">
+      <label>أقل عدد ماكينات<select id="szMin">
+        <option value="2">ماكينتين أو أكتر</option>
+        <option value="3">3 ماكينات أو أكتر</option>
+        <option value="5">5 ماكينات أو أكتر</option>
+        <option value="10">10 ماكينات أو أكتر</option>
+      </select></label>
+      <label>بحث<input type="search" id="szQuery" placeholder="اسم أو كود…"></label>
+      <button class="btn ghost" id="szCsv">تصدير CSV</button>
+    </div>
+    <p class="count-note" id="szCount"></p>
+    <div class="table-wrap"><table id="szTable">
+      <thead><tr><th class="num">#</th><th>اسم القطعة</th><th>New SAP</th><th>كود المورّد</th><th class="num">عدد الماكينات</th><th>الماكينات</th><th class="num">إجمالي PCS</th><th class="num">المخزون</th><th class="num">الحد الأدنى</th><th class="num">العجز</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div class="pager" id="szPager"></div>
     <p class="small">اضغط على أي صف لفتح تفاصيل القطعة كاملة، واضغط «الماكينات» لعرض قائمة الماكينات اللي بتستخدم القطعة وكمية PCS بتاعتها في كل ماكينة. القائمة تُحسب لحظياً من بيانات الكتالوج الحالية، فأي تعديل في المخزون من وضع التعديل أو تحديث من GitHub ينعكس عليها فوراً.</p>
   </section>
 
@@ -1164,6 +1190,29 @@ try{
     <div class="pager" id="qPager"></div>
     <p class="small">الفحص هنا على مستوى بند الكتالوج الموحّد (صنف واحد مدمج عبر كل الماكينات)، وهو مختلف عن قسم «مشاكل سلامة البيانات» في تبويب التقارير الذي يعرض مشاكل صفوف الأوراق الأصلية. «أكواد مكررة» تعني أن نفس الكود (New SAP أو SAP أو كود المورّد) مسجل على أكثر من صنف مختلف؛ و«أسماء مكررة» تعني نفس الاسم لأكثر من صنف بأكواد مختلفة — وهي التي تحتاج توحيداً ومراجعة يدوية. اضغط على أي صف لفتح تفاصيل القطعة.</p>
   </section>
+  <!-- ===== Missing media: items with no photo and/or no datasheet (v6.4) ===== -->
+  <section class="view" id="view-nomedia">
+    <h2>قطع بلا صورة أو داتا شيت</h2>
+    <p class="count-note">أصناف الكتالوج اللي ناقصها صورة أو داتا شيت (أو الاتنين) حسب بيانات الوسائط المدمجة في الصفحة. استخدمها عشان تكمّل الصور والداتا شيت الناقصة — الصنف اللي له صورة وداتا شيت مش بيظهر هنا خالص. الأعداد محسوبة لحظياً من الكتالوج الحالي.</p>
+    <div class="kv" id="nmStats"></div>
+    <div class="filters">
+      <label>الناقص<select id="nmMode">
+        <option value="nophoto">بلا صورة</option>
+        <option value="nodatasheet">بلا داتا شيت</option>
+        <option value="neither">بلا الاتنين</option>
+      </select></label>
+      <label>بحث<input type="search" id="nmQuery" placeholder="اسم أو كود…"></label>
+      <button class="btn ghost" id="nmCsv">تصدير CSV</button>
+    </div>
+    <p class="count-note" id="nmCount"></p>
+    <div class="table-wrap"><table id="nmTable">
+      <thead><tr><th class="num">#</th><th>اسم القطعة</th><th>New SAP</th><th>كود المورّد</th><th>صورة</th><th>داتا شيت</th><th class="num">المخزون</th><th class="num">عدد الماكينات</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div class="pager" id="nmPager"></div>
+    <p class="small">اضغط على أي صف لفتح تفاصيل القطعة كاملة. «بلا الاتنين» تعني إن الصنف مالوش أي وسائط مسجلة أصلاً (لا صورة ولا داتا شيت).</p>
+  </section>
+
 
   <!-- ===== Review ===== -->
   <section class="view review" id="view-review">
@@ -1423,11 +1472,12 @@ try{
   <!-- ===== Electrical calculator: current / power / cable size ===== -->
   <section class="view" id="view-elec">
     <h2>حاسبة كهرباء</h2>
-    <p class="count-note">ثلاث حاسبات: التيار من القدرة، والقدرة من التيار، ومقطع الكابل المناسب مع هبوط الجهد. كل الحسابات تتم داخل المتصفح وتعمل بدون إنترنت.</p>
+    <p class="count-note">أربع حاسبات: التيار من القدرة، والقدرة من التيار، ومقطع الكابل المناسب مع هبوط الجهد، ومقاسات القاطع والكونتاكتور والأوفرلود للموتور. كل الحسابات تتم داخل المتصفح وتعمل بدون إنترنت.</p>
     <nav class="tabs" role="tablist" aria-label="حاسبات الكهرباء" style="margin-bottom:14px">
       <button type="button" role="tab" data-elec="amps" aria-selected="true">التيار من القدرة</button>
       <button type="button" role="tab" data-elec="power" aria-selected="false">القدرة من التيار</button>
       <button type="button" role="tab" data-elec="cable" aria-selected="false">مقطع الكابل</button>
+      <button type="button" role="tab" data-elec="starter" aria-selected="false">القاطع والكونتاكتور</button>
     </nav>
 
     <div class="elec-sub" id="elec-amps">
@@ -1474,6 +1524,20 @@ try{
       </form>
       <div class="elec-result" id="ecResult"><p class="small" style="margin:0">اكتب التيار والطول واضغط «احسب المقطع».</p></div>
       <p class="small">النتيجة استرشادية: مقطع الكابل يعتمد أيضًا على طريقة التمديد (هوائي / في مواسير / مدفون) ودرجة حرارة الوسط وعوامل التجميع مع كابلات أخرى، وسعات التيار المستخدمة هنا قيم تحفظية لكابلات نحاس بعزل PVC — راجع جداول الشركة المصنّعة والكود الكهربائي قبل التنفيذ.</p>
+    </div>
+
+    <div class="elec-sub" id="elec-starter" hidden>
+      <form class="filters" id="elecStarterForm">
+        <label>قدرة الموتور<input type="number" id="esKw" min="0" step="any" dir="ltr" style="min-width:120px" placeholder="5.5"></label>
+        <label>الوحدة<select id="esUnit"><option value="kw">كيلوواط (kW)</option><option value="hp">حصان (HP)</option></select></label>
+        <label>الجهد (فولت)<span><input type="number" id="esVolt" min="0" step="any" dir="ltr" style="min-width:100px" value="380"><span class="vquick"><button type="button" data-vset="esVolt" data-v="380">380</button><button type="button" data-vset="esVolt" data-v="220">220</button></span></span></label>
+        <label>النوع<select id="esPhase"><option value="3">3 فاز</option><option value="1">1 فاز</option></select></label>
+        <label>معامل القدرة cos φ<input type="number" id="esPf" min="0" max="1" step="any" dir="ltr" style="min-width:90px" value="0.85"></label>
+        <label>الكفاءة η<input type="number" id="esEff" min="0" max="1" step="any" dir="ltr" style="min-width:90px" value="0.9"></label>
+        <button type="submit" class="btn">احسب المقاسات</button>
+      </form>
+      <div class="elec-result" id="esResult"><p class="small" style="margin:0">اكتب قدرة الموتور واضغط «احسب المقاسات».</p></div>
+      <p class="small">النتيجة استرشادية: القاطع أول مقاس قياسي ≥ 1.25 × تيار الحمل الكامل، والكونتاكتور أول مقاس AC-3 قياسي ≥ التيار، والأوفرلود المدى القياسي الذي يقع فيه التيار (عند تداخل مديين يُختار الأعلى حتى لا يكون الضبط في أقصى المدى). راجع داتا شيت القطع ولوحة بيانات الموتور (Nameplate) قبل الشراء أو التركيب.</p>
     </div>
   </section>
 
@@ -25169,6 +25233,112 @@ function openSharedMachines(ci){
   if(typeof mhDlg.showModal === 'function'){ mhDlg.showModal(); } else { mhDlg.setAttribute('open', ''); }
 }
 
+/* ----- Shared shortages: stock 0 in 2+ machines (v6.4) -----
+   Narrower than renderShared's "alert" filter: stock EXACTLY 0
+   (blank stock counts as 0, same as the alerts), not merely below-min
+   or critical. Ranked by machine count desc, then by gap (PCS - stock). */
+function shared0RowsAll(){
+  var rows = [];
+  CAT.forEach(function(c, i){
+    if(effStock(c) !== 0) return;
+    if((c.n_machines || 0) < 2) return;
+    rows.push({ci:i, c:c, gap:(c.pcs || 0) - effStock(c)});
+  });
+  rows.sort(function(a, b){
+    var d = (b.c.n_machines || 0) - (a.c.n_machines || 0); if(d) return d;
+    d = b.gap - a.gap; if(d) return d;
+    return String(a.c.name || '').localeCompare(String(b.c.name || ''));
+  });
+  return rows;
+}
+var szState = {page:1, current:[]};
+function renderShared0(){
+  var all = shared0RowsAll();
+  var top = all.length ? all[0] : null;
+  var n10 = 0; all.forEach(function(r){ if((r.c.n_machines || 0) >= 10) n10++; });
+  document.getElementById('szStats').innerHTML =
+    '<div><b>' + all.length.toLocaleString('en-US') + '</b><span>صنف مخزونه صفر ومسجل في ماكينتين أو أكتر — من أصل ' + CAT.length.toLocaleString('en-US') + ' صنفاً في الكتالوج</span></div>'
+    + (top ? '<div><b dir="auto">' + esc(top.c.name) + '</b><span>أكتر صنف ناقص انتشاراً — في ' + (top.c.n_machines || 0).toLocaleString('en-US') + ' ماكينة، والعجز ' + top.gap.toLocaleString('en-US') + ' قطعة</span></div>' : '')
+    + '<div><b>' + n10.toLocaleString('en-US') + '</b><span>منها في 10 ماكينات أو أكتر</span></div>';
+  var minM = +document.getElementById('szMin').value, q = document.getElementById('szQuery').value.trim();
+  var rows = all.filter(function(r){
+    if((r.c.n_machines || 0) < minM) return false;
+    if(q && !matchesPart(r.c, q)) return false;
+    return true;
+  });
+  szState.current = rows;
+  document.getElementById('szCount').textContent = 'عرض ' + rows.length.toLocaleString('en-US') + ' صنف ناقص مشترك — مرتبة تنازلياً حسب عدد الماكينات ثم العجز';
+  var pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  if(szState.page > pages) szState.page = pages; if(szState.page < 1) szState.page = 1;
+  var start = (szState.page - 1) * PAGE;
+  document.querySelector('#szTable tbody').innerHTML = pageSlice(rows, szState.page).map(function(r, k){
+    var c = r.c;
+    return '<tr class="clickable" data-ci="' + r.ci + '"><td class="num">' + (start + k + 1) + '</td><td dir="auto">' + esc(c.name) + '</td><td class="ltr">' + num(c.newsap) + '</td><td class="ltr">' + num(c.vendor) + '</td>'
+      + '<td class="num"><b>' + (c.n_machines || 0).toLocaleString('en-US') + '</b></td><td dir="auto">' + (c.machines || []).map(function(mi){ return esc(MACHINES[mi]); }).join('، ') + '</td><td class="num">' + num(c.pcs) + '</td><td class="num">' + effStock(c) + '</td><td class="num">' + num(c.min) + '</td><td class="num"><b>' + r.gap.toLocaleString('en-US') + '</b></td>'
+      + '<td><button type="button" class="btn ghost sh-machs" data-ci="' + r.ci + '" style="padding:2px 10px">الماكينات</button></td></tr>';
+  }).join('') || '<tr><td colspan="11" class="empty">لا توجد نتائج مطابقة</td></tr>';
+  document.querySelectorAll('#szTable tbody tr.clickable').forEach(function(tr){
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
+  });
+  document.querySelectorAll('#szTable .sh-machs').forEach(function(b){
+    b.addEventListener('click', function(ev){ ev.stopPropagation(); openSharedMachines(+b.dataset.ci); });
+  });
+  szState.page = renderPager(document.getElementById('szPager'), rows.length, szState.page, function(p){ szState.page = p; renderShared0(); });
+}
+['szMin'].forEach(function(id){ document.getElementById(id).addEventListener('change', function(){ szState.page = 1; renderShared0(); }); });
+document.getElementById('szQuery').addEventListener('input', function(){ szState.page = 1; renderShared0(); });
+document.getElementById('szCsv').addEventListener('click', function(){
+  var rows = (szState.current || []).map(function(r){
+    var c = r.c;
+    return [c.name, c.newsap, c.vendor, c.n_machines, (c.machines || []).map(function(mi){ return MACHINES[mi]; }).join(' | '), c.pcs, effStock(c), c.min, r.gap];
+  });
+  downloadCSV('shared-shortages.csv', ['Name', 'New SAP', 'Vendor Code', 'Machines Count', 'Machines', 'Total PCS', 'Stock', 'Min Stock', 'Gap'], rows);
+});
+
+/* ----- Missing media: no photo and/or no datasheet (v6.4) ----- */
+var nmState = {page:1, current:[]};
+function renderNomedia(){
+  var nPhoto = 0, nDs = 0, nNeither = 0;
+  CAT.forEach(function(c){
+    var m = mediaOf(c);
+    if(!m || !m.photo) nPhoto++;
+    if(!m || !m.datasheet) nDs++;
+    if(!m) nNeither++;
+  });
+  document.getElementById('nmStats').innerHTML =
+    '<div><b>' + nPhoto.toLocaleString('en-US') + '</b><span>صنف بلا صورة</span></div>'
+    + '<div><b>' + nDs.toLocaleString('en-US') + '</b><span>صنف بلا داتا شيت</span></div>'
+    + '<div><b>' + nNeither.toLocaleString('en-US') + '</b><span>صنف بلا أي وسائط (لا صورة ولا داتا شيت)</span></div>';
+  var mode = document.getElementById('nmMode').value, q = document.getElementById('nmQuery').value.trim();
+  var rows = [];
+  CAT.forEach(function(c, i){ if(mediaMatch(c, mode) && (!q || matchesPart(c, q))) rows.push({ci:i, c:c}); });
+  rows.sort(function(a, b){ return String(a.c.name || '').localeCompare(String(b.c.name || '')); });
+  nmState.current = rows;
+  document.getElementById('nmCount').textContent = 'عرض ' + rows.length.toLocaleString('en-US') + ' صنف — مرتبة حسب اسم القطعة';
+  var pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  if(nmState.page > pages) nmState.page = pages; if(nmState.page < 1) nmState.page = 1;
+  var start = (nmState.page - 1) * PAGE;
+  document.querySelector('#nmTable tbody').innerHTML = pageSlice(rows, nmState.page).map(function(r, k){
+    var c = r.c, m = mediaOf(c);
+    return '<tr class="clickable" data-ci="' + r.ci + '"><td class="num">' + (start + k + 1) + '</td><td dir="auto">' + esc(c.name) + '</td><td class="ltr">' + num(c.newsap) + '</td><td class="ltr">' + num(c.vendor) + '</td>'
+      + '<td>' + (m && m.photo ? '✓' : '—') + '</td><td>' + (m && m.datasheet ? '✓' : '—') + '</td><td class="num">' + effStock(c) + '</td><td class="num">' + (c.n_machines || 0).toLocaleString('en-US') + '</td>'
+      + '<td></td></tr>';
+  }).join('') || '<tr><td colspan="9" class="empty">لا توجد نتائج مطابقة</td></tr>';
+  document.querySelectorAll('#nmTable tbody tr.clickable').forEach(function(tr){
+    tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); });
+  });
+  nmState.page = renderPager(document.getElementById('nmPager'), rows.length, nmState.page, function(p){ nmState.page = p; renderNomedia(); });
+}
+['nmMode'].forEach(function(id){ document.getElementById(id).addEventListener('change', function(){ nmState.page = 1; renderNomedia(); }); });
+document.getElementById('nmQuery').addEventListener('input', function(){ nmState.page = 1; renderNomedia(); });
+document.getElementById('nmCsv').addEventListener('click', function(){
+  var rows = (nmState.current || []).map(function(r){
+    var c = r.c, m = mediaOf(c);
+    return [c.name, c.newsap, c.vendor, (m && m.photo) ? 'Yes' : 'No', (m && m.datasheet) ? 'Yes' : 'No', effStock(c), c.n_machines];
+  });
+  downloadCSV('missing-media.csv', ['Name', 'New SAP', 'Vendor Code', 'Has Photo', 'Has Datasheet', 'Stock', 'Machines Count'], rows);
+});
+
 /* ----- Per-machine shortage fix cost ----- */
 function fixCostData(){
   var byMi = {};
@@ -25935,7 +26105,7 @@ function renderAll(){
   renderMetaDates();
   renderDashboard();
   renderWatchlist(); renderOverstock();
-  renderCatalog(); renderByMachine(); renderMhealth(); renderReady(); renderShared(); renderFixCost(); renderRisk(); renderCompare(); renderExtStock(); renderAlerts(); renderPriority(); renderBuy(); renderInvValue(); renderSucc(); renderCritNp(); renderPrLog(); renderChronic();renderWdLog(); renderPr(); renderPcs(); renderSa(); renderInt(); renderSync(); renderLog(); renderQuality(); renderMgmt(); renderHistory(); renderStocktake(); renderMinfill();
+  renderCatalog(); renderByMachine(); renderMhealth(); renderReady(); renderShared(); renderShared0(); renderFixCost(); renderRisk(); renderCompare(); renderExtStock(); renderAlerts(); renderPriority(); renderBuy(); renderInvValue(); renderSucc(); renderCritNp(); renderPrLog(); renderChronic();renderWdLog(); renderPr(); renderPcs(); renderSa(); renderInt(); renderSync(); renderLog(); renderQuality(); renderNomedia(); renderMgmt(); renderHistory(); renderStocktake(); renderMinfill();
   renderHealth(); renderBudget(); renderSavings();
   if(detailState.kind){ detailState.data=getDetailData(detailState.kind); renderDetail(); }
 }
@@ -28428,7 +28598,7 @@ function applyDarkModeFromStorage(){
   subBtns.forEach(function(b){
     b.addEventListener('click', function(){
       subBtns.forEach(function(x){ x.setAttribute('aria-selected', x===b ? 'true':'false'); });
-      ['amps','power','cable'].forEach(function(k){ $('elec-'+k).hidden = (k !== b.dataset.elec); });
+      ['amps','power','cable','starter'].forEach(function(k){ $('elec-'+k).hidden = (k !== b.dataset.elec); });
     });
   });
   /* quick voltage buttons */
@@ -28624,6 +28794,48 @@ function applyDarkModeFromStorage(){
   ['eaKw','eaVolt','eaPf','eaEff','eaPhase'].forEach(function(id){ $(id).addEventListener('input', calcAmps); $(id).addEventListener('change', calcAmps); });
   ['epAmp','epVolt','epPf','epEff','epPhase'].forEach(function(id){ $(id).addEventListener('input', calcPower); $(id).addEventListener('change', calcPower); });
   ['ecAmp','ecLen','ecVolt','ecPf','ecDrop','ecPhase'].forEach(function(id){ $(id).addEventListener('input', calcCable); $(id).addEventListener('change', calcCable); });
+  /* 4) Motor starter sizing: breaker / AC-3 contactor / overload relay.
+     Breaker = first standard size >= 1.25 x FLC; contactor = first
+     standard AC-3 size >= FLC; overload = the standard range containing
+     FLC — when two ranges contain it, the higher one is picked so the
+     setting does not sit at the very top of the dial (same rule as the
+     standalone calculator). */
+  var BRK_SIZES = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 400];
+  var CT_SIZES = [9, 12, 18, 25, 32, 40, 50, 65, 80, 95, 110, 150, 185, 225, 265, 300, 400];
+  var OL_RANGES = [[0.11,0.16],[0.14,0.2],[0.18,0.25],[0.22,0.32],[0.28,0.4],[0.36,0.5],[0.45,0.63],[0.55,0.8],[0.7,1],[0.9,1.3],[1.1,1.6],[1.4,2],[1.8,2.5],[2.2,3.2],[2.8,4],[3.5,5],[4.5,6.3],[5.5,8],[7,10],[9,13],[11,16],[14,20],[17,25],[20,25],[23,32],[28,40],[36,50],[45,63],[57,75],[70,90],[80,100],[90,110],[100,125],[110,150],[125,160],[140,180],[160,200]];
+  function nextSize(sizes, need){
+    for(var i = 0; i < sizes.length; i++){ if(sizes[i] >= need) return sizes[i]; }
+    return null;
+  }
+  function olRange(flc){
+    var pick = null;
+    for(var i = 0; i < OL_RANGES.length; i++){
+      var r = OL_RANGES[i];
+      if(flc >= r[0] && flc <= r[1]) pick = r; /* keep the last (highest) match */
+    }
+    return pick;
+  }
+  function calcStarter(){
+    var kw = num('esKw'), v = num('esVolt'), pf = num('esPf'), eff = num('esEff'), ph = $('esPhase').value;
+    var el = $('esResult');
+    if(!(kw > 0) || !(v > 0) || !(pf > 0 && pf <= 1) || !(eff > 0 && eff <= 1)){ bad(el, 'اكتب قدرة وجهدًا صحيحين، ومعامل قدرة وكفاءة بين 0 و1.'); return; }
+    if($('esUnit').value === 'hp') kw = kw * 0.746;
+    var p = kw * 1000, flc, f;
+    if(ph === '3'){ flc = p / (Math.sqrt(3) * v * pf * eff); f = 'I = P / (√3 × V × cos φ × η) = ' + fmt(p,0) + ' / (1.732 × ' + fmt(v,0) + ' × ' + pf + ' × ' + eff + ')'; }
+    else { flc = p / (v * pf * eff); f = 'I = P / (V × cos φ × η) = ' + fmt(p,0) + ' / (' + fmt(v,0) + ' × ' + pf + ' × ' + eff + ')'; }
+    var brk = nextSize(BRK_SIZES, flc * 1.25);
+    var ct = nextSize(CT_SIZES, flc);
+    var ol = olRange(flc);
+    var h = '<div class="elec-big">' + fmt(flc,2) + ' <span class="unit">أمبير (A) — تيار الحمل الكامل</span></div>'
+      + '<p class="elec-formula">' + f + ' = ' + fmt(flc,2) + ' A</p>'
+      + '<p class="elec-vals">القاطع المقترح: <b dir="ltr">' + (brk ? brk + ' A' : 'أكبر من أكبر مقاس قياسي (400 A) — راجع داتا شيت القاطع') + '</b> (أول مقاس ≥ 1.25 × التيار = ' + fmt(flc * 1.25, 2) + ' A)</p>'
+      + '<p class="elec-vals">الكونتاكتور المقترح (AC-3): <b dir="ltr">' + (ct ? ct + ' A' : 'أكبر من أكبر مقاس قياسي (400 A) — راجع داتا شيت الكونتاكتور') + '</b> (أول مقاس ≥ التيار)</p>'
+      + '<p class="elec-vals">الأوفرلود المقترح: <b dir="ltr">' + (ol ? fmt(ol[0], ol[0] % 1 ? 2 : 0) + '–' + fmt(ol[1], ol[1] % 1 ? 2 : 0) + ' A' : 'أكبر من أكبر مدى قياسي (160–200 A) — راجع داتا شيت الريليه') + '</b>' + (ol ? ' — اضبطه على ' + fmt(flc,2) + ' أمبير' : '') + '</p>'
+      + '<p class="elec-vals">المدخلات: القدرة ' + fmt(kw,2) + ' كيلوواط — الجهد ' + fmt(v,0) + ' فولت — ' + (ph==='3' ? '3 فاز' : '1 فاز') + ' — cos φ = ' + pf + ' — الكفاءة η = ' + eff + '</p>';
+    el.innerHTML = h;
+  }
+  $('elecStarterForm').addEventListener('submit', function(e){ e.preventDefault(); calcStarter(); });
+  ['esKw','esUnit','esVolt','esPf','esEff','esPhase'].forEach(function(id){ $(id).addEventListener('input', calcStarter); $(id).addEventListener('change', calcStarter); });
 })();
 </script>
 
