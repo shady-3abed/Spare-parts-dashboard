@@ -1504,6 +1504,7 @@ try{
       <form class="filters" id="elecCableForm">
         <label>التيار (أمبير)<input type="number" id="ecAmp" min="0" step="any" dir="ltr" style="min-width:120px" placeholder="11"></label>
         <label>طول الكابل (متر)<input type="number" id="ecLen" min="0" step="any" dir="ltr" style="min-width:110px" placeholder="50"></label>
+        <label>الموصل<select id="ecMat"><option value="cu">نحاس (Cu)</option><option value="al">ألمنيوم (Al)</option></select></label>
         <label>الجهد (فولت)<span><input type="number" id="ecVolt" min="0" step="any" dir="ltr" style="min-width:100px" value="380"><span class="vquick"><button type="button" data-vset="ecVolt" data-v="380">380</button><button type="button" data-vset="ecVolt" data-v="220">220</button></span></span></label>
         <label>النوع<select id="ecPhase"><option value="3">3 فاز</option><option value="1">1 فاز</option></select></label>
         <label>معامل القدرة cos φ<input type="number" id="ecPf" min="0" max="1" step="any" dir="ltr" style="min-width:90px" value="0.85"></label>
@@ -1518,6 +1519,7 @@ try{
       <form class="filters" id="elecStarterForm">
         <label>قدرة الموتور<input type="number" id="esKw" min="0" step="any" dir="ltr" style="min-width:120px" placeholder="5.5"></label>
         <label>الوحدة<select id="esUnit"><option value="kw">كيلوواط (kW)</option><option value="hp">حصان (HP)</option></select></label>
+        <label>طريقة البدء<select id="esStartMode"><option value="dol">مباشر (DOL)</option><option value="sd">ستار-دلتا (Star-Delta)</option><option value="soft">سوفت ستارتر</option></select></label>
         <label>الجهد (فولت)<span><input type="number" id="esVolt" min="0" step="any" dir="ltr" style="min-width:100px" value="380"><span class="vquick"><button type="button" data-vset="esVolt" data-v="380">380</button><button type="button" data-vset="esVolt" data-v="220">220</button></span></span></label>
         <label>النوع<select id="esPhase"><option value="3">3 فاز</option><option value="1">1 فاز</option></select></label>
         <label>معامل القدرة cos φ<input type="number" id="esPf" min="0" max="1" step="any" dir="ltr" style="min-width:90px" value="0.85"></label>
@@ -1528,7 +1530,7 @@ try{
       <p class="small">النتيجة استرشادية: القاطع أول مقاس قياسي ≥ 1.25 × تيار الحمل الكامل، والكونتاكتور أول مقاس AC-3 قياسي ≥ التيار، والأوفرلود المدى القياسي الذي يقع فيه التيار (عند تداخل مديين يُختار الأعلى حتى لا يكون الضبط في أقصى المدى). راجع داتا شيت القطع ولوحة بيانات الموتور (Nameplate) قبل الشراء أو التركيب.</p>
     </div>
   
-    <div class="elec-sub" id="elec-transformer">
+    <div class="elec-sub" id="elec-transformer" hidden>
       <form class="filters" id="elecTrForm">
         <label>مجموع الأحمال (كيلوواط kW)<input type="number" id="etKw" min="0" step="any" dir="ltr" style="min-width:130px" placeholder="200"></label>
         <label>معامل الطلب (DF)<input type="number" id="etDf" min="0.1" max="1" step="0.05" dir="ltr" value="0.8" style="min-width:100px"></label>
@@ -28966,6 +28968,128 @@ function applyDarkModeFromStorage(){
     p.id='mpcbNote'; p.className='small'; p.style.marginTop='8px';
     p.textContent='ملاحظة هندسية: قاعدة (1.25 × FLC) تخص قاطع حماية موتور (MPCB) أو قاطع بمنحنى D يتحمل تيار البدء (6–7× FLC)؛ القاطع العادي منحنى C قد يفصل عند بدء المحرك.';
     stForm.appendChild(p);
+  }
+})();
+
+
+
+(function(){
+  // 1) شارة قِدَم البيانات في سطر الحالة إذا مر أكثر من 3 أيام على DATA.generated
+  try{
+    if(DATA && DATA.generated){
+      var gd=Date.parse(DATA.generated+'T12:00:00');
+      var days=Math.floor((Date.now()-gd)/86400000);
+      if(isFinite(days) && days>3){
+        var sb=document.getElementById('liveStatus')||document.getElementById('searchHint');
+        if(sb && !document.getElementById('staleBadge')){
+          var sp=document.createElement('span');
+          sp.id='staleBadge';
+          sp.style.cssText='display:inline-block;margin-inline-start:8px;padding:2px 8px;border-radius:999px;background:#fee2e2;color:#991b1b;font-weight:700;font-size:12px';
+          sp.textContent='⚠️ البيانات قديمة منذ '+days+' يوم';
+          sb.appendChild(sp);
+        }
+      }
+    }
+  }catch(e){}
+
+  // 2) شريط أدوات سريع في الحاسبة: انقل التيار + نسخ النتيجة لواتساب
+  var elecNav=document.querySelector('#view-elec nav');
+  if(elecNav && !document.getElementById('elecQuickTools')){
+    var bar=document.createElement('div');
+    bar.id='elecQuickTools';
+    bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
+    var bMove=document.createElement('button');
+    bMove.type='button'; bMove.className='btn ghost'; bMove.textContent='← انقل التيار للكابل';
+    bMove.onclick=function(){
+      var out=document.getElementById('eaOut');
+      var m=out && out.textContent.match(/([0-9]+(?:\.[0-9]+)?)\s*A/);
+      if(!m){ alert('احسب التيار في التبويب الأول أولاً.'); return; }
+      var ec=document.getElementById('ecAmp');
+      if(ec){ ec.value=m[1]; ec.dispatchEvent(new Event('input',{bubbles:true})); }
+      var cBtn=document.querySelector('#view-elec [data-elec="cable"]');
+      if(cBtn) cBtn.click();
+    };
+    var bCopy=document.createElement('button');
+    bCopy.type='button'; bCopy.className='btn ghost'; bCopy.textContent='📋 نسخ النتيجة لواتساب';
+    bCopy.onclick=async function(){
+      var active=document.querySelector('#view-elec .elec-sub:not([hidden])');
+      var txt=active ? active.innerText.replace(/\n{3,}/g,'\n\n').trim() : '';
+      if(!txt) return;
+      try{ await navigator.clipboard.writeText(txt); bCopy.textContent='✓ تم النسخ لواتساب'; setTimeout(function(){ bCopy.textContent='📋 نسخ النتيجة لواتساب'; },1800); }catch(e){}
+    };
+    bar.appendChild(bMove); bar.appendChild(bCopy);
+    elecNav.after(bar);
+  }
+
+  // 3) دعم ستار-دلتا (Star-Delta) وحساب كونتاكتورات الرئيسي/الدلتا/الستار
+  var sf=document.getElementById('elecStarterForm');
+  if(sf){
+    var sdBox=document.createElement('div'); sdBox.id='sdExtraBox'; sdBox.className='card'; sdBox.style.cssText='margin-top:8px;display:none';
+    sf.after(sdBox);
+    function updateSd(){
+      var mode=(document.getElementById('esStartMode')||{}).value||'dol';
+      if(mode==='dol'){ sdBox.style.display='none'; return; }
+      var kw=parseFloat((document.getElementById('esKw')||{}).value);
+      var unit=(document.getElementById('esUnit')||{}).value||'kw';
+      if(!kw||kw<=0){ sdBox.style.display='none'; return; }
+      var pKw=(unit==='hp')?(kw*0.746):kw;
+      var v=parseFloat((document.getElementById('esVolt')||{}).value)||380;
+      var flc=(pKw*1000)/(1.732*v*0.85*0.9);
+      var CNT=[9,12,18,25,32,40,50,65,80,95,115,150,185,225,265,300,400,500];
+      var pick=function(a){ return CNT.find(function(x){ return x>=a; })||Math.ceil(a); };
+      if(mode==='sd'){
+        var iMain=flc*0.58, iStar=flc*0.33;
+        sdBox.innerHTML='<b>تفصيل تشغيل ستار-دلتا (Star-Delta):</b>'
+          +'<div class="small" style="margin-top:4px">• كونتاكتور رئيسي (Main — 0.58×FLC = '+iMain.toFixed(1)+'A): <b>'+pick(iMain)+' A</b></div>'
+          +'<div class="small">• كونتاكتور دلتا (Delta — 0.58×FLC = '+iMain.toFixed(1)+'A): <b>'+pick(iMain)+' A</b></div>'
+          +'<div class="small">• كونتاكتور ستار (Star — 0.33×FLC = '+iStar.toFixed(1)+'A): <b>'+pick(iStar)+' A</b></div>'
+          +'<div class="small">• ضبط الأوفرلود (على خط الفاز): <b>'+iMain.toFixed(1)+' A</b></div>';
+      }else{
+        sdBox.innerHTML='<b>تفصيل السوفت ستارتر (Soft Starter):</b>'
+          +'<div class="small" style="margin-top:4px">• مقاس السوفت ستارتر المقترح (≥ 1.15×FLC): <b>'+pick(flc*1.15)+' A</b> (للبدء الثقيل اختر مقاساً أعلى درجة)</div>';
+      }
+      sdBox.style.display='block';
+    }
+    sf.addEventListener('submit', function(){ setTimeout(updateSd,20); });
+    var sm=document.getElementById('esStartMode'); if(sm) sm.addEventListener('change', updateSd);
+  }
+
+  // 4) دعم كابل الألمنيوم + الجهد عند الحمل + اقتراح الكابلات المتوازية
+  var cf=document.getElementById('elecCableForm');
+  if(cf){
+    var alBox=document.createElement('div'); alBox.id='alExtraBox'; alBox.className='card'; alBox.style.cssText='margin-top:8px;display:none';
+    cf.after(alBox);
+    function updateCableExtra(){
+      var amp=parseFloat((document.getElementById('ecAmp')||{}).value);
+      var len=parseFloat((document.getElementById('ecLen')||{}).value);
+      var mat=(document.getElementById('ecMat')||{}).value||'cu';
+      var ph=(document.getElementById('ecPhase')||{}).value||'3';
+      var v=parseFloat((document.getElementById('ecVolt')||{}).value)||(ph==='3'?380:220);
+      if(!amp||amp<=0||!len||len<=0){ alBox.style.display='none'; return; }
+      var AL_CAP=[[16,66],[25,87],[35,108],[50,131],[70,166],[95,202],[120,235],[150,270],[185,308],[240,364]];
+      var CU_CAP=[[1.5,19],[2.5,26],[4,35],[6,45],[10,63],[16,85],[25,112],[35,138],[50,168],[70,213],[95,258],[120,299],[150,344],[185,392],[240,461]];
+      var rho=(mat==='al')?0.036:0.0225;
+      var tbl=(mat==='al')?AL_CAP:CU_CAP;
+      var k=(ph==='3')?1.732:2;
+      var single=tbl.find(function(r){ return r[1]>=amp && ((k*len*amp*rho/r[0])/v)*100<=3; });
+      var lines=[];
+      if(single){
+        var dv=(k*len*amp*rho)/single[0];
+        lines.push('<b>'+(mat==='al'?'نتيجة كابل الألمنيوم (Al)':'تفصيل الجهد عند الحمل')+':</b> مقطع <b>'+single[0]+' مم²</b> — الجهد عند الحمل ≈ <b>'+(v-dv).toFixed(1)+' V</b> (هبوط '+dv.toFixed(2)+' V / '+((dv/v)*100).toFixed(2)+'%)');
+      }else{
+        var half=amp/2;
+        var par=tbl.find(function(r){ return r[1]>=half && ((k*len*half*rho/r[0])/v)*100<=3; });
+        if(par){
+          var dv2=(k*len*half*rho)/par[0];
+          lines.push('<b>اقتراح كابلين متوازيين ('+(mat==='al'?'ألمنيوم':'نحاس')+'):</b> <b>2 × '+par[0]+' مم²</b> — الجهد عند الحمل ≈ <b>'+(v-dv2).toFixed(1)+' V</b> (هبوط '+((dv2/v)*100).toFixed(2)+'%)');
+        }else{
+          lines.push('<b>التيار مرتفع جداً:</b> يُنصح بتغذية 3 كابلات متوازية أو بارات نحاسية (Busbar).');
+        }
+      }
+      alBox.innerHTML=lines.join(''); alBox.style.display='block';
+    }
+    cf.addEventListener('submit', function(){ setTimeout(updateCableExtra,20); });
+    var cm=document.getElementById('ecMat'); if(cm) cm.addEventListener('change', updateCableExtra);
   }
 })();
 
