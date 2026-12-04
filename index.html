@@ -28848,7 +28848,7 @@ function applyDarkModeFromStorage(){
   /* 3) Cable size: smallest standard size passing ampacity AND voltage drop.
      Copper/PVC conservative ampacities; ρ = 0.0225 Ω·mm²/m at operating temp.
      ΔV: 1ph = 2·L·I·ρ/A, 3ph = √3·L·I·ρ·cosφ/A */
-  var SIZES = [[1.5,18],[2.5,24],[4,32],[6,41],[10,57],[16,76],[25,101],[35,125],[50,151],[70,192],[95,232],[120,269]];
+  var SIZES = [[1.5,18],[2.5,24],[4,32],[6,41],[10,57],[16,76],[25,101],[35,125],[50,151],[70,192],[95,232],[120,269],[150,309],[185,353],[240,415]];
   var RHO = 0.0225;
   function dropV(a, len, area, ph, pf){
     if(ph === '3') return Math.sqrt(3) * len * a * RHO * pf / area;
