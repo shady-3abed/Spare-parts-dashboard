@@ -481,6 +481,7 @@ try{
     </div>
     <div class="darkbar">
       <label class="dark-toggle" for="darkModeToggle"><input type="checkbox" id="darkModeToggle"> الوضع الداكن</label>
+      <label class="dark-toggle" for="simpleModeToggle" style="margin-inline-start:12px"><input type="checkbox" id="simpleModeToggle"> 📱 عرض مبسّط</label>
     </div>
     <div class="searchbar">
       <input type="search" id="globalSearch" placeholder="ابحث باسم القطعة أو بأي كود: New SAP / SAP / W&H / Lemo / Kampf / رقم PR…" aria-label="بحث شامل">
@@ -29087,9 +29088,92 @@ function applyDarkModeFromStorage(){
         }
       }
       alBox.innerHTML=lines.join(''); alBox.style.display='block';
+      var cuOut=document.getElementById('ecOut'); if(cuOut) cuOut.style.display=(mat==='al')?'none':'';
     }
     cf.addEventListener('submit', function(){ setTimeout(updateCableExtra,20); });
     var cm=document.getElementById('ecMat'); if(cm) cm.addEventListener('change', updateCableExtra);
+  }
+})();
+
+
+
+(function(){
+  // 1) وضع عرض مبسّط للهاتف: يُبقي الكتالوج والتنبيهات والشراء والحاسبة
+  var sm=document.getElementById('simpleModeToggle');
+  if(sm){
+    var KEEP_TABS={'catalog':1,'alerts':1,'buy':1,'elec':1,'bymach':1};
+    function applySimple(on){
+      document.querySelectorAll('nav.tabs button[data-tab], .tabbtn[data-tab]').forEach(function(b){
+        var t=b.dataset.tab;
+        if(!t) return;
+        b.style.display=(on && !KEEP_TABS[t])?'none':'';
+      });
+      try{ localStorage.setItem('dash-simple-mode', on?'1':'0'); }catch(e){}
+    }
+    try{ if(localStorage.getItem('dash-simple-mode')==='1'){ sm.checked=true; applySimple(true); } }catch(e){}
+    sm.addEventListener('change', function(){ applySimple(this.checked); });
+  }
+
+  // 2) جدول موتورات قياسية سريع (0.37 - 315 kW) داخل تبويب القاطع والكونتاكتور
+  var sf=document.getElementById('elecStarterForm');
+  if(sf && !document.getElementById('esStdMotor')){
+    var STD_M=[0.37,0.55,0.75,1.1,1.5,2.2,3,4,5.5,7.5,11,15,18.5,22,30,37,45,55,75,90,110,132,160,200,250,315];
+    var lbl=document.createElement('label');
+    lbl.textContent='موتور قياسي سريع';
+    var sel=document.createElement('select');
+    sel.id='esStdMotor';
+    sel.innerHTML='<option value="">— اختر قدرة قياسية —</option>'+STD_M.map(function(kw){
+      var flc=((kw*1000)/(1.732*380*0.85*0.9)).toFixed(1);
+      return '<option value="'+kw+'">'+kw+' kW (≈ '+flc+' A @ 380V)</option>';
+    }).join('');
+    sel.addEventListener('change', function(){
+      if(!this.value) return;
+      var kIn=document.getElementById('esKw'), uSel=document.getElementById('esUnit');
+      if(uSel) uSel.value='kw';
+      if(kIn){ kIn.value=this.value; kIn.dispatchEvent(new Event('input',{bubbles:true})); }
+      sf.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+    });
+    lbl.appendChild(sel);
+    sf.prepend(lbl);
+  }
+
+  // 3) زر تجهيز عدة صيانة للماكينة في تبويب الماكينات
+  var bmSel=document.getElementById('bymachSelect');
+  if(bmSel && !document.getElementById('machKitBtn')){
+    var kitBtn=document.createElement('button');
+    kitBtn.type='button'; kitBtn.id='machKitBtn'; kitBtn.className='btn ghost';
+    kitBtn.textContent='🧰 تجهيز عدة صيانة للماكينة';
+    kitBtn.style.marginInlineStart='8px';
+    var kitBox=document.createElement('div');
+    kitBox.id='machKitBox'; kitBox.style.marginTop='10px';
+    kitBtn.onclick=function(){
+      if(kitBox.dataset.open==='1'){ kitBox.innerHTML=''; kitBox.dataset.open='0'; return; }
+      var mi=+bmSel.value;
+      var mName=MACHINES[mi]||'';
+      var list=(typeof bymachItems==='function'?bymachItems():[]).slice().sort(function(a,b){ return (b.pcs||0)-(a.pcs||0); }).slice(0,25);
+      kitBox.dataset.open='1';
+      if(!list.length){ kitBox.innerHTML='<div class="card">لا توجد قطع مسجلة لهذه الماكينة.</div>'; return; }
+      var rowsHtml=list.map(function(a){
+        var c=CAT[a.ci]||{};
+        var st=effStock(c);
+        var ok=(st!==null && st>0);
+        return '<tr><td>'+esc(c.newsap||c.vendor||'—')+'</td><td>'+esc(c.name||'')+'</td><td class="ltr">'+(a.pcs||0)+'</td><td class="ltr">'+(st===null?'—':st)+'</td><td style="font-weight:700;color:'+(ok?'#15803d':'#b91c1c')+'">'+(ok?'متوفر ✓':'غير متوفر ⚠️')+'</td></tr>';
+      }).join('');
+      kitBox.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+        +'<b>🧰 قائمة تجهيز عدة صيانة — '+esc(mName)+' (أهم '+list.length+' قطعة حسب PCS)</b>'
+        +'<button type="button" class="btn ghost" id="copyKitBtn">📋 نسخ القائمة</button></div>'
+        +'<div class="table-wrap" style="margin-top:8px"><table><thead><tr><th>الكود</th><th>القطعة</th><th>PCS</th><th>المخزون</th><th>الحالة</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div></div>';
+      var cp=document.getElementById('copyKitBtn');
+      if(cp) cp.onclick=async function(){
+        var lines=['🧰 عدة صيانة الماكينة: '+mName].concat(list.map(function(a,idx){
+          var c=CAT[a.ci]||{}; var st=effStock(c);
+          return (idx+1)+'. ['+(c.newsap||c.vendor||'-')+'] '+(c.name||'')+' — PCS:'+(a.pcs||0)+' | مخزون:'+(st===null?'-':st);
+        }));
+        try{ await navigator.clipboard.writeText(lines.join('\n')); cp.textContent='✓ تم النسخ'; }catch(e){}
+      };
+    };
+    bmSel.parentNode.after(kitBtn);
+    kitBtn.after(kitBox);
   }
 })();
 
