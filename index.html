@@ -41,7 +41,7 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.55;font-size:15px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic","Cairo",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.55;font-size:15px}
 button,select,input{font:inherit;min-height:2.25rem}
 h1{font-size:1.55rem;margin:0 0 .25rem}
 h2{font-size:1.2rem;margin:0 0 .75rem}
@@ -137,7 +137,13 @@ button.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:760px){.grid2{grid-template-columns:1fr}}
 .statusbar{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:8px 0 12px;border:1px solid var(--line)}
-.statusbar div{min-width:2px}
+.statusbar div{min-width:6px}
+dialog{overflow:hidden}
+.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.table-wrap table th,.table-wrap table td{white-space:nowrap}
+.table-wrap table td:nth-child(1),.table-wrap table td:nth-child(2){white-space:normal;min-width:160px}
+.tabs{margin-bottom:14px}
+.kpi .card,.big-pct .card{display:flex;flex-direction:column;justify-content:space-between}
 .legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.88rem}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px;vertical-align:middle}
 .machines{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -419,6 +425,7 @@ body.dark .prog div{background:var(--accent)}
 .backup-actions label{display:flex;flex-direction:column;gap:3px;font-size:.83rem;color:var(--muted)}
 .backup-actions input[type=file]{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
 <script>
@@ -22953,6 +22960,7 @@ function renderCatalog(){
 ['catMachine','catStatus','catSupplier','catPricedOnly','catMedia','catCoverage','catSort'].forEach(function(id){ document.getElementById(id).addEventListener('change', function(){ catState.page=1; renderCatalog(); }); });
 document.getElementById('catQuery').addEventListener('input', function(){ catState.page=1; renderCatalog(); });
 document.getElementById('globalSearch').addEventListener('input', function(){
+  var cq=document.getElementById('catQuery'); if(cq) cq.value='';
   var v=this.value.trim();
   document.getElementById('searchHint').textContent = v ? 'جارٍ البحث في الكتالوج — النتائج في تبويب الكتالوج الموحّد' : 'البحث يشمل الكتالوج الموحّد وكل الأكواد';
   catState.page=1; renderCatalog();
