@@ -28901,7 +28901,7 @@ function applyDarkModeFromStorage(){
      standalone calculator). */
   var BRK_SIZES = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250,315,400];
   var CT_SIZES = [9, 12, 18, 25, 32, 40, 50, 65, 80, 95, 110,115,150, 185, 225, 265, 300, 400];
-  var OL_RANGES = [[0.11,0.16],[0.14,0.2],[0.18,0.25],[0.22,0.32],[0.28,0.4],[0.36,0.5],[0.45,0.63],[0.55,0.8],[0.7,1],[0.9,1.3],[1.1,1.6],[1.4,2],[1.8,2.5],[2.2,3.2],[2.8,4],[3.5,5],[4.5,6.3],[5.5,8],[7,10],[9,13],[11,16],[14,20],[17,25],[20,25],[23,32],[28,40],[36,50],[45,63],[57,75],[70,90],[80,100],[90,110],[100,125],[110,115,150],[125,160],[140,180],[160,200]];
+  var OL_RANGES = [[0.11,0.16],[0.14,0.2],[0.18,0.25],[0.22,0.32],[0.28,0.4],[0.36,0.5],[0.45,0.63],[0.55,0.8],[0.7,1],[0.9,1.3],[1.1,1.6],[1.4,2],[1.8,2.5],[2.2,3.2],[2.8,4],[3.5,5],[4.5,6.3],[5.5,8],[7,10],[9,13],[11,16],[14,20],[17,25],[20,25],[23,32],[28,40],[36,50],[45,63],[57,75],[70,90],[80,100],[90,110],[100,125],[110,150],[125,160],[140,180],[160,200]];
   function nextSize(sizes, need){
     for(var i = 0; i < sizes.length; i++){ if(sizes[i] >= need) return sizes[i]; }
     return null;
@@ -29068,7 +29068,7 @@ function applyDarkModeFromStorage(){
       var v=parseFloat((document.getElementById('ecVolt')||{}).value)||(ph==='3'?380:220);
       if(!amp||amp<=0||!len||len<=0){ alBox.style.display='none'; return; }
       var AL_CAP=[[16,66],[25,87],[35,108],[50,131],[70,166],[95,202],[120,235],[150,270],[185,308],[240,364]];
-      var CU_CAP=[[1.5,19],[2.5,26],[4,35],[6,45],[10,63],[16,85],[25,112],[35,138],[50,168],[70,213],[95,258],[120,299],[150,344],[185,392],[240,461]];
+      var CU_CAP=[[1.5,18],[2.5,24],[4,32],[6,41],[10,57],[16,76],[25,101],[35,125],[50,151],[70,192],[95,232],[120,269],[150,309],[185,353],[240,415]];
       var rho=(mat==='al')?0.036:0.0225;
       var tbl=(mat==='al')?AL_CAP:CU_CAP;
       var k=(ph==='3')?1.732:2;
@@ -29088,7 +29088,7 @@ function applyDarkModeFromStorage(){
         }
       }
       alBox.innerHTML=lines.join(''); alBox.style.display='block';
-      var cuOut=document.getElementById('ecVolt'); if(cuOut) cuOut.style.display=(mat==='al')?'none':'';
+      var cuOut=document.getElementById('ecResult'); if(cuOut) cuOut.style.display=(mat==='al')?'none':'';
     }
     cf.addEventListener('submit', function(){ setTimeout(updateCableExtra,20); });
     var cm=document.getElementById('ecMat'); if(cm) cm.addEventListener('change', updateCableExtra);
