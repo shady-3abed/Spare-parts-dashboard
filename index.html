@@ -467,6 +467,7 @@ try{
       </form>
       <div class="pin-row" id="editActions" hidden>
         <button type="button" class="btn" id="saveChangesBtn">حفظ التعديلات — تنزيل stock-changes.json</button>
+        <button type="button" class="btn" id="sendToInvBtn" style="background:#0f766e;color:#fff">إرسال التعديلات للمخزن المباشر</button>
         <button type="button" class="btn ghost" id="exitEditBtn">إنهاء وضع التعديل</button>
         <span id="chgCount" class="small"></span>
       </div>
@@ -27731,6 +27732,68 @@ document.getElementById('saveChangesBtn').addEventListener('click', function(){
   exportFile('stock-changes.json', JSON.stringify(out, null, 2), 'application/json;charset=utf-8',
     changes.length.toLocaleString('en-US')+' صنف بقيم مطلقة (مخزون وحد أدنى) · '+WITHDRAWALS.length.toLocaleString('en-US')+' عملية سحب — ارفع هذا الملف إلى GitHub لتحديث بيانات الفريق');
 });
+
+document.getElementById('sendToInvBtn').addEventListener('click', async function(){
+  var btn=this, outEl=document.getElementById('chgCount');
+  var changes=Object.keys(CHANGES).map(function(k){ return CHANGES[k]; }).filter(function(c){ return typeof c.stock==='number' && isFinite(c.stock) && c.stock>=0; });
+  if(!changes.length){
+    outEl.textContent='لا توجد تعديلات رصيد لإرسالها بعد — عدّل رصيد صنف أولاً.';
+    return;
+  }
+  var SB_URL='https://qharorkwslpnyfhdvliz.supabase.co';
+  var SB_KEY='sb_publishable_b_1sH4wBl2qUM4oSJfCrWA_reSY8isz';
+  var HDR={'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
+  btn.disabled=true; btn.textContent='جارٍ الإرسال للمخزن...';
+  try{
+    var r=await fetch(SB_URL+'/rest/v1/rpc/inventory_live_team',{method:'POST',headers:HDR,body:'{}'});
+    if(!r.ok) throw new Error('تعذر جلب بيانات المخزن المباشر');
+    var team=await r.json();
+    var items=(team&&team.items)||[], gen=Number(team&&team.generation);
+    if(!items.length||!isFinite(gen)) throw new Error('بيانات المخزن المباشر غير متاحة');
+    var byCode={}, byName={};
+    items.forEach(function(it){
+      (it.newSap||[]).concat(it.searchCodes||[]).forEach(function(code){
+        var k=String(code||'').trim().toLowerCase(); if(k && !byCode[k]) byCode[k]=it;
+      });
+      var nk=String(it.name||'').trim().toLowerCase(); if(nk && !byName[nk]) byName[nk]=it;
+    });
+    var sent=0, skipped=0, missing=0, failed=0;
+    for(var i=0;i<changes.length;i++){
+      var ch=changes[i];
+      var live=null;
+      if(ch.newsap) live=byCode[String(ch.newsap).trim().toLowerCase()]||null;
+      if(!live && ch.name) live=byName[String(ch.name).trim().toLowerCase()]||null;
+      if(!live){ missing++; continue; }
+      var beforeNum=Number(live.stock==null?0:live.stock);
+      var afterNum=Number(ch.stock);
+      if(beforeNum===afterNum){ skipped++; continue; }
+      var row={
+        kind:'stock',
+        item_id:live.id,
+        item_name:live.name||ch.name||'',
+        field:'',
+        before_num:beforeNum,
+        after_num:afterNum,
+        snapshot_generation:gen,
+        reason:'تعديل رصيد من لوحة قطع الغيار',
+        requester:'لوحة قطع الغيار'
+      };
+      var pr=await fetch(SB_URL+'/rest/v1/direct_requests',{method:'POST',headers:HDR,body:JSON.stringify(row)});
+      if(pr.ok) sent++; else failed++;
+    }
+    var parts=[];
+    if(sent) parts.push('تم إرسال '+sent+' تعديل إلى «طلبات الرصيد اليدوية» في موقع المخزن للمراجعة والاعتماد ✓');
+    if(skipped) parts.push(skipped+' مطابق بالفعل');
+    if(missing) parts.push(missing+' غير موجود في المخزن المباشر');
+    if(failed) parts.push(failed+' فشل إرساله');
+    outEl.textContent=parts.join(' · ')||'لم يتم إرسال أي تعديل.';
+  }catch(err){
+    outEl.textContent='تعذر الإرسال للمخزن المباشر: '+(err&&err.message?err.message:'تحقق من الإنترنت');
+  }finally{
+    btn.disabled=false; btn.textContent='إرسال التعديلات للمخزن المباشر';
+  }
+});
+
 document.getElementById('wdSearch').addEventListener('input', function(){ populateWdItems(this.value.trim()); });
 document.getElementById('wdForm').addEventListener('submit', function(e){
   e.preventDefault();
