@@ -20,6 +20,12 @@
 @media (prefers-reduced-motion: reduce){.voice-btn.listening{animation:none}}
 .voice-note{color:var(--red);font-size:.85rem;align-self:center}
 .voice-note:empty{display:none}
+
+.hub-bar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;background:#0f172a;padding:6px 10px;font-size:13px;border-bottom:1px solid #1e293b}
+.hub-bar a{color:#cbd5e1;text-decoration:none;padding:4px 10px;border-radius:999px;font-weight:600;transition:background .15s,color .15s}
+.hub-bar a:hover{background:#1e293b;color:#fff}
+.hub-bar a.on{background:#1d4ed8;color:#fff}
+
 </style>
 <title>لوحة قطع الغيار — Spare Parts Dashboard</title>
 <style>
@@ -428,6 +434,7 @@ body.dark .prog div{background:var(--accent)}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
+<div class="hub-bar noprint" role="navigation" aria-label="التنقل بين تطبيقات المنظومة"><a href="https://shift-report-ahmed.pages.dev/">تقارير الورديات</a><a href="https://team-tasks-ahmed.pages.dev/">مهام الفريق</a><a href="https://inventory-live-deb.pages.dev/">المخزن المباشر</a><a href="https://shady-3abed.github.io/Spare-parts-dashboard/" class="on" aria-current="page">لوحة قطع الغيار</a></div>
 <script>
 /* Dark mode (idea 9): apply the stored choice (spd-dark-mode) to <body>
    before the header and content paint, so there is no light flash. "1"
@@ -22712,7 +22719,61 @@ function mnotesListHtml(name){
   }
   return h+'</ul>';
 }
-function renderMachNotes(mi){
+
+var _SR_FAULTS_CACHE=null, _SR_FAULTS_PROM=null;
+function loadShiftFaultsOnce(){
+  if(_SR_FAULTS_CACHE) return Promise.resolve(_SR_FAULTS_CACHE);
+  if(!_SR_FAULTS_PROM){
+    var SB_URL='https://qharorkwslpnyfhdvliz.supabase.co';
+    var SB_KEY='sb_publishable_b_1sH4wBl2qUM4oSJfCrWA_reSY8isz';
+    _SR_FAULTS_PROM=fetch(SB_URL+'/rest/v1/shift_reports?select=report_date,shift,author_name,fault&order=report_date.desc&limit=250',{
+      headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}
+    }).then(function(r){ return r.ok ? r.json() : []; }).then(function(rows){
+      _SR_FAULTS_CACHE=Array.isArray(rows)?rows:[];
+      return _SR_FAULTS_CACHE;
+    }).catch(function(){ _SR_FAULTS_CACHE=[]; return []; });
+  }
+  return _SR_FAULTS_PROM;
+}
+function renderMachFaults(mi){
+  var notesBox=document.getElementById('machNotesBox');
+  if(!notesBox) return;
+  var box=document.getElementById('machFaultsBox');
+  if(!box){
+    box=document.createElement('div');
+    box.id='machFaultsBox';
+    box.style.marginTop='12px';
+    notesBox.after(box);
+  }
+  var mName=MACHINES[mi];
+  if(!mName){ box.innerHTML=''; return; }
+  box.innerHTML='<div class="card"><div class="small">جارٍ تحميل آخر أعطال الماكينة '+esc(mName)+' من تقارير الورديات...</div></div>';
+  loadShiftFaultsOnce().then(function(rows){
+    var normM=String(mName).trim().toLowerCase().replace(/\s+/g,'');
+    var hits=[];
+    rows.forEach(function(r){
+      (r.fault||[]).forEach(function(f){
+        var fm=String(f.machine||'').trim().toLowerCase().replace(/\s+/g,'');
+        if(fm && (fm===normM || fm.indexOf(normM)!==-1 || normM.indexOf(fm)!==-1)){
+          hits.push({date:r.report_date||'',shift:r.shift||'',author:r.author_name||'',desc:f.desc||'',dur:f.dur||'',action:f.action||''});
+        }
+      });
+    });
+    var top5=hits.slice(0,5);
+    if(!top5.length){
+      box.innerHTML='<div class="card"><b>آخر أعطال الماكينة ('+esc(mName)+')</b><div class="small" style="margin-top:4px">لا توجد أعطال مسجّلة لهذه الماكينة في تقارير الورديات الأخيرة.</div></div>';
+      return;
+    }
+    box.innerHTML='<div class="card"><b>⚠️ آخر '+top5.length+' أعطال مسجّلة على '+esc(mName)+' (من تقارير الورديات)</b>'
+      +'<ul style="margin:8px 0 0;padding-inline-start:18px">'
+      +top5.map(function(h){
+        return '<li style="margin-bottom:6px"><b>'+esc(h.date)+' (وردية '+esc(h.shift)+')</b>: '+esc(h.desc)+(h.dur?' — توقف '+esc(h.dur)+' د':'')+(h.action?' · الإجراء: '+esc(h.action):'')+'</li>';
+      }).join('')
+      +'</ul></div>';
+  });
+}
+
+function renderMachNotes(mi){setTimeout(function(){renderMachFaults(mi);},0);
   var box=document.getElementById('machNotesBox');
   if(!box) return;
   var name=MACHINES[mi];
