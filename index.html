@@ -1528,7 +1528,7 @@ try{
       <p class="small">النتيجة استرشادية: القاطع أول مقاس قياسي ≥ 1.25 × تيار الحمل الكامل، والكونتاكتور أول مقاس AC-3 قياسي ≥ التيار، والأوفرلود المدى القياسي الذي يقع فيه التيار (عند تداخل مديين يُختار الأعلى حتى لا يكون الضبط في أقصى المدى). راجع داتا شيت القطع ولوحة بيانات الموتور (Nameplate) قبل الشراء أو التركيب.</p>
     </div>
   
-    <div class="elec-sub" id="elec-transformer" hidden>
+    <div class="elec-sub" id="elec-transformer">
       <form class="filters" id="elecTrForm">
         <label>مجموع الأحمال (كيلوواط kW)<input type="number" id="etKw" min="0" step="any" dir="ltr" style="min-width:130px" placeholder="200"></label>
         <label>معامل الطلب (DF)<input type="number" id="etDf" min="0.1" max="1" step="0.05" dir="ltr" value="0.8" style="min-width:100px"></label>
@@ -28694,7 +28694,7 @@ function applyDarkModeFromStorage(){
   subBtns.forEach(function(b){
     b.addEventListener('click', function(){
       subBtns.forEach(function(x){ x.setAttribute('aria-selected', x===b ? 'true':'false'); });
-      ['amps','power','cable','starter'].forEach(function(k){ $('elec-'+k).hidden = (k !== b.dataset.elec); });
+      ['amps','power','cable','starter','transformer'].forEach(function(k){ $('elec-'+k).hidden = (k !== b.dataset.elec); });
     });
   });
   /* quick voltage buttons */
