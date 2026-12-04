@@ -1465,6 +1465,7 @@ try{
       <button type="button" role="tab" data-elec="power" aria-selected="false">القدرة من التيار</button>
       <button type="button" role="tab" data-elec="cable" aria-selected="false">مقطع الكابل</button>
       <button type="button" role="tab" data-elec="starter" aria-selected="false">القاطع والكونتاكتور</button>
+      <button type="button" data-elec="transformer" aria-selected="false">حمل المحول (kVA)</button>
     </nav>
 
     <div class="elec-sub" id="elec-amps">
@@ -1526,7 +1527,17 @@ try{
       <div class="elec-result" id="esResult"><p class="small" style="margin:0">اكتب قدرة الموتور واضغط «احسب المقاسات».</p></div>
       <p class="small">النتيجة استرشادية: القاطع أول مقاس قياسي ≥ 1.25 × تيار الحمل الكامل، والكونتاكتور أول مقاس AC-3 قياسي ≥ التيار، والأوفرلود المدى القياسي الذي يقع فيه التيار (عند تداخل مديين يُختار الأعلى حتى لا يكون الضبط في أقصى المدى). راجع داتا شيت القطع ولوحة بيانات الموتور (Nameplate) قبل الشراء أو التركيب.</p>
     </div>
-  </section>
+  
+    <div class="elec-sub" id="elec-transformer" hidden>
+      <form class="filters" id="elecTrForm">
+        <label>مجموع الأحمال (كيلوواط kW)<input type="number" id="etKw" min="0" step="any" dir="ltr" style="min-width:130px" placeholder="200"></label>
+        <label>معامل الطلب (DF)<input type="number" id="etDf" min="0.1" max="1" step="0.05" dir="ltr" value="0.8" style="min-width:100px"></label>
+        <label>معامل القدرة (cosφ)<input type="number" id="etPf" min="0.5" max="1" step="0.01" dir="ltr" value="0.85" style="min-width:100px"></label>
+        <button type="submit" class="btn">احسب المحول</button>
+      </form>
+      <div id="etOut" class="card" style="margin-top:10px"><div class="small">أدخل مجموع الأحمال بالكيلوواط لحساب قدرة المحول المطلوبة (kVA = kW × DF ÷ cosφ) وأقرب مقاس قياسي (50–2500 kVA).</div></div>
+    </div>
+</section>
 
   <footer>
     البيانات مستخرجة من ملف <span class="ltr">All Machines Spareparts Final.xlsm</span> كما هي مسجلة فيه (لقطة 27 نوفمبر 2026). الموقع يعمل بالكامل بدون خادم وبدون اتصال خارجي — كل البحث والفلترة والتصدير يتم داخل المتصفح.
@@ -28264,6 +28275,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
   function applyRemote(remote){
     var keys = ['machines','catalog','usage','stock_analysis','integrity','watchlist','sync_preview','changelog_recent','search_history'];
     for(var i=0;i<keys.length;i++){ if(!remote || !Array.isArray(remote[keys[i]])) return false; }
+    if(remote.generated && DATA && DATA.generated && String(remote.generated) < String(DATA.generated)) return 'same';
     if(JSON.stringify(remote)===JSON.stringify(DATA)) return 'same';
     /* Keep the raw fetched copy on the device BEFORE the merges and the
        local stock changes below mutate it, so a reload restores exactly
@@ -28884,9 +28896,9 @@ function applyDarkModeFromStorage(){
      FLC — when two ranges contain it, the higher one is picked so the
      setting does not sit at the very top of the dial (same rule as the
      standalone calculator). */
-  var BRK_SIZES = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 400];
-  var CT_SIZES = [9, 12, 18, 25, 32, 40, 50, 65, 80, 95, 110, 150, 185, 225, 265, 300, 400];
-  var OL_RANGES = [[0.11,0.16],[0.14,0.2],[0.18,0.25],[0.22,0.32],[0.28,0.4],[0.36,0.5],[0.45,0.63],[0.55,0.8],[0.7,1],[0.9,1.3],[1.1,1.6],[1.4,2],[1.8,2.5],[2.2,3.2],[2.8,4],[3.5,5],[4.5,6.3],[5.5,8],[7,10],[9,13],[11,16],[14,20],[17,25],[20,25],[23,32],[28,40],[36,50],[45,63],[57,75],[70,90],[80,100],[90,110],[100,125],[110,150],[125,160],[140,180],[160,200]];
+  var BRK_SIZES = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250,315,400];
+  var CT_SIZES = [9, 12, 18, 25, 32, 40, 50, 65, 80, 95, 110,115,150, 185, 225, 265, 300, 400];
+  var OL_RANGES = [[0.11,0.16],[0.14,0.2],[0.18,0.25],[0.22,0.32],[0.28,0.4],[0.36,0.5],[0.45,0.63],[0.55,0.8],[0.7,1],[0.9,1.3],[1.1,1.6],[1.4,2],[1.8,2.5],[2.2,3.2],[2.8,4],[3.5,5],[4.5,6.3],[5.5,8],[7,10],[9,13],[11,16],[14,20],[17,25],[20,25],[23,32],[28,40],[36,50],[45,63],[57,75],[70,90],[80,100],[90,110],[100,125],[110,115,150],[125,160],[140,180],[160,200]];
   function nextSize(sizes, need){
     for(var i = 0; i < sizes.length; i++){ if(sizes[i] >= need) return sizes[i]; }
     return null;
@@ -28921,6 +28933,42 @@ function applyDarkModeFromStorage(){
   $('elecStarterForm').addEventListener('submit', function(e){ e.preventDefault(); calcStarter(); });
   ['esKw','esUnit','esVolt','esPf','esEff','esPhase'].forEach(function(id){ $(id).addEventListener('input', calcStarter); $(id).addEventListener('change', calcStarter); });
 })();
+
+
+(function(){
+  var f=document.getElementById('elecTrForm');
+  if(!f) return;
+  var STD=[50,100,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500];
+  f.addEventListener('submit', function(e){
+    e.preventDefault();
+    var kw=parseFloat(document.getElementById('etKw').value);
+    var df=parseFloat(document.getElementById('etDf').value)||0.8;
+    var pf=parseFloat(document.getElementById('etPf').value)||0.85;
+    var out=document.getElementById('etOut');
+    if(!kw||kw<=0||pf<=0||pf>1||df<=0||df>1){
+      out.innerHTML='<div style="color:#b91c1c;font-weight:700">أدخل قيماً صحيحة (kW &gt; 0، معامل الطلب بين 0.1 و1، ومعامل القدرة بين 0.5 و1).</div>';
+      return;
+    }
+    var reqKva=(kw*df)/pf;
+    var pick=STD.find(function(s){ return s>=reqKva; })||null;
+    var loadPct=pick ? (reqKva/pick)*100 : null;
+    var warn=(loadPct!==null && loadPct>90) ? '<div style="color:#b91c1c;font-weight:700;margin-top:6px">⚠️ نسبة التحميل تتجاوز 90% — يُنصح باختيار المقاس القياسي الأعلى لإتاحة هامش توسع وأمان حراري.</div>' : '';
+    var nextPick=(pick && loadPct>90) ? (STD[STD.indexOf(pick)+1]||null) : null;
+    out.innerHTML='<div><b>القدرة الظاهرية المطلوبة:</b> <span class="ltr">'+reqKva.toFixed(2)+' kVA</span></div>'
+      +'<div style="margin-top:4px"><b>أقرب محول قياسي:</b> <span class="ltr">'+(pick ? (pick+' kVA (تحميل '+loadPct.toFixed(2)+'%)') : 'أكبر من 2500 kVA — يلزم محولان متوازيان')+'</span></div>'
+      +(nextPick ? '<div style="margin-top:4px"><b>المقاس الأعلى المقترح:</b> <span class="ltr">'+nextPick+' kVA (تحميل '+((reqKva/nextPick)*100).toFixed(2)+'%)</span></div>' : '')
+      +'<div class="small" style="margin-top:6px">المعادلة: kVA = '+kw+' × '+df+' ÷ '+pf+'</div>'+warn;
+  });
+  // م36: توضيح نوع القاطع لتيار البدء في تبويب القاطع والكونتاكتور
+  var stForm=document.getElementById('elec-starter');
+  if(stForm && !document.getElementById('mpcbNote')){
+    var p=document.createElement('p');
+    p.id='mpcbNote'; p.className='small'; p.style.marginTop='8px';
+    p.textContent='ملاحظة هندسية: قاعدة (1.25 × FLC) تخص قاطع حماية موتور (MPCB) أو قاطع بمنحنى D يتحمل تيار البدء (6–7× FLC)؛ القاطع العادي منحنى C قد يفصل عند بدء المحرك.';
+    stForm.appendChild(p);
+  }
+})();
+
 </script>
 
 </body>
