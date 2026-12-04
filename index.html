@@ -446,7 +446,7 @@ try{
     <div class="datastatus" id="dataStatus" role="status" aria-live="polite">
       <span class="ds-dot" aria-hidden="true"></span>
       <span class="ds-text" id="dataStatusText">البيانات المعروضة: النسخة المدمجة في الصفحة · تاريخ البيانات: 27 نوفمبر 2026</span>
-      <button type="button" class="btn ghost" id="refreshBtn">↻ تحديث البيانات</button>
+      <button type="button" class="btn ghost" id="refreshBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-inline-end:4px" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>تحديث البيانات</button>
     </div>
     <div class="newdata-banner" id="newDataBanner" hidden role="alert">
       <span class="ndb-text" id="newDataText">بيانات جديدة متاحة على GitHub — حدّث لعرض أحدث نسخة.</span>
@@ -27824,7 +27824,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
       /* The button is never disabled: a disabled button swallows taps
          entirely, and a tap on «تحديث البيانات» during a long automatic
          check must still register (it is queued — see loadRemote). */
-      btn.textContent = (mode==='busy') ? 'جارٍ التحديث…' : '↻ تحديث البيانات';
+      btn.innerHTML = (mode==='busy') ? 'جارٍ التحديث…' : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-inline-end:4px" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>تحديث البيانات';
     }
   }
   function statusLive(extra){
