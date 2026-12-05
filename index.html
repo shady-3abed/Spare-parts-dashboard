@@ -28108,7 +28108,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
   function dateStr(){ return DATA.generated ? dayText(DATA.generated) : '—'; }
   function setStatus(mode, html){
     if(box){ box.classList.toggle('live', mode==='live'); box.classList.toggle('busy', mode==='busy'); }
-    if(txt) txt.innerHTML = html;
+    if(txt){ txt.innerHTML = html; if(mode!=='busy' && typeof appendLiveBadge==='function') appendLiveBadge(); }
     if(btn){
       /* The button is never disabled: a disabled button swallows taps
          entirely, and a tap on «تحديث البيانات» during a long automatic
