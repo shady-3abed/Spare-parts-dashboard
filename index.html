@@ -27192,8 +27192,13 @@ function mergePairRows(p, a){
   if(has(a.sap) && String(a.sap)!==String(o.sap)) avAdd(a.sap);
   if(av.length) o.allVendors = av; else delete o.allVendors;
   o.pcs = (Number(p.pcs) || 0) + (Number(a.pcs) || 0);
-  o.stock = (p.stock===undefined ? null : p.stock);
-  o.ext = (p.ext===undefined ? null : p.ext);
+  function sumNum(x, y){
+    var hx = has(x) && !isNaN(Number(x)), hy = has(y) && !isNaN(Number(y));
+    if(!hx && !hy) return null;
+    return (hx ? Number(x) : 0) + (hy ? Number(y) : 0);
+  }
+  o.stock = sumNum(p.stock, a.stock);
+  o.ext = sumNum(p.ext, a.ext);
   if(!has(o.min) && has(a.min)) o.min = a.min;
   if(!has(o.succ) && has(a.succ)) o.succ = a.succ;
   o.prs = mergeUnionArr(p.prs, a.prs);
