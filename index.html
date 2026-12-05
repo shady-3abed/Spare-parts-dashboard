@@ -28348,7 +28348,8 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
             }
           }catch(e){}
         }
-        if(!sameData && !olderData && live){
+        if(!sameData && !olderData){ try{ onRemoteUpdateAvailable(remote); }catch(e){} }
+        if(false){
           /* A newer copy exists on GitHub while already viewing live data: stash it, compute the diff for
              the «سجل التحديثات» tab, and show the update banner instead
              of silently swapping the data under the reader. */
