@@ -28289,7 +28289,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
        local stock changes below mutate it, so a reload restores exactly
        this version instead of falling back to the embedded snapshot. */
     cacheSave(remote);
-    DATA = remote; MACHINES = DATA.machines; CAT = DATA.catalog; USAGE = DATA.usage;
+    DATA = remote; try{ window.__SPD_DATA_DATE = DATA.generated; }catch(e){} MACHINES = DATA.machines; CAT = DATA.catalog; USAGE = DATA.usage;
     RAW_CAT = DATA.catalog; RAW_USAGE = DATA.usage;
     applyCatalogMerges();
     buildIndexes(); buildAlerts(); buildTopPcs(); refreshMediaCounts();
@@ -28348,8 +28348,8 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
             }
           }catch(e){}
         }
-        if(!sameData && !olderData){
-          /* A newer copy exists on GitHub: stash it, compute the diff for
+        if(!sameData && !olderData && live){
+          /* A newer copy exists on GitHub while already viewing live data: stash it, compute the diff for
              the «سجل التحديثات» tab, and show the update banner instead
              of silently swapping the data under the reader. */
           settled = true; clearTimeout(timer);
