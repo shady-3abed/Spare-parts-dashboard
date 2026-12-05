@@ -28556,7 +28556,7 @@ function backupBuild(){
   return {
     version: 1,
     exportedAt: new Date().toISOString(),
-    dataDate: (typeof DATA !== 'undefined' && DATA && DATA.generated) ? DATA.generated : null,
+    dataDate: (typeof DATA !== 'undefined' && DATA && DATA.generated) ? DATA.generated : (window.__SPD_DATA_DATE || (function(){try{var el=document.getElementById('DATA');var d=el&&JSON.parse(el.textContent||'{}');return (d&&d.generated)||null;}catch(e){return null;}})()),
     state: backupCollect()
   };
 }
