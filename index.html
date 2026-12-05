@@ -28585,29 +28585,54 @@ function backupMsg(txt, ok){
   m.textContent = txt || '';
   m.className = 'export-msg ' + (ok === true ? 'ok' : ok === false ? 'err' : '');
 }
+function _bkReadJson(k, fb){
+  try{ var raw = localStorage.getItem(k); if(!raw) return fb; var v = JSON.parse(raw); return (v && typeof v === 'object') ? v : fb; }catch(e){ return fb; }
+}
+function _bkEsc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+}
 function renderBackupSummary(){
   var box = document.getElementById('backupSummary');
   if(!box) return;
-  var notes = (typeof notesAll==='function'?notesAll():{}), noteCount = 0;
-  Object.keys(notes).forEach(function(k){ noteCount += (notes[k] || []).length; });
-  var mnotes = (typeof mnotesAll==='function'?mnotesAll():{}), mnoteCount = 0;
-  Object.keys(mnotes).forEach(function(k){ mnoteCount += (mnotes[k] || []).length; });
+  var notes = (typeof notesAll==='function'?notesAll():_bkReadJson('spd-notes-v1', {})), noteCount = 0;
+  Object.keys(notes).forEach(function(k){ noteCount += Array.isArray(notes[k]) ? notes[k].length : 0; });
+  var mnotes = (typeof mnotesAll==='function'?mnotesAll():_bkReadJson('spd-machine-notes-v1', {})), mnoteCount = 0;
+  Object.keys(mnotes).forEach(function(k){ mnoteCount += Array.isArray(mnotes[k]) ? mnotes[k].length : 0; });
+  var wl = (typeof wlLoad==='function'?wlLoad():_bkReadJson('spd-watchlist-v1', []));
+  var dr = (typeof draftLoad==='function'?draftLoad():_bkReadJson('spd-order-draft-v1', {}));
+  var tp = (typeof tplLoad==='function'?tplLoad():_bkReadJson('spd-order-templates-v1', []));
   var rows = [
-    {n: wlLoad().length, l: 'عنصر في قائمة المراقبة'},
-    {n: Object.keys(draftLoad()).length, l: 'عنصر في مسودة الطلبية'},
-    {n: tplLoad().length, l: 'قالب طلبية محفوظ'},
+    {n: Array.isArray(wl) ? wl.length : 0, l: 'عنصر في قائمة المراقبة'},
+    {n: (dr && typeof dr === 'object') ? Object.keys(dr).length : 0, l: 'عنصر في مسودة الطلبية'},
+    {n: Array.isArray(tp) ? tp.length : 0, l: 'قالب طلبية محفوظ'},
     {n: noteCount, l: 'ملاحظة على الأصناف'},
     {n: mnoteCount, l: 'ملاحظة على الماكينات'}
   ];
   box.innerHTML = rows.map(function(r){
-    return '<div><b>' + r.n.toLocaleString('en-US') + '</b><span>' + esc(r.l) + '</span></div>';
+    return '<div><b>' + r.n.toLocaleString('en-US') + '</b><span>' + _bkEsc(r.l) + '</span></div>';
   }).join('');
 }
 function backupDownload(){
   var obj = backupBuild();
   var n = Object.keys(obj.state).length;
-  exportFile('spare-parts-backup.json', JSON.stringify(obj, null, 2), 'application/json;charset=utf-8',
-    'نسخة احتياطية من حالة اللوحة على هذا الجهاز — ' + n.toLocaleString('en-US') + ' مفتاح محفوظ · تاريخ البيانات: ' + (obj.dataDate || '—'));
+  var txt = JSON.stringify(obj, null, 2);
+  var fname = 'spare-parts-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  if(typeof exportFile === 'function'){
+    exportFile(fname, txt, 'application/json;charset=utf-8',
+      'نسخة احتياطية من حالة اللوحة على هذا الجهاز — ' + n.toLocaleString('en-US') + ' مفتاح محفوظ · تاريخ البيانات: ' + (obj.dataDate || '—'));
+  }else{
+    try{
+      var blob = new Blob([txt], {type:'application/json;charset=utf-8'});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = fname;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+      backupMsg('تم تنزيل ملف النسخة الاحتياطية ✓ (' + n.toLocaleString('en-US') + ' مفتاح)', true);
+    }catch(e){
+      backupMsg('تعذّر تنزيل الملف: ' + (e && e.message ? e.message : ''), false);
+    }
+  }
 }
 function backupRestoreFile(file){
   if(!file) return;
@@ -28630,13 +28655,16 @@ function backupRestoreFile(file){
       backupMsg('ملف النسخة غير صالح', false);
       return;
     }
-    WATCH = wlLoad();
-    DRAFT = draftLoad();
+    try{ if(typeof wlLoad === 'function') WATCH = wlLoad(); }catch(e){}
+    try{ if(typeof draftLoad === 'function') DRAFT = draftLoad(); }catch(e){}
     applyDarkModeFromStorage();
-    renderAll();
-    renderTplList();
+    try{ if(typeof renderAll === 'function') renderAll(); }catch(e){}
+    try{ if(typeof renderTplList === 'function') renderTplList(); }catch(e){}
     renderBackupSummary();
-    backupMsg('تمت الاستعادة — ' + keys.length.toLocaleString('en-US') + ' عناصر', true);
+    backupMsg('تمت الاستعادة بنجاح — ' + keys.length.toLocaleString('en-US') + ' عناصر ✓', true);
+    if(typeof renderAll !== 'function'){
+      setTimeout(function(){ location.reload(); }, 1200);
+    }
   };
   reader.onerror = function(){ backupMsg('ملف النسخة غير صالح', false); };
   reader.readAsText(file);
