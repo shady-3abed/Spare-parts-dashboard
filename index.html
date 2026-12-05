@@ -22225,7 +22225,7 @@ function buildMultiSheetXlsx(sheets){
     var bytes = buildMultiSheetXlsx(sheets);
     var blob = new Blob([bytes], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     var fname = 'RFQ-by-supplier-' + new Date().toISOString().slice(0,10) + '.xlsx';
-    openExportBlob(fname, blob, 'ملف RFQ متعدد الأوراق (' + sups.length + ' مورّد · ' + idxs.length + ' بند) — ورقة مستقلة لكل مورّد جاهزة للإرسال');
+    openExportBlob(fname, blob, 'ملف RFQ متعدد الأوراق (' + sups.length + ' مورّد · ' + totalItems.toLocaleString('en-US') + ' بند) — ورقة مستقلة لكل مورّد جاهزة للإرسال');
   });
 })();
 
@@ -22350,7 +22350,7 @@ function catStats(idxs){
   var pcs=0, withPr=0, withExt=0, machSet={};
   idxs.forEach(function(i){ var c=CAT[i]; pcs+=(c.pcs||0); if(c.prs.length) withPr++; if((c.ext||0)>0) withExt++; c.machines.forEach(function(m){ machSet[m]=1; }); });
   return [
-    {n:totalItems.toLocaleString('en-US'), l:'بند في هذه القائمة'},
+    {n:idxs.length.toLocaleString('en-US'), l:'بند في هذه القائمة'},
     {n:pcs.toLocaleString('en-US'), l:'مجموع PCS لهذه البنود (كل الماكينات)'},
     {n:withPr.toLocaleString('en-US'), l:'بند عليه رقم طلب شراء (PR)'},
     {n:withExt.toLocaleString('en-US'), l:'بند له مخزون خارجي متوفر'},
@@ -27427,6 +27427,7 @@ function applyCatalogMerges(){
    exactly like in applyRemote), then repaint. */
 function refreshAfterMergeChange(){
   applyCatalogMerges();
+  try{ if(typeof window.__spdReapplyLiveOverlay === 'function') window.__spdReapplyLiveOverlay(); }catch(e){}
   buildIndexes(); buildAlerts(); buildTopPcs();
   reapplyLocalChanges();
   renderMergePanel();
@@ -28114,7 +28115,20 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
   var box = document.getElementById('dataStatus');
   var txt = document.getElementById('dataStatusText');
   var btn = document.getElementById('refreshBtn');
-  function dateStr(){ return DATA.generated ? dayText(DATA.generated) : '—'; }
+  function dateStr(){
+    var baseD = DATA.generated ? dayText(DATA.generated) : '—';
+    try{
+      var lr = DATA.dashboard_meta && DATA.dashboard_meta.last_refresh;
+      if(lr && String(lr).slice(0,10) >= String(DATA.generated || '')){
+        var dt = new Date(lr);
+        if(!isNaN(dt)){
+          var hm = dt.toLocaleTimeString('ar-EG-u-nu-latn', {hour:'2-digit', minute:'2-digit', hour12:false});
+          return baseD + ' (' + hm + ')';
+        }
+      }
+    }catch(e){}
+    return baseD;
+  }
   function setStatus(mode, html){
     if(box){ box.classList.toggle('live', mode==='live'); box.classList.toggle('busy', mode==='busy'); }
     if(txt){ txt.innerHTML = html; if(mode!=='busy' && typeof appendLiveBadge==='function') appendLiveBadge(); }
@@ -28206,12 +28220,18 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
       }).then(function(d){ resolve(normalizeData(d)); }, function(err){ if(to) clearTimeout(to); reject(err); });
     });
   }
+  function _dataRank(d){
+    var g = String((d && d.generated) || '');
+    var lr = String((d && d.dashboard_meta && d.dashboard_meta.last_refresh) || '');
+    var pr = (d && d.__srcPrio) ? String(d.__srcPrio) : '0';
+    return g + '|' + lr + '|' + pr;
+  }
   function pickNewest(list){
     var best = null;
     for(var i=0;i<list.length;i++){
       var d = list[i];
       if(!d) continue;
-      if(!best || String(d.generated || '') > String(best.generated || '')) best = d;
+      if(!best || _dataRank(d) > _dataRank(best)) best = d;
     }
     return best;
   }
@@ -28264,7 +28284,8 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
        timeout nor let a stale mirror copy win the race. */
     var promises = SOURCES.map(function(url){
       var ctrl = ('AbortController' in window) ? new AbortController() : null;
-      return fetchJson(url, ctrl).then(function(d){
+      var bustUrl = url + (url.indexOf('?') === -1 ? '?v=' : '&v=') + Date.now();
+      return fetchJson(bustUrl, ctrl).then(function(d){ if(d && typeof d === 'object'){ d.__srcPrio = (url.indexOf('raw.githubusercontent.com') !== -1 || url.indexOf('api.github.com') !== -1) ? 2 : 1; }
         if(!looksValid(d)){
           if(notes) notes.push(hostLabel(url) + ' (fetch): بيانات غير مكتملة');
           throw new Error('بيانات غير مكتملة من ' + url);
@@ -28446,7 +28467,14 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
       if(!liveInvCache || !liveInvCache.generation) return;
       var el = document.getElementById('dataStatusText');
       if(!el) return;
-      var tag = ' · أرصدة حية من المخزن (الجيل ' + liveInvCache.generation + ')';
+      var pubHm = '';
+      try{
+        if(liveInvCache.publishedAt){
+          var pd = new Date(liveInvCache.publishedAt);
+          if(!isNaN(pd)) pubHm = ' · ' + pd.toLocaleTimeString('ar-EG-u-nu-latn', {hour:'2-digit', minute:'2-digit', hour12:false});
+        }
+      }catch(e){}
+      var tag = ' · أرصدة حية من المخزن (الجيل ' + liveInvCache.generation + pubHm + ')';
       if(el.textContent.indexOf('أرصدة حية من المخزن') === -1){
         el.innerHTML = el.innerHTML + '<span style="color:#059669;font-weight:700">' + tag + '</span>';
       }
@@ -28454,7 +28482,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
   }
   function applyLiveInventoryData(team, silent){
     if(!team || !Array.isArray(team.items) || !team.items.length) return 0;
-    liveInvCache = team;
+    liveInvCache = team; window.__spdReapplyLiveOverlay = function(){ if(liveInvCache) applyLiveInventoryData(liveInvCache, true); };
     var bySap = Object.create(null), byCode = Object.create(null), byName = Object.create(null);
     for(var i=0;i<team.items.length;i++){
       var it = team.items[i];
