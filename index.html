@@ -1323,7 +1323,7 @@ try{
     </div>
     <div class="panel">
       <h3 style="margin-top:0">المقارنة مع أحدث نسخة على GitHub</h3>
-      <div id="diffBody"><p class="small" style="margin:0">جارٍ فحص GitHub تلقائياً — لو وُجدت نسخة أجدد من البيانات المعروضة، هيظهر هنا الفرق بينها وبين المعروض (أصناف جديدة، أصناف بقت حرجة، أصناف اتحلّت، وتغيرات مخزون كبيرة) قبل ما تطبّقها من بانر التحديث بالأعلى.</p></div>
+      <div id="diffBody"><p class="small" style="margin:0">جارٍ فحص GitHub تلقائياً — لو وُجدت نسخة أجدد من البيانات المعروضة، هيظهر هنا الفرق بينها وبين المعروض (أصناف جديدة، أصناف بقت حرجة، أصناف اتحلّت، وتغيرات مخزون كبيرة) مع التطبيق التلقائي لأحدث نسخة بالأعلى.</p></div>
     </div>
     <div class="panel">
       <h3 style="margin-top:0">الخط الزمني لتحديثات البيانات</h3>
@@ -22081,9 +22081,10 @@ function buildXlsx(sheetName, headers, rows, widths){
 
 /* ===== Feature 5: Smart Multi-Sheet RFQ Excel Export by Supplier ===== */
 function buildMultiSheetXlsx(sheets){
-  var sst = [], sstIdx = {};
+  var sst = [], sstIdx = {}, sstRefs = 0;
   function addStr(s){
     s = String(s == null ? '' : s);
+    sstRefs++;
     if(Object.prototype.hasOwnProperty.call(sstIdx, s)) return sstIdx[s];
     var id = sst.length; sst.push(s); sstIdx[s] = id; return id;
   }
@@ -22142,7 +22143,7 @@ function buildMultiSheetXlsx(sheets){
     + '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs>'
     + '</styleSheet>';
   var shared = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-    + '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="' + sst.length + '" uniqueCount="' + sst.length + '">'
+    + '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="' + sstRefs + '" uniqueCount="' + sst.length + '">'
     + sst.map(function(s){ return '<si><t xml:space="preserve">' + xlsxEsc(s) + '</t></si>'; }).join('')
     + '</sst>';
   var rIdStyle = sheets.length + 1, rIdSst = sheets.length + 2;
@@ -29153,7 +29154,7 @@ function applyDarkModeFromStorage(){
     var p, f;
     if(ph === '3'){ p = Math.sqrt(3) * v * a * pf * eff; f = 'P = √3 × V × I × cos φ × η = 1.732 × ' + fmt(v,0) + ' × ' + fmt(a,2) + ' × ' + pf + ' × ' + eff; }
     else { p = v * a * pf * eff; f = 'P = V × I × cos φ × η = ' + fmt(v,0) + ' × ' + fmt(a,2) + ' × ' + pf + ' × ' + eff; }
-    var kw = p / 1000, hp = kw / 0.7457;
+    var kw = p / 1000, hp = kw / 0.746;
     el.innerHTML = '<div class="elec-big">' + fmt(kw,2) + ' <span class="unit">كيلوواط (kW)</span> — ' + fmt(hp,2) + ' <span class="unit">حصان (HP)</span></div>'
       + '<p class="elec-formula">' + f + ' = ' + fmt(p,0) + ' W = ' + fmt(kw,2) + ' kW</p>'
       + '<p class="elec-vals">المدخلات: التيار ' + fmt(a,2) + ' أمبير — الجهد ' + fmt(v,0) + ' فولت — ' + (ph==='3' ? '3 فاز' : '1 فاز') + ' — cos φ = ' + pf + ' — الكفاءة η = ' + eff + '</p>';
