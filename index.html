@@ -28426,6 +28426,95 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
     clearTimeout(timer);
     timer = setTimeout(function(){ loadRemote(false); }, d);
   }
+
+  /* ===== Wave 5: Hybrid Live Stock Overlay from inventory-live (Supabase RPC) ===== */
+  var SPD_LIVE_INV_URL = 'https://qharorkwslpnyfhdvliz.supabase.co/rest/v1/rpc/inventory_live_team';
+  var SPD_LIVE_INV_KEY = 'sb_publishable_b_1sH4wBl2qUM4oSJfCrWA_reSY8isz';
+  var liveInvCache = null;
+  function normLiveKey(v){ return String(v==null?'':v).trim().toLowerCase(); }
+  function appendLiveBadge(){
+    try{
+      if(!liveInvCache || !liveInvCache.generation) return;
+      var el = document.getElementById('dataStatusText');
+      if(!el) return;
+      var tag = ' · أرصدة حية من المخزن (الجيل ' + liveInvCache.generation + ')';
+      if(el.textContent.indexOf('أرصدة حية من المخزن') === -1){
+        el.innerHTML = el.innerHTML + '<span style="color:#059669;font-weight:700">' + tag + '</span>';
+      }
+    }catch(e){}
+  }
+  function applyLiveInventoryData(team, silent){
+    if(!team || !Array.isArray(team.items) || !team.items.length) return 0;
+    liveInvCache = team;
+    var bySap = Object.create(null), byCode = Object.create(null), byName = Object.create(null);
+    for(var i=0;i<team.items.length;i++){
+      var it = team.items[i];
+      if(!it || typeof it.stock !== 'number' || !isFinite(it.stock)) continue;
+      if(Array.isArray(it.newSap)){
+        for(var j=0;j<it.newSap.length;j++){
+          var k1 = normLiveKey(it.newSap[j]);
+          if(k1) bySap[k1] = it.stock;
+        }
+      }
+      if(Array.isArray(it.searchCodes)){
+        for(var j2=0;j2<it.searchCodes.length;j2++){
+          var k2 = normLiveKey(it.searchCodes[j2]);
+          if(k2 && byCode[k2] === undefined) byCode[k2] = it.stock;
+        }
+      }
+      var kn = normLiveKey(it.name);
+      if(kn && byName[kn] === undefined) byName[kn] = it.stock;
+    }
+    var matched = 0;
+    var srcList = Array.isArray(RAW_CAT) ? RAW_CAT : (Array.isArray(CAT) ? CAT : []);
+    for(var r=0;r<srcList.length;r++){
+      var c = srcList[r];
+      if(!c) continue;
+      var st = undefined;
+      var ns = normLiveKey(c.newsap);
+      if(ns && bySap[ns] !== undefined) st = bySap[ns];
+      if(st === undefined){
+        var vd = normLiveKey(c.vendor);
+        if(vd && byCode[vd] !== undefined) st = byCode[vd];
+      }
+      if(st === undefined){
+        var sp = normLiveKey(c.sap);
+        if(sp && byCode[sp] !== undefined) st = byCode[sp];
+      }
+      if(st === undefined){
+        var nm = normLiveKey(c.name);
+        if(nm && byName[nm] !== undefined) st = byName[nm];
+      }
+      if(st !== undefined){
+        c.stock = st;
+        c.status = computeStatus(c.stock, (c.min===undefined ? null : c.min));
+        matched++;
+      }
+    }
+    if(matched > 0 && !silent){
+      try{ applyCatalogMerges(); }catch(e){}
+      try{ buildIndexes(); buildAlerts(); buildTopPcs(); }catch(e){}
+      try{ renderWatch(); renderAll(); }catch(e){}
+    }
+    appendLiveBadge();
+    return matched;
+  }
+  function fetchLiveInventoryOverlay(){
+    try{
+      fetch(SPD_LIVE_INV_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': SPD_LIVE_INV_KEY },
+        body: '{}'
+      }).then(function(res){
+        if(!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      }).then(function(team){
+        applyLiveInventoryData(team, false);
+      }).catch(function(){ /* offline or unreachable: keep GitHub/embedded stock gracefully */ });
+    }catch(e){}
+  }
+  setTimeout(fetchLiveInventoryOverlay, 350);
+
   function applyRemote(remote){
     var keys = ['machines','catalog','usage','stock_analysis','integrity','watchlist','sync_preview','changelog_recent','search_history'];
     for(var i=0;i<keys.length;i++){ if(!remote || !Array.isArray(remote[keys[i]])) return false; }
@@ -28450,8 +28539,10 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
     mgLoad(); /* merges.json rides along with every data refresh; a no-op while a fetch is in flight or when the file is absent */
     wdLoad(); /* stock-changes.json (saved withdrawals) rides along too; a missing file just leaves the saved side empty */
     catState.page=1; alState.page=1; pcsState.page=1; saState.page=1; intState.page=1; syncState.page=1; logState.page=1; bymachState.page=1; prioState.page=1; buyState.page=1; qState.page=1;
+    if(liveInvCache){ try{ applyLiveInventoryData(liveInvCache, true); applyCatalogMerges(); buildIndexes(); buildAlerts(); buildTopPcs(); }catch(e){} }
     renderWatch();
     renderAll();
+    setTimeout(appendLiveBadge, 60);
     return 'applied';
   }
   var queuedManual = false;
@@ -28528,6 +28619,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
       if(manual && r === 'applied') statusLive(' — تم التحديث الآن بأحدث بيانات من GitHub.');
       else if(manual) statusLive(' — أنت على أحدث بيانات، لا جديد على GitHub.');
       else statusLive('');
+      if(manual) fetchLiveInventoryOverlay(); else setTimeout(appendLiveBadge, 60);
     }).catch(function(err){
       inFlight = false;
       var diag = '';
