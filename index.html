@@ -22136,7 +22136,7 @@ function buildMultiSheetXlsx(sheets){
   var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
     + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
     + '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>'
-    + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F4E79"/></fgColor></patternFill></fill></fills>'
+    + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F4E79"/></patternFill></fill></fills>'
     + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD0D7DE"/></left><right style="thin"><color rgb="FFD0D7DE"/></right><top style="thin"><color rgb="FFD0D7DE"/></top><bottom style="thin"><color rgb="FFD0D7DE"/></bottom><diagonal/></border></borders>'
     + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
     + '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs>'
@@ -22181,21 +22181,27 @@ function buildMultiSheetXlsx(sheets){
   var btn = document.getElementById('buyRfqXlsx');
   if(!btn) return;
   btn.addEventListener('click', function(){
-    var idxs = (typeof buyState !== 'undefined' && buyState.current && buyState.current.length) ? buyState.current : [];
-    if(!idxs.length){ alert('لا توجد بنود في قائمة الشراء الحالية لتصدير RFQ.'); return; }
-    var groups = {};
-    idxs.forEach(function(ci){
-      var c = CAT[ci]; if(!c) return;
-      var sup = (c.vtype && String(c.vtype).trim()) ? String(c.vtype).trim() : 'أخرى';
-      if(!groups[sup]) groups[sup] = [];
-      var st = effStock(c);
-      var req = (c.min != null && c.min > st) ? Math.max(1, c.min - st) : 1;
-      var pr = (typeof priceOf === 'function') ? priceOf(c) : null;
-      var up = (pr && pr.price) ? Number(pr.price) : '';
-      var tot = (up !== '') ? Math.round(up * req * 100) / 100 : '';
-      var mNames = (c.machines || []).map(function(m){ return MACHINES[m] || m; }).join(', ');
-      groups[sup].push([groups[sup].length + 1, c.name, c.newsap || '', c.vendor || '', st, c.min != null ? c.min : '', req, up, tot, mNames]);
+    var rawGroups = (typeof buyState !== 'undefined' && buyState.current && buyState.current.length) ? buyState.current : [];
+    var groups = {}, totalItems = 0;
+    rawGroups.forEach(function(g){
+      var supName = (g && g.name && String(g.name).trim()) ? String(g.name).trim() : 'أخرى';
+      var list = (g && Array.isArray(g.items)) ? g.items : (typeof g === 'number' ? [{ci:g, req:null}] : []);
+      list.forEach(function(p){
+        var ci = (p && typeof p === 'object') ? p.ci : p;
+        var c = CAT[ci]; if(!c) return;
+        var sup = (g && g.name) ? supName : ((c.vtype && String(c.vtype).trim()) ? String(c.vtype).trim() : 'أخرى');
+        if(!groups[sup]) groups[sup] = [];
+        var st = effStock(c);
+        var req = (p && p.req > 0) ? Number(p.req) : ((c.min != null && c.min > st) ? Math.max(1, c.min - st) : 1);
+        var pr = (typeof priceOf === 'function') ? priceOf(c) : null;
+        var up = (pr && pr.price_usd > 0) ? Number(pr.price_usd) : ((pr && pr.price > 0) ? Number(pr.price) : '');
+        var tot = (up !== '') ? Math.round(up * req * 100) / 100 : '';
+        var mNames = (c.machines || []).map(function(m){ return MACHINES[m] || m; }).join(', ');
+        groups[sup].push([groups[sup].length + 1, c.name, c.newsap || '', c.vendor || '', st, c.min != null ? c.min : '', req, up, tot, mNames]);
+        totalItems++;
+      });
     });
+    if(!totalItems){ alert('لا توجد بنود في قائمة الشراء الحالية لتصدير RFQ.'); return; }
     var sups = Object.keys(groups).sort(function(a, b){ return groups[b].length - groups[a].length; });
     var sumRows = sups.map(function(sup){
       var arr = groups[sup], q = 0, est = 0;
@@ -22344,7 +22350,7 @@ function catStats(idxs){
   var pcs=0, withPr=0, withExt=0, machSet={};
   idxs.forEach(function(i){ var c=CAT[i]; pcs+=(c.pcs||0); if(c.prs.length) withPr++; if((c.ext||0)>0) withExt++; c.machines.forEach(function(m){ machSet[m]=1; }); });
   return [
-    {n:idxs.length.toLocaleString('en-US'), l:'بند في هذه القائمة'},
+    {n:totalItems.toLocaleString('en-US'), l:'بند في هذه القائمة'},
     {n:pcs.toLocaleString('en-US'), l:'مجموع PCS لهذه البنود (كل الماكينات)'},
     {n:withPr.toLocaleString('en-US'), l:'بند عليه رقم طلب شراء (PR)'},
     {n:withExt.toLocaleString('en-US'), l:'بند له مخزون خارجي متوفر'},
@@ -28469,7 +28475,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
       if(kn && byName[kn] === undefined) byName[kn] = it.stock;
     }
     var matched = 0;
-    var srcList = Array.isArray(RAW_CAT) ? RAW_CAT : (Array.isArray(CAT) ? CAT : []);
+    var srcList = Array.isArray(CAT) ? CAT : [];
     for(var r=0;r<srcList.length;r++){
       var c = srcList[r];
       if(!c) continue;
@@ -28495,7 +28501,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
       }
     }
     if(matched > 0 && !silent){
-      try{ applyCatalogMerges(); }catch(e){}
+      try{ reapplyLocalChanges(); }catch(e){}
       try{ buildIndexes(); buildAlerts(); buildTopPcs(); }catch(e){}
       try{ renderWatch(); renderAll(); }catch(e){}
     }
@@ -28542,7 +28548,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
     mgLoad(); /* merges.json rides along with every data refresh; a no-op while a fetch is in flight or when the file is absent */
     wdLoad(); /* stock-changes.json (saved withdrawals) rides along too; a missing file just leaves the saved side empty */
     catState.page=1; alState.page=1; pcsState.page=1; saState.page=1; intState.page=1; syncState.page=1; logState.page=1; bymachState.page=1; prioState.page=1; buyState.page=1; qState.page=1;
-    if(liveInvCache){ try{ applyLiveInventoryData(liveInvCache, true); applyCatalogMerges(); buildIndexes(); buildAlerts(); buildTopPcs(); }catch(e){} }
+    if(liveInvCache){ try{ applyLiveInventoryData(liveInvCache, true); reapplyLocalChanges(); buildIndexes(); buildAlerts(); buildTopPcs(); }catch(e){} }
     renderWatch();
     renderAll();
     setTimeout(appendLiveBadge, 60);
