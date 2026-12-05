@@ -942,6 +942,7 @@ try{
       <label>بحث<input type="search" id="buyQuery" placeholder="اسم أو كود…"></label>
       <button class="btn ghost" id="buyCsv">تصدير CSV</button>
       <button class="btn" id="buyXlsx">تصدير Excel (.xlsx)</button>
+      <button class="btn" id="buyRfqXlsx" title="ملف Excel متعدد الأوراق: ورقة منفصلة لكل مورّد جاهزة لطلب عرض سعر">📑 تصدير RFQ حسب المورّد (.xlsx)</button>
       <button class="btn" id="buyWa">مشاركة على واتساب</button>
       <button class="btn ghost" id="buyCopy">نسخ القائمة</button>
     </div>
@@ -22077,6 +22078,151 @@ function buildXlsx(sheetName, headers, rows, widths){
     {name:'xl/sharedStrings.xml', data:utf8Bytes(shared)}
   ]);
 }
+
+/* ===== Feature 5: Smart Multi-Sheet RFQ Excel Export by Supplier ===== */
+function buildMultiSheetXlsx(sheets){
+  var sst = [], sstIdx = {};
+  function addStr(s){
+    s = String(s == null ? '' : s);
+    if(Object.prototype.hasOwnProperty.call(sstIdx, s)) return sstIdx[s];
+    var id = sst.length; sst.push(s); sstIdx[s] = id; return id;
+  }
+  function colLetter(n){
+    var s = ''; n++;
+    while(n > 0){ var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+    return s;
+  }
+  function safeName(name, used){
+    var clean = String(name || 'Sheet').replace(/[\\\/\?\*\[\]:]/g, '-').trim().slice(0, 28) || 'Sheet';
+    var out = clean, k = 2;
+    while(used[out.toLowerCase()]){ out = clean.slice(0, 25) + '_' + (k++); }
+    used[out.toLowerCase()] = 1;
+    return out;
+  }
+  var usedNames = {}, files = [], wbSheets = [], wbRels = [], ctOverrides = [];
+  sheets.forEach(function(sh, idx){
+    var sNum = idx + 1;
+    var sName = safeName(sh.name, usedNames);
+    var headers = sh.headers || [], rows = sh.rows || [], widths = sh.widths || [];
+    var colsXml = headers.map(function(_, ci){
+      return '<col min="' + (ci+1) + '" max="' + (ci+1) + '" width="' + (widths[ci] || 18) + '" customWidth="1"/>';
+    }).join('');
+    var rXml = [];
+    var hCells = headers.map(function(h, ci){
+      return '<c r="' + colLetter(ci) + '1" t="s" s="1"><v>' + addStr(h) + '</v></c>';
+    }).join('');
+    rXml.push('<row r="1" ht="24" customHeight="1">' + hCells + '</row>');
+    rows.forEach(function(row, ri){
+      var rn = ri + 2;
+      var cells = row.map(function(v, ci){
+        var ref = colLetter(ci) + rn;
+        if(v === null || v === undefined || v === '') return '<c r="' + ref + '" s="2"/>';
+        if(typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '" s="2"><v>' + v + '</v></c>';
+        return '<c r="' + ref + '" t="s" s="2"><v>' + addStr(v) + '</v></c>';
+      }).join('');
+      rXml.push('<row r="' + rn + '">' + cells + '</row>');
+    });
+    var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+      + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      + '<sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews>'
+      + '<cols>' + colsXml + '</cols>'
+      + '<sheetData>' + rXml.join('') + '</sheetData>'
+      + '</worksheet>';
+    files.push({name:'xl/worksheets/sheet' + sNum + '.xml', data:utf8Bytes(xml)});
+    wbSheets.push('<sheet name="' + xlsxEsc(sName) + '" sheetId="' + sNum + '" r:id="rId' + sNum + '"/>');
+    wbRels.push('<Relationship Id="rId' + sNum + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + sNum + '.xml"/>');
+    ctOverrides.push('<Override PartName="/xl/worksheets/sheet' + sNum + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>');
+  });
+  var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>'
+    + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F4E79"/></fgColor></patternFill></fill></fills>'
+    + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD0D7DE"/></left><right style="thin"><color rgb="FFD0D7DE"/></right><top style="thin"><color rgb="FFD0D7DE"/></top><bottom style="thin"><color rgb="FFD0D7DE"/></bottom><diagonal/></border></borders>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs>'
+    + '</styleSheet>';
+  var shared = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    + '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="' + sst.length + '" uniqueCount="' + sst.length + '">'
+    + sst.map(function(s){ return '<si><t xml:space="preserve">' + xlsxEsc(s) + '</t></si>'; }).join('')
+    + '</sst>';
+  var rIdStyle = sheets.length + 1, rIdSst = sheets.length + 2;
+  var wbXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+    + '<sheets>' + wbSheets.join('') + '</sheets></workbook>';
+  var wbRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + wbRels.join('')
+    + '<Relationship Id="rId' + rIdStyle + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+    + '<Relationship Id="rId' + rIdSst + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>'
+    + '</Relationships>';
+  var rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+    + '</Relationships>';
+  var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+    + '<Default Extension="xml" ContentType="application/xml"/>'
+    + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+    + ctOverrides.join('')
+    + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+    + '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>'
+    + '</Types>';
+  return zipStore([
+    {name:'[Content_Types].xml', data:utf8Bytes(contentTypes)},
+    {name:'_rels/.rels', data:utf8Bytes(rootRels)},
+    {name:'xl/workbook.xml', data:utf8Bytes(wbXml)},
+    {name:'xl/_rels/workbook.xml.rels', data:utf8Bytes(wbRelsXml)},
+    {name:'xl/styles.xml', data:utf8Bytes(styles)},
+    {name:'xl/sharedStrings.xml', data:utf8Bytes(shared)}
+  ].concat(files));
+}
+(function(){
+  var btn = document.getElementById('buyRfqXlsx');
+  if(!btn) return;
+  btn.addEventListener('click', function(){
+    var idxs = (typeof buyState !== 'undefined' && buyState.current && buyState.current.length) ? buyState.current : [];
+    if(!idxs.length){ alert('لا توجد بنود في قائمة الشراء الحالية لتصدير RFQ.'); return; }
+    var groups = {};
+    idxs.forEach(function(ci){
+      var c = CAT[ci]; if(!c) return;
+      var sup = (c.vtype && String(c.vtype).trim()) ? String(c.vtype).trim() : 'أخرى';
+      if(!groups[sup]) groups[sup] = [];
+      var st = effStock(c);
+      var req = (c.min != null && c.min > st) ? Math.max(1, c.min - st) : 1;
+      var pr = (typeof priceOf === 'function') ? priceOf(c) : null;
+      var up = (pr && pr.price) ? Number(pr.price) : '';
+      var tot = (up !== '') ? Math.round(up * req * 100) / 100 : '';
+      var mNames = (c.machines || []).map(function(m){ return MACHINES[m] || m; }).join(', ');
+      groups[sup].push([groups[sup].length + 1, c.name, c.newsap || '', c.vendor || '', st, c.min != null ? c.min : '', req, up, tot, mNames]);
+    });
+    var sups = Object.keys(groups).sort(function(a, b){ return groups[b].length - groups[a].length; });
+    var sumRows = sups.map(function(sup){
+      var arr = groups[sup], q = 0, est = 0;
+      arr.forEach(function(r){ q += Number(r[6]) || 0; est += Number(r[8]) || 0; });
+      return [sup, arr.length, q, est ? Math.round(est * 100) / 100 : ''];
+    });
+    var sheets = [{
+      name: 'ملخص RFQ',
+      headers: ['المورّد / الشركة', 'عدد البنود', 'إجمالي الكميات', 'التكلفة التقديرية ($)'],
+      rows: sumRows,
+      widths: [24, 14, 16, 20]
+    }];
+    sups.forEach(function(sup){
+      sheets.push({
+        name: sup,
+        headers: ['#', 'اسم القطعة', 'New SAP', 'كود المورّد', 'الرصيد الحالي', 'الحد الأدنى', 'الكمية المطلوبة', 'سعر تقديري ($)', 'الإجمالي ($)', 'الماكينات'],
+        rows: groups[sup],
+        widths: [6, 44, 14, 18, 13, 12, 14, 15, 15, 28]
+      });
+    });
+    var bytes = buildMultiSheetXlsx(sheets);
+    var blob = new Blob([bytes], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    var fname = 'RFQ-by-supplier-' + new Date().toISOString().slice(0,10) + '.xlsx';
+    openExportBlob(fname, blob, 'ملف RFQ متعدد الأوراق (' + sups.length + ' مورّد · ' + idxs.length + ' بند) — ورقة مستقلة لكل مورّد جاهزة للإرسال');
+  });
+})();
+
 function exportXlsx(filename, sheetName, headers, rows, widths){
   try{
     var bytes = buildXlsx(sheetName, headers, rows, widths);
