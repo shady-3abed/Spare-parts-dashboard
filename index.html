@@ -23212,7 +23212,10 @@ function buildAlerts(){
     if(d) return d;
     return String(CAT[a].name||'').localeCompare(String(CAT[b].name||''));
   });
-  document.getElementById('alertIntro').textContent = 'إجمالي '+ALERTS.length.toLocaleString('en-US')+' بنداً، مرتبة تنازلياً حسب الاحتياج الفعلي (PCS): بنود مخزونها صفر أو تحت الحد الأدنى، إضافة إلى بنود مخزونها غير مسجّل في الشيت ولها احتياج فعلي (PCS أكبر من صفر) — تُعامل هنا كأن مخزونها صفر وتظهر بمخزون 0. البنود ذات المخزون غير المسجّل وبدون احتياج مثبت تبقى خارج القائمة.';
+  var _alCrit = 0, _alBelow = 0, _alNoMin = 0, _totHealthy = 0;
+  ALERTS.forEach(function(i){ var s = CAT[i].status; if(s==='Critical') _alCrit++; else if(s==='Below Min') _alBelow++; else _alNoMin++; });
+  CAT.forEach(function(c){ if(c.status==='Healthy' || c.status==='Reorder Soon') _totHealthy++; });
+  document.getElementById('alertIntro').textContent = 'إجمالي '+ALERTS.length.toLocaleString('en-US')+' بنداً من '+CAT.length.toLocaleString('en-US')+' ('+_alCrit.toLocaleString('en-US')+' حرجة + '+_alBelow.toLocaleString('en-US')+' تحت الحد + '+_alNoMin.toLocaleString('en-US')+' بدون حد ومخزونها صفر أو فارغ باحتياج PCS) · بينما السليمة/الآمنة لها حد أدنى = '+_totHealthy.toLocaleString('en-US')+' بنداً.';
 }
 buildAlerts();
 function extCell(c){
@@ -28778,8 +28781,11 @@ var DARK_KEY = 'spd-dark-mode';
 var BACKUP_KEYS = ['spd-watchlist-v1','spd-order-draft-v1','spd-order-templates-v1','spd-notes-v1','spd-machine-notes-v1','spd-dark-mode'];
 function backupCollect(){
   var state = {}, seen = {};
+  function _isCacheKey(k){
+    return !k || k === 'spd-live-data-v1' || k.indexOf('spd-live-') === 0 || k === 'spd-changelog-v1';
+  }
   function add(k){
-    if(!k || seen[k]) return; seen[k] = 1;
+    if(!k || seen[k] || _isCacheKey(k)) return; seen[k] = 1;
     var raw = null;
     try{ raw = localStorage.getItem(k); }catch(e){}
     if(raw === null || raw === undefined) return;
@@ -28892,6 +28898,7 @@ function backupRestoreFile(file){
     /* Fully validated above — only now is anything written. */
     try{
       keys.forEach(function(k){
+        if(k === 'spd-live-data-v1' || k.indexOf('spd-live-') === 0 || k === 'spd-changelog-v1') return;
         var v = obj.state[k];
         localStorage.setItem(k, (typeof v === 'string') ? v : JSON.stringify(v));
       });
