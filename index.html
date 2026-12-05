@@ -22183,17 +22183,18 @@ function buildMultiSheetXlsx(sheets){
   if(!btn) return;
   btn.addEventListener('click', function(){
     var rawGroups = (typeof buyState !== 'undefined' && buyState.current && buyState.current.length) ? buyState.current : [];
-    var groups = {}, totalItems = 0;
+    var groups = {}, totalItems = 0, skippedZero = 0;
     rawGroups.forEach(function(g){
       var supName = (g && g.name && String(g.name).trim()) ? String(g.name).trim() : 'أخرى';
       var list = (g && Array.isArray(g.items)) ? g.items : (typeof g === 'number' ? [{ci:g, req:null}] : []);
       list.forEach(function(p){
         var ci = (p && typeof p === 'object') ? p.ci : p;
         var c = CAT[ci]; if(!c) return;
-        var sup = (g && g.name) ? supName : ((c.vtype && String(c.vtype).trim()) ? String(c.vtype).trim() : 'أخرى');
-        if(!groups[sup]) groups[sup] = [];
+        if(p && typeof p === 'object' && p.req !== null && p.req !== undefined && Number(p.req) <= 0){ skippedZero++; return; }
         var st = effStock(c);
         var req = (p && p.req > 0) ? Number(p.req) : ((c.min != null && c.min > st) ? Math.max(1, c.min - st) : 1);
+        var sup = (g && g.name) ? supName : ((c.vtype && String(c.vtype).trim()) ? String(c.vtype).trim() : 'أخرى');
+        if(!groups[sup]) groups[sup] = [];
         var pr = (typeof priceOf === 'function') ? priceOf(c) : null;
         var up = (pr && pr.price_usd > 0) ? Number(pr.price_usd) : ((pr && pr.price > 0) ? Number(pr.price) : '');
         var tot = (up !== '') ? Math.round(up * req * 100) / 100 : '';
@@ -22226,7 +22227,10 @@ function buildMultiSheetXlsx(sheets){
     var bytes = buildMultiSheetXlsx(sheets);
     var blob = new Blob([bytes], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     var fname = 'RFQ-by-supplier-' + new Date().toISOString().slice(0,10) + '.xlsx';
-    openExportBlob(fname, blob, 'ملف RFQ متعدد الأوراق (' + sups.length + ' مورّد · ' + totalItems.toLocaleString('en-US') + ' بند) — ورقة مستقلة لكل مورّد جاهزة للإرسال');
+    var _bSup = document.getElementById('buySupplier'), _bQ = document.getElementById('buyQuery');
+    var _isFilt = !!((_bSup && _bSup.value) || (_bQ && _bQ.value && _bQ.value.trim()));
+    var _extra = (_isFilt ? ' · حسب الفلتر الحالي' : '') + (skippedZero ? ' · استُبعد ' + skippedZero.toLocaleString('en-US') + ' بند بكمية 0' : '');
+    openExportBlob(fname, blob, 'ملف RFQ متعدد الأوراق (' + sups.length + ' مورّد · ' + totalItems.toLocaleString('en-US') + ' بند' + _extra + ') — ورقة مستقلة لكل مورّد جاهزة للإرسال');
   });
 })();
 
