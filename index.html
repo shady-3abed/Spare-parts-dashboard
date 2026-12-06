@@ -27360,11 +27360,14 @@ function mergePairRows(p, a){
     if(!hx && !hy) return null;
     return (hx ? Number(x) : 0) + (hy ? Number(y) : 0);
   }
-  o.stock = sumNum(p.stock, a.stock);
+  /* fixes15: الرصيد قيمة مشتركة للصنف وليس كمية تُجمع — زي ext (fixes14):
+     دمج المخزن يعامل الرصيد كحقل تعارض يُختار واحد منه. قيمة الصنف اللي
+     بيفضل (keep) تكسب لو موجودة (حتى لو صفر)، وإلا قيمة الصنف الممتص.
+     جمع pcs فوق لم يتغير (الصف المدمج الحي Contactor معتمد على جمع pcs: 32). */
+  o.stock = has(p.stock) ? p.stock : a.stock;
   /* fixes14 (item 5): ext قيمة مشتركة وليست كمية تُجمع — دمج المخزن يعامل
      ext كحقل تعارض يُختار واحد منه ("الأرصدة والـPCS مش بتتجمع"). قيمة
-     الصنف اللي بيفضل (keep) تكسب لو موجودة، وإلا قيمة الصنف الممتص.
-     جمع pcs/stock فوق لم يتغير (الصف المدمج الحي Contactor معتمد على جمع pcs: 32). */
+     الصنف اللي بيفضل (keep) تكسب لو موجودة، وإلا قيمة الصنف الممتص. */
   o.ext = has(p.ext) ? p.ext : a.ext;
   if(!has(o.min) && has(a.min)) o.min = a.min;
   if(!has(o.succ) && has(a.succ)) o.succ = a.succ;
