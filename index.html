@@ -27335,10 +27335,11 @@ function mergeUnionArr(x, y){
    fit the merged row's own slots is preserved in allVendors (which the
    search checks), so no code is lost; pcs and rows sum; machines union
    (per-machine PCS is summed later, when USAGE is rebuilt); stock and
-   ext are summed (both rows' quantities added together — the same rule
-   the inventory site uses when it merges); min = primary's
-   when set, else the absorbed row's; prs/labels union, deduped; status
-   recomputed from the merged stock/min. */
+   ext are SHARED values, never summed: the coded row's value wins when
+   present (a row without a code has no stock), and when the coded row's
+   value is empty the other row's value is used so a number is never
+   lost; min = primary's when set, else the absorbed row's; prs/labels
+   union, deduped; status recomputed from the merged stock/min. */
 function mergePairRows(p, a){
   function has(v){ return v!==null && v!==undefined && v!==''; }
   var o = cloneCatRow(p);
@@ -27355,20 +27356,14 @@ function mergePairRows(p, a){
   if(has(a.sap) && String(a.sap)!==String(o.sap)) avAdd(a.sap);
   if(av.length) o.allVendors = av; else delete o.allVendors;
   o.pcs = (Number(p.pcs) || 0) + (Number(a.pcs) || 0);
-  function sumNum(x, y){
-    var hx = has(x) && !isNaN(Number(x)), hy = has(y) && !isNaN(Number(y));
-    if(!hx && !hy) return null;
-    return (hx ? Number(x) : 0) + (hy ? Number(y) : 0);
-  }
-  /* fixes15 (round 2): الرصيد المشترك بتاع الصنف اللي ليه كود — الصف اللي
-     من غير كود ماعندوش رصيد أصلاً، فلو الـkeep من غير كود والممتص بكود،
-     ناخد رصيد الممتص. ولو الاتنين من غير كود، قيمة الـkeep (مفيش رصيد).
-     جمع pcs فوق لم يتغير (الصف المدمج الحي Contactor معتمد على جمع pcs: 32). */
+  /* fixes15 (round 3): الرصيد المشترك بتاع الصنف اللي ليه كود — ولو قيمة
+     الصف اللي ليه كود فاضية، ناخد قيمة الصف التاني عشان الرقم مايضيعش
+     (661 صنف رصيدهم فاضي). جمع pcs فوق لم يتغير. */
   function hasCode(c){ return has(c.newsap) || has(c.sap) || has(c.vendor) || (c.allVendors && c.allVendors.length); }
-  o.stock = hasCode(p) ? p.stock : (hasCode(a) ? a.stock : (has(p.stock) ? p.stock : a.stock));
-  /* fixes14 (item 5) + fixes15 (round 2): ext قيمة مشتركة زي الرصيد —
-     بتاعة الصنف اللي ليه كود، مش مجموع. */
-  o.ext = hasCode(p) ? p.ext : (hasCode(a) ? a.ext : (has(p.ext) ? p.ext : a.ext));
+  o.stock = (hasCode(p) && has(p.stock)) ? p.stock : (hasCode(a) && has(a.stock)) ? a.stock : (has(p.stock) ? p.stock : a.stock);
+  /* fixes14 (item 5) + fixes15 (round 3): ext قيمة مشتركة زي الرصيد —
+     بتاعة الصنف اللي ليه كود، ولو فاضية ناخد قيمة الصف التاني. */
+  o.ext = (hasCode(p) && has(p.ext)) ? p.ext : (hasCode(a) && has(a.ext)) ? a.ext : (has(p.ext) ? p.ext : a.ext);
   if(!has(o.min) && has(a.min)) o.min = a.min;
   if(!has(o.succ) && has(a.succ)) o.succ = a.succ;
   o.prs = mergeUnionArr(p.prs, a.prs);
