@@ -27360,15 +27360,15 @@ function mergePairRows(p, a){
     if(!hx && !hy) return null;
     return (hx ? Number(x) : 0) + (hy ? Number(y) : 0);
   }
-  /* fixes15: الرصيد قيمة مشتركة للصنف وليس كمية تُجمع — زي ext (fixes14):
-     دمج المخزن يعامل الرصيد كحقل تعارض يُختار واحد منه. قيمة الصنف اللي
-     بيفضل (keep) تكسب لو موجودة (حتى لو صفر)، وإلا قيمة الصنف الممتص.
+  /* fixes15 (round 2): الرصيد المشترك بتاع الصنف اللي ليه كود — الصف اللي
+     من غير كود ماعندوش رصيد أصلاً، فلو الـkeep من غير كود والممتص بكود،
+     ناخد رصيد الممتص. ولو الاتنين من غير كود، قيمة الـkeep (مفيش رصيد).
      جمع pcs فوق لم يتغير (الصف المدمج الحي Contactor معتمد على جمع pcs: 32). */
-  o.stock = has(p.stock) ? p.stock : a.stock;
-  /* fixes14 (item 5): ext قيمة مشتركة وليست كمية تُجمع — دمج المخزن يعامل
-     ext كحقل تعارض يُختار واحد منه ("الأرصدة والـPCS مش بتتجمع"). قيمة
-     الصنف اللي بيفضل (keep) تكسب لو موجودة، وإلا قيمة الصنف الممتص. */
-  o.ext = has(p.ext) ? p.ext : a.ext;
+  function hasCode(c){ return has(c.newsap) || has(c.sap) || has(c.vendor) || (c.allVendors && c.allVendors.length); }
+  o.stock = hasCode(p) ? p.stock : (hasCode(a) ? a.stock : (has(p.stock) ? p.stock : a.stock));
+  /* fixes14 (item 5) + fixes15 (round 2): ext قيمة مشتركة زي الرصيد —
+     بتاعة الصنف اللي ليه كود، مش مجموع. */
+  o.ext = hasCode(p) ? p.ext : (hasCode(a) ? a.ext : (has(p.ext) ? p.ext : a.ext));
   if(!has(o.min) && has(a.min)) o.min = a.min;
   if(!has(o.succ) && has(a.succ)) o.succ = a.succ;
   o.prs = mergeUnionArr(p.prs, a.prs);
