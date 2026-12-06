@@ -21821,13 +21821,14 @@ function openExportPanel(filename, text, mime, info){
   document.getElementById('exportName').textContent=filename;
   document.getElementById('exportInfo').textContent=info||'';
   document.getElementById('exportText').value=text;
-  setExportLinks();
+  var linksOk=setExportLinks();
   var canShare=shareSupported();
   var sh=document.getElementById('exportShare');
   if(sh) sh.style.display=canShare?'':'none';
   var dlA=document.getElementById('exportDownload');
   if(dlA) dlA.className=canShare?'btn ghost':'btn';
-  exportMsg(canShare
+  if(!linksOk) exportMsg('تعذّر إنشاء رابط التنزيل في هذا المتصفح — «تنزيل الملف» و«فتح الملف في صفحة جديدة» لن يعملا؛ استخدم «حفظ الملف / مشاركته» أو «نسخ البيانات كلها».', false);
+  else exportMsg(canShare
     ? 'الملف جاهز — اضغط «حفظ الملف / مشاركته» واختر الحفظ على الجهاز من قائمة المشاركة. (زر التنزيل المباشر قد يمنعه المتصفح من داخل هذه الصفحة.)'
     : 'الملف جاهز — اضغط «تنزيل الملف» بالأسفل. لو لم يبدأ التنزيل، اضغط «نسخ البيانات كلها» والصقها في ملف بامتداد .csv.', true);
   var dlg=document.getElementById('exportDialog');
@@ -21843,13 +21844,14 @@ function openExportBlob(filename, blob, info){
   document.getElementById('exportName').textContent=filename;
   document.getElementById('exportInfo').textContent=info||'';
   document.getElementById('exportText').value='ملف Excel ثنائي (.xlsx) — محتواه لا يظهر كنص هنا. استخدم «حفظ الملف / مشاركته» أو «تنزيل الملف» بالأسفل لحفظه على الجهاز، وسيفتح مباشرة في Excel أو Google Sheets بتنسيقه الكامل.';
-  setExportLinks();
+  var linksOk=setExportLinks();
   var canShare=shareSupported();
   var sh=document.getElementById('exportShare');
   if(sh) sh.style.display=canShare?'':'none';
   var dlA=document.getElementById('exportDownload');
   if(dlA) dlA.className=canShare?'btn ghost':'btn';
-  exportMsg(canShare
+  if(!linksOk) exportMsg('تعذّر إنشاء رابط التنزيل في هذا المتصفح — «تنزيل الملف» و«فتح الملف في صفحة جديدة» لن يعملا؛ استخدم «حفظ الملف / مشاركته» لحفظ ملف Excel.', false);
+  else exportMsg(canShare
     ? 'ملف Excel جاهز — اضغط «حفظ الملف / مشاركته» واختر الحفظ على الجهاز من قائمة المشاركة. (زر التنزيل المباشر قد يمنعه المتصفح من داخل هذه الصفحة.)'
     : 'ملف Excel جاهز — اضغط «تنزيل الملف» بالأسفل لحفظه على الجهاز.', true);
   var dlg=document.getElementById('exportDialog');
@@ -27332,8 +27334,8 @@ function mergeUnionArr(x, y){
    fit the merged row's own slots is preserved in allVendors (which the
    search checks), so no code is lost; pcs and rows sum; machines union
    (per-machine PCS is summed later, when USAGE is rebuilt); stock and
-   ext take the most-common value of the two rows — with two rows that
-   is the shared value when equal, else the primary's; min = primary's
+   ext are summed (both rows' quantities added together — the same rule
+   the inventory site uses when it merges); min = primary's
    when set, else the absorbed row's; prs/labels union, deduped; status
    recomputed from the merged stock/min. */
 function mergePairRows(p, a){
@@ -27881,6 +27883,12 @@ function exitEditMode(){
 var PIN_LOCK_KEY='spd-pin-lock';
 var PIN_MAX_FAILS=5;
 var PIN_LOCK_MS=15*60*1000;
+/* In-flight guard: checkPin is async (crypto.subtle.digest), so a fast
+   double-submit used to hash one wrong PIN twice toward the 5-fail lock,
+   and a wrong PIN resolving after a correct one could increment the count
+   after it was cleared. While a check is running, further submits are
+   ignored (the flag is cleared in done(), the single exit of checkPin). */
+var pinChecking=false;
 function pinLockRead(){
   try{
     var raw=localStorage.getItem(PIN_LOCK_KEY);
@@ -27921,7 +27929,10 @@ function pinLockRefresh(){
   return false;
 }
 function checkPin(pin){
+  if(pinChecking) return;
+  pinChecking=true;
   function done(ok){
+    pinChecking=false;
     if(ok){ pinLockWrite({fails:0, until:0}); enterEditMode(); return; }
     var st=pinLockRead();
     st.fails=(st.fails||0)+1;
@@ -27959,6 +27970,7 @@ document.getElementById('pinCancel').addEventListener('click', function(){
 document.getElementById('pinForm').addEventListener('submit', function(e){
   e.preventDefault();
   if(pinLockRefresh()) return;
+  if(pinChecking) return;
   document.getElementById('pinError').hidden=true;
   checkPin(document.getElementById('pinInput').value);
 });
@@ -28489,7 +28501,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
   function applyLiveInventoryData(team, silent){
     if(!team || !Array.isArray(team.items) || !team.items.length) return 0;
     liveInvCache = team; window.__spdReapplyLiveOverlay = function(){ if(liveInvCache) applyLiveInventoryData(liveInvCache, true); };
-    var bySap = Object.create(null), byCode = Object.create(null), byName = Object.create(null);
+    var bySap = Object.create(null), byCode = Object.create(null), byName = Object.create(null), ambLiveName = Object.create(null);
     for(var i=0;i<team.items.length;i++){
       var it = team.items[i];
       if(!it || typeof it.stock !== 'number' || !isFinite(it.stock)) continue;
@@ -28506,7 +28518,16 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
         }
       }
       var kn = normLiveKey(it.name);
-      if(kn && byName[kn] === undefined) byName[kn] = it.stock;
+      /* Name-only fallback must never silently pick the FIRST live row's
+         stock when two live rows share a normalized name with different
+         stocks (e.g. the 6 ambiguous names: 'servo motor' and friends).
+         Such a name is dropped from byName, so a catalog row can then
+         match it only by code; same-stock duplicates are harmless (the
+         value is identical either way) and stay. */
+      if(kn){
+        if(byName[kn] === undefined && !ambLiveName[kn]) byName[kn] = it.stock;
+        else if(byName[kn] !== undefined && byName[kn] !== it.stock){ delete byName[kn]; ambLiveName[kn] = 1; }
+      }
     }
     var matched = 0;
     var srcList = Array.isArray(CAT) ? CAT : [];
@@ -29005,7 +29026,10 @@ function applyDarkModeFromStorage(){
 
 <script>
 /* ===== Electrical calculator (حاسبة كهرباء) — fully offline; the in-stock
-   suggestions below read only the page's own embedded #DATA/#PRICES blocks ===== */
+   suggestions below read the live applied data when present (localStorage
+   key spd-live-data-v1 — the last GitHub copy the dashboard applied) and
+   fall back to the page's own embedded #DATA block; #PRICES stays embedded
+   (there is no live price feed) ===== */
 (function(){
   function $(id){ return document.getElementById(id); }
   function num(id){ var v = parseFloat($(id).value); return isFinite(v) ? v : NaN; }
@@ -29029,8 +29053,10 @@ function applyDarkModeFromStorage(){
   function bad(el, msg){ el.innerHTML = '<p class="small" style="margin:0">' + msg + '</p>'; }
 
   /* --- Suggested in-stock parts for the computed current (قطع مقترحة من المخزن) ---
-     Reads the SAME embedded catalog the dashboard itself is built from (the
-     #DATA JSON block; #PRICES for recorded supplier names). A rated current
+     Reads the LIVE catalog when the dashboard has applied one (localStorage
+     key spd-live-data-v1 — the last GitHub copy applied on this device) and
+     falls back to the SAME embedded catalog the dashboard itself is built
+     from (the #DATA JSON block; #PRICES for recorded supplier names). A rated current
      is parsed ONLY from patterns that state it unambiguously: Siemens 3RT
      frame codes (AC-3 at 400 V), Schneider LC1D and Eaton DILM (the number
      in the code IS the AC-3 rating), or a rating written out in the item
@@ -29039,12 +29065,31 @@ function applyDarkModeFromStorage(){
      categories is listed under "راجع المواصفة قبل الاختيار" with NO guessed
      current; items outside the categories never appear. */
   var lastCable = null;
-  var suggCat = null, suggPrices = null;
+  var suggCat = null, suggPrices = null, suggLiveGen = '';
   function escS(s){ return String(s === null || s === undefined ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
   function suggLoad(){
-    if(suggCat) return;
-    try{ suggCat = JSON.parse(document.getElementById('DATA').textContent).catalog || []; }catch(e){ suggCat = []; }
-    try{ suggPrices = JSON.parse(document.getElementById('PRICES').textContent) || {}; }catch(e){ suggPrices = {}; }
+    var liveGen = '';
+    try{
+      var raw = localStorage.getItem('spd-live-data-v1');
+      if(raw){ var gm = raw.match(/"generated"\s*:\s*"([^"]*)"/); liveGen = gm ? gm[1] : ''; }
+    }catch(e){ liveGen = ''; }
+    if(suggCat && liveGen === suggLiveGen) return;
+    var fromLive = false;
+    if(liveGen){
+      try{
+        var ld = JSON.parse(localStorage.getItem('spd-live-data-v1'));
+        if(ld && Array.isArray(ld.catalog)){
+          var eg = '';
+          try{ eg = String(JSON.parse(document.getElementById('DATA').textContent).generated || ''); }catch(e){}
+          if(!eg || String(ld.generated || '') >= eg){ suggCat = ld.catalog; suggLiveGen = String(ld.generated || ''); fromLive = true; }
+        }
+      }catch(e){}
+    }
+    if(!fromLive){
+      try{ suggCat = JSON.parse(document.getElementById('DATA').textContent).catalog || []; }catch(e){ suggCat = []; }
+      suggLiveGen = '';
+    }
+    if(!suggPrices){ try{ suggPrices = JSON.parse(document.getElementById('PRICES').textContent) || {}; }catch(e){ suggPrices = {}; } }
   }
   function suggCategory(name){
     var n = String(name || '').toLowerCase();
@@ -29264,10 +29309,12 @@ function applyDarkModeFromStorage(){
   f.addEventListener('submit', function(e){
     e.preventDefault();
     var kw=parseFloat(document.getElementById('etKw').value);
-    var df=parseFloat(document.getElementById('etDf').value)||0.8;
-    var pf=parseFloat(document.getElementById('etPf').value)||0.85;
+    var dfRaw=parseFloat(document.getElementById('etDf').value);
+    var pfRaw=parseFloat(document.getElementById('etPf').value);
+    var df=isNaN(dfRaw)?0.8:dfRaw;
+    var pf=isNaN(pfRaw)?0.85:pfRaw;
     var out=document.getElementById('etOut');
-    if(!kw||kw<=0||pf<=0||pf>1||df<=0||df>1){
+    if(!kw||kw<=0||pf<0.5||pf>1||df<0.1||df>1){
       out.innerHTML='<div style="color:#b91c1c;font-weight:700">أدخل قيماً صحيحة (kW &gt; 0، معامل الطلب بين 0.1 و1، ومعامل القدرة بين 0.5 و1).</div>';
       return;
     }
@@ -29354,24 +29401,31 @@ function applyDarkModeFromStorage(){
       if(!kw||kw<=0){ sdBox.style.display='none'; return; }
       var pKw=(unit==='hp')?(kw*0.746):kw;
       var v=parseFloat((document.getElementById('esVolt')||{}).value)||380;
-      var flc=(pKw*1000)/(1.732*v*0.85*0.9);
+      var pf=parseFloat((document.getElementById('esPf')||{}).value);
+      var eff=parseFloat((document.getElementById('esEff')||{}).value);
+      if(!(pf>0&&pf<=1)) pf=0.85;
+      if(!(eff>0&&eff<=1)) eff=0.9;
+      var flc=(pKw*1000)/(1.732*v*pf*eff);
       var CNT=[9,12,18,25,32,40,50,65,80,95,115,150,185,225,265,300,400,500];
       var pick=function(a){ return CNT.find(function(x){ return x>=a; })||Math.ceil(a); };
       if(mode==='sd'){
         var iMain=flc*0.58, iStar=flc*0.33;
         sdBox.innerHTML='<b>تفصيل تشغيل ستار-دلتا (Star-Delta):</b>'
+          +'<div class="small">تيار الحمل الكامل FLC = '+flc.toFixed(1)+' A (cos φ = '+pf+'، η = '+eff+')</div>'
           +'<div class="small" style="margin-top:4px">• كونتاكتور رئيسي (Main — 0.58×FLC = '+iMain.toFixed(1)+'A): <b>'+pick(iMain)+' A</b></div>'
           +'<div class="small">• كونتاكتور دلتا (Delta — 0.58×FLC = '+iMain.toFixed(1)+'A): <b>'+pick(iMain)+' A</b></div>'
           +'<div class="small">• كونتاكتور ستار (Star — 0.33×FLC = '+iStar.toFixed(1)+'A): <b>'+pick(iStar)+' A</b></div>'
           +'<div class="small">• ضبط الأوفرلود (على خط الفاز): <b>'+iMain.toFixed(1)+' A</b></div>';
       }else{
         sdBox.innerHTML='<b>تفصيل السوفت ستارتر (Soft Starter):</b>'
+          +'<div class="small">تيار الحمل الكامل FLC = '+flc.toFixed(1)+' A (cos φ = '+pf+'، η = '+eff+')</div>'
           +'<div class="small" style="margin-top:4px">• مقاس السوفت ستارتر المقترح (≥ 1.15×FLC): <b>'+pick(flc*1.15)+' A</b> (للبدء الثقيل اختر مقاساً أعلى درجة)</div>';
       }
       sdBox.style.display='block';
     }
     sf.addEventListener('submit', function(){ setTimeout(updateSd,20); });
     var sm=document.getElementById('esStartMode'); if(sm) sm.addEventListener('change', updateSd);
+    ['esPf','esEff'].forEach(function(id){ var el=document.getElementById(id); if(el){ el.addEventListener('input', updateSd); el.addEventListener('change', updateSd); } });
   }
 
   // 4) دعم كابل الألمنيوم + الجهد عند الحمل + اقتراح الكابلات المتوازية
@@ -29385,20 +29439,22 @@ function applyDarkModeFromStorage(){
       var mat=(document.getElementById('ecMat')||{}).value||'cu';
       var ph=(document.getElementById('ecPhase')||{}).value||'3';
       var v=parseFloat((document.getElementById('ecVolt')||{}).value)||(ph==='3'?380:220);
+      var allowRaw=parseFloat((document.getElementById('ecDrop')||{}).value);
+      var allow=(isFinite(allowRaw)&&allowRaw>0)?allowRaw:3;
       if(!amp||amp<=0||!len||len<=0){ alBox.style.display='none'; return; }
       var AL_CAP=[[16,66],[25,87],[35,108],[50,131],[70,166],[95,202],[120,235],[150,270],[185,308],[240,364]];
       var CU_CAP=[[1.5,18],[2.5,24],[4,32],[6,41],[10,57],[16,76],[25,101],[35,125],[50,151],[70,192],[95,232],[120,269],[150,309],[185,353],[240,415]];
       var rho=(mat==='al')?0.036:0.0225;
       var tbl=(mat==='al')?AL_CAP:CU_CAP;
       var k=(ph==='3')?1.732:2;
-      var single=tbl.find(function(r){ return r[1]>=amp && ((k*len*amp*rho/r[0])/v)*100<=3; });
+      var single=tbl.find(function(r){ return r[1]>=amp && ((k*len*amp*rho/r[0])/v)*100<=allow; });
       var lines=[];
       if(single){
         var dv=(k*len*amp*rho)/single[0];
         lines.push('<b>'+(mat==='al'?'نتيجة كابل الألمنيوم (Al)':'تفصيل الجهد عند الحمل')+':</b> مقطع <b>'+single[0]+' مم²</b> — الجهد عند الحمل ≈ <b>'+(v-dv).toFixed(1)+' V</b> (هبوط '+dv.toFixed(2)+' V / '+((dv/v)*100).toFixed(2)+'%)');
       }else{
         var half=amp/2;
-        var par=tbl.find(function(r){ return r[1]>=half && ((k*len*half*rho/r[0])/v)*100<=3; });
+        var par=tbl.find(function(r){ return r[1]>=half && ((k*len*half*rho/r[0])/v)*100<=allow; });
         if(par){
           var dv2=(k*len*half*rho)/par[0];
           lines.push('<b>اقتراح كابلين متوازيين ('+(mat==='al'?'ألمنيوم':'نحاس')+'):</b> <b>2 × '+par[0]+' مم²</b> — الجهد عند الحمل ≈ <b>'+(v-dv2).toFixed(1)+' V</b> (هبوط '+((dv2/v)*100).toFixed(2)+'%)');
@@ -29411,6 +29467,7 @@ function applyDarkModeFromStorage(){
     }
     cf.addEventListener('submit', function(){ setTimeout(updateCableExtra,20); });
     var cm=document.getElementById('ecMat'); if(cm) cm.addEventListener('change', updateCableExtra);
+    var cd=document.getElementById('ecDrop'); if(cd){ cd.addEventListener('input', updateCableExtra); cd.addEventListener('change', updateCableExtra); }
   }
 })();
 
@@ -29441,8 +29498,12 @@ function applyDarkModeFromStorage(){
     lbl.textContent='موتور قياسي سريع';
     var sel=document.createElement('select');
     sel.id='esStdMotor';
+    var _pf=parseFloat((document.getElementById('esPf')||{}).value);
+    var _eff=parseFloat((document.getElementById('esEff')||{}).value);
+    if(!(_pf>0&&_pf<=1)) _pf=0.85;
+    if(!(_eff>0&&_eff<=1)) _eff=0.9;
     sel.innerHTML='<option value="">— اختر قدرة قياسية —</option>'+STD_M.map(function(kw){
-      var flc=((kw*1000)/(1.732*380*0.85*0.9)).toFixed(1);
+      var flc=((kw*1000)/(1.732*380*_pf*_eff)).toFixed(1);
       return '<option value="'+kw+'">'+kw+' kW (≈ '+flc+' A @ 380V)</option>';
     }).join('');
     sel.addEventListener('change', function(){
