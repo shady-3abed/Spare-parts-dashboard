@@ -27792,7 +27792,7 @@ function reapplyLocalChanges(){
     for(var i=0;i<CAT.length;i++){
       var c=CAT[i];
       if(e.newsap ? String(c.newsap)===String(e.newsap) : c.name===e.name){
-        c.stock=e.stock; c.min=e.min; syncDerived(i); break;
+        if(e.stock!==undefined) c.stock=e.stock; if(e.min!==undefined) c.min=e.min; syncDerived(i); break;
       }
     }
   });
@@ -27998,7 +27998,7 @@ document.getElementById('sendToInvBtn').addEventListener('click', async function
       });
       var nk=String(it.name||'').trim().toLowerCase(); if(nk && !byName[nk]) byName[nk]=it;
     });
-    var sent=0, skipped=0, missing=0, failed=0;
+    var sent=0, skipped=0, missing=0, failed=0, sentKeys=[];
     for(var i=0;i<changes.length;i++){
       var ch=changes[i];
       var live=null;
@@ -28020,10 +28020,10 @@ document.getElementById('sendToInvBtn').addEventListener('click', async function
         requester:'لوحة قطع الغيار'
       };
       var pr=await fetch(SB_URL+'/rest/v1/direct_requests',{method:'POST',headers:HDR,body:JSON.stringify(row)});
-      if(pr.ok) sent++; else failed++;
+      if(pr.ok){ sent++; sentKeys.push(ch.key); } else failed++;
     }
     var parts=[];
-    if(sent && !failed){ try{ CHANGES = {}; if(typeof updateEditSummary==='function') updateEditSummary(); if(typeof updateEditBar==='function') updateEditBar(); }catch(e){} }
+    if(sentKeys.length){ try{ sentKeys.forEach(function(k){ var e=CHANGES[k]; if(!e) return; if(e.min===null||e.min===undefined){ delete CHANGES[k]; } else { delete e.stock; } }); if(typeof updateEditSummary==='function') updateEditSummary(); if(typeof updateEditBar==='function') updateEditBar(); if(typeof renderEditPanel==='function') renderEditPanel(); }catch(e){} }
     if(sent) parts.push('تم إرسال '+sent+' تعديل إلى «طلبات الرصيد اليدوية» في موقع المخزن للمراجعة والاعتماد ✓');
     if(skipped) parts.push(skipped+' مطابق بالفعل');
     if(missing) parts.push(missing+' غير موجود في المخزن المباشر');
