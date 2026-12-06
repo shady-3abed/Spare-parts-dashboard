@@ -28023,6 +28023,7 @@ document.getElementById('sendToInvBtn').addEventListener('click', async function
       if(pr.ok) sent++; else failed++;
     }
     var parts=[];
+    if(sent && !failed){ try{ CHANGES = {}; if(typeof updateEditSummary==='function') updateEditSummary(); if(typeof updateEditBar==='function') updateEditBar(); }catch(e){} }
     if(sent) parts.push('تم إرسال '+sent+' تعديل إلى «طلبات الرصيد اليدوية» في موقع المخزن للمراجعة والاعتماد ✓');
     if(skipped) parts.push(skipped+' مطابق بالفعل');
     if(missing) parts.push(missing+' غير موجود في المخزن المباشر');
