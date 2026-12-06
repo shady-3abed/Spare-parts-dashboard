@@ -27361,7 +27361,11 @@ function mergePairRows(p, a){
     return (hx ? Number(x) : 0) + (hy ? Number(y) : 0);
   }
   o.stock = sumNum(p.stock, a.stock);
-  o.ext = sumNum(p.ext, a.ext);
+  /* fixes14 (item 5): ext قيمة مشتركة وليست كمية تُجمع — دمج المخزن يعامل
+     ext كحقل تعارض يُختار واحد منه ("الأرصدة والـPCS مش بتتجمع"). قيمة
+     الصنف اللي بيفضل (keep) تكسب لو موجودة، وإلا قيمة الصنف الممتص.
+     جمع pcs/stock فوق لم يتغير (الصف المدمج الحي Contactor معتمد على جمع pcs: 32). */
+  o.ext = has(p.ext) ? p.ext : a.ext;
   if(!has(o.min) && has(a.min)) o.min = a.min;
   if(!has(o.succ) && has(a.succ)) o.succ = a.succ;
   o.prs = mergeUnionArr(p.prs, a.prs);
@@ -29384,7 +29388,7 @@ function applyDarkModeFromStorage(){
     var bMove=document.createElement('button');
     bMove.type='button'; bMove.className='btn ghost'; bMove.textContent='← انقل التيار للكابل';
     bMove.onclick=function(){
-      var out=document.getElementById('eaOut');
+      var out=document.getElementById('eaResult');
       var m=out && out.textContent.match(/([0-9]+(?:\.[0-9]+)?)\s*A/);
       if(!m){ alert('احسب التيار في التبويب الأول أولاً.'); return; }
       var ec=document.getElementById('ecAmp');
