@@ -572,7 +572,7 @@ try{
       <div class="item-tools">
         <button type="button" class="btn" id="saveMergesBtn">حفظ الدمج — تنزيل merges.json</button>
       </div>
-      <p class="small">عشان الدمج يثبت لكل الفريق: اضغط «حفظ الدمج» وارفع ملف <span class="ltr">merges.json</span> إلى مجلد <span class="ltr">workbook/</span> في GitHub زي ملف الشيت بالظبط.</p>
+      <p class="small">عشان الدمج يثبت لكل الفريق: اضغط «حفظ الدمج» وارفع ملف <span class="ltr">merges.json</span> إلى جذر ريبو <span class="ltr">Spare-parts-data</span> في GitHub (نفس مكان الملف الحالي).</p>
       <h4 style="margin:.8rem 0 .3rem">أسماء مكررة قابلة للدمج</h4>
       <div id="mergeGroups"></div>
     </div>
@@ -1604,7 +1604,7 @@ try{
       <a class="btn ghost" id="exportOpen" href="#" target="_blank" rel="noopener">فتح الملف في صفحة جديدة</a>
       <button class="btn ghost" id="exportCopy">نسخ البيانات كلها</button>
     </div>
-    <p class="small" style="margin:0 0 8px">لو ضغطت «تنزيل الملف» ولم يحدث أي شيء، فالمتصفح يمنع التنزيل من داخل هذه الصفحة — اضغط «حفظ الملف / مشاركته» واختر من قائمة المشاركة حفظه على الجهاز أو إرساله لنفسك. أو اضغط «نسخ البيانات كلها» والصقها في ملف نصي واحفظه بامتداد <span class="ltr">.csv</span> — وسيفتح في Excel مباشرة.</p>
+    <p class="small" id="exportHint" style="margin:0 0 8px">لو ضغطت «تنزيل الملف» ولم يحدث أي شيء، فالمتصفح يمنع التنزيل من داخل هذه الصفحة — اضغط «حفظ الملف / مشاركته» واختر من قائمة المشاركة حفظه على الجهاز أو إرساله لنفسك. أو اضغط «نسخ البيانات كلها» والصقها في ملف نصي واحفظه بنفس اسم الملف وامتداده الظاهر فوق.</p>
     <textarea class="export-text" id="exportText" dir="ltr" readonly aria-label="محتوى الملف المُصدَّر"></textarea>
     <p class="export-msg" id="exportMsg" role="status"></p>
   </div>
@@ -21840,6 +21840,12 @@ function exportMsg(txt, ok){
   var m=document.getElementById('exportMsg');
   m.textContent=txt||''; m.className='export-msg '+(ok===true?'ok':ok===false?'err':'');
 }
+function saveExtHint(){
+  var f=(exportState.filename||''); var ext=f.slice(f.lastIndexOf('.')+1).toLowerCase();
+  if(ext==='csv') return 'بامتداد .csv ليفتح في Excel';
+  if(ext==='json') return 'بامتداد .json';
+  return 'بنفس اسم الملف وامتداده';
+}
 function shareSupported(){
   try{
     if(!navigator.share || !navigator.canShare) return false;
@@ -21848,6 +21854,8 @@ function shareSupported(){
 }
 function openExportPanel(filename, text, mime, info){
   exportState = {filename:filename, text:text, mime:mime, url:'', blob:null};
+  var hintEl=document.getElementById('exportHint');
+  if(hintEl) hintEl.textContent='لو ضغطت «تنزيل الملف» ولم يحدث أي شيء، فالمتصفح يمنع التنزيل من داخل هذه الصفحة — اضغط «حفظ الملف / مشاركته» واختر من قائمة المشاركة حفظه على الجهاز أو إرساله لنفسك. أو اضغط «نسخ البيانات كلها» والصقها في ملف نصي واحفظه '+saveExtHint()+'.';
   document.getElementById('exportName').textContent=filename;
   document.getElementById('exportInfo').textContent=info||'';
   document.getElementById('exportText').value=text;
@@ -21860,7 +21868,7 @@ function openExportPanel(filename, text, mime, info){
   if(!linksOk) exportMsg('تعذّر إنشاء رابط التنزيل في هذا المتصفح — «تنزيل الملف» و«فتح الملف في صفحة جديدة» لن يعملا؛ استخدم «حفظ الملف / مشاركته» أو «نسخ البيانات كلها».', false);
   else exportMsg(canShare
     ? 'الملف جاهز — اضغط «حفظ الملف / مشاركته» واختر الحفظ على الجهاز من قائمة المشاركة. (زر التنزيل المباشر قد يمنعه المتصفح من داخل هذه الصفحة.)'
-    : 'الملف جاهز — اضغط «تنزيل الملف» بالأسفل. لو لم يبدأ التنزيل، اضغط «نسخ البيانات كلها» والصقها في ملف بامتداد .csv.', true);
+    : 'الملف جاهز — اضغط «تنزيل الملف» بالأسفل. لو لم يبدأ التنزيل، اضغط «نسخ البيانات كلها» والصقها في ملف نصي واحفظه '+saveExtHint()+'.', true);
   var dlg=document.getElementById('exportDialog');
   if(typeof dlg.showModal==='function'){ if(!dlg.open) dlg.showModal(); } else { dlg.setAttribute('open',''); }
 }
@@ -21921,14 +21929,14 @@ function downloadCSV(filename, headers, rows){
   document.getElementById('exportCopy').addEventListener('click', function(){
     if(exportState.blob){ exportMsg('هذا ملف Excel ثنائي (.xlsx) فلا يُنسخ كنص — استخدم «حفظ الملف / مشاركته» أو «تنزيل الملف» لحفظه على الجهاز.', false); return; }
     var ta=document.getElementById('exportText');
-    function done(){ exportMsg('تم نسخ البيانات كلها إلى الحافظة — الصقها في ملف نصي واحفظه بامتداد .csv ليفتح في Excel.', true); }
+    function done(){ exportMsg('تم نسخ البيانات كلها إلى الحافظة — الصقها في ملف نصي واحفظه '+saveExtHint()+'.', true); }
     function fallback(){
       ta.focus(); ta.select();
       try{ ta.setSelectionRange(0, ta.value.length); }catch(e){}
       var ok=false;
       try{ ok=document.execCommand('copy'); }catch(e){}
       if(ok) done();
-      else exportMsg('النص محدّد الآن بالكامل — انسخه من لوحة المفاتيح أو قائمة اللمس، ثم الصقه في ملف واحفظه بامتداد .csv.', false);
+      else exportMsg('النص محدّد الآن بالكامل — انسخه من لوحة المفاتيح أو قائمة اللمس، ثم الصقه في ملف واحفظه '+saveExtHint()+'.', false);
     }
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(exportState.text).then(done, fallback);
@@ -27483,8 +27491,8 @@ openDeepLink();
    exports), and removing the merge restores the original rows exactly.
    Creating/removing merges requires edit mode (PIN), like stock edits.
    Persistence mirrors stock-changes.json: «حفظ الدمج» downloads
-   merges.json through the export panel for upload to the repo's
-   workbook/ folder; the page also reads merges.json back from the repo
+   merges.json through the export panel for upload to the repo root
+   (Spare-parts-data); the page also reads merges.json back from the repo
    through the same channels as changelog.json (mgLoad below), falling
    back to the embedded MERGES block when the file is absent. */
 /* Merge key format (merges.json entries {keep, absorb}):
@@ -27857,7 +27865,7 @@ function renderMergePanel(){
 var saveMergesBtn = document.getElementById('saveMergesBtn');
 if(saveMergesBtn) saveMergesBtn.addEventListener('click', function(){
   exportFile('merges.json', JSON.stringify(MERGES, null, 2), 'application/json;charset=utf-8',
-    MERGES.length.toLocaleString('en-US') + ' عملية دمج ({keep, absorb} — كل دمج بين صفين بنفس الاسم وكودَي مورّد مختلفين من مورّدين مختلفين؛ المفتاح هو New SAP أو الاسم|كود المورّد، وللصفوف اللي من غير أي كود خالص بصمة من الاسم والماكينات والمواضع والـ PCS) — ارفع هذا الملف إلى مجلد workbook في GitHub عشان الدمج يثبت لكل الفريق');
+    MERGES.length.toLocaleString('en-US') + ' عملية دمج ({keep, absorb} — كل دمج بين صفين بنفس الاسم وكودَي مورّد مختلفين من مورّدين مختلفين؛ المفتاح هو New SAP أو الاسم|كود المورّد، وللصفوف اللي من غير أي كود خالص بصمة من الاسم والماكينات والمواضع والـ PCS) — ارفع هذا الملف إلى جذر ريبو Spare-parts-data في GitHub عشان الدمج يثبت لكل الفريق');
 });
 /* ----- merges.json from the repo (same channels as changelog.json) -----
    When the repo carries merges.json it replaces the embedded copy —
