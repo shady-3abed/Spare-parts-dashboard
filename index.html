@@ -345,6 +345,14 @@ input.count-num{width:150px;padding:8px 12px;border:2px solid var(--accent);bord
 .walk-actions label{display:flex;flex-direction:column;gap:3px;font-size:.83rem;color:var(--muted)}
 .diff-pos{color:var(--green);font-weight:700}
 .diff-neg{color:var(--red);font-weight:700}
+/* ===== Ideas batch 2 — idea 6: ready WhatsApp message per supplier ===== */
+.wa-supplier{border-top:1px solid var(--line);padding:12px 0}
+.wa-supplier:first-of-type{border-top:0}
+.wa-supplier-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.wa-supplier-head .wa-supplier-meta{color:var(--muted);font-size:.9rem}
+.wa-text{white-space:pre-wrap;word-break:break-word;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0;font:inherit;font-size:.92rem;line-height:1.7;max-height:320px;overflow:auto}
+/* ===== Ideas batch 2 — idea 10: monthly stock-variance report ===== */
+.var-src{color:var(--muted);font-size:.88rem}
 .draft-bar{background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:12px 14px;margin:0 0 14px;box-shadow:var(--shadow)}
 .draft-bar .draft-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .draft-subs{display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:8px;font-size:.88rem;color:var(--muted)}
@@ -525,6 +533,7 @@ try{
       <button role="tab" data-tab="mgmt" data-group="reports" aria-selected="false">تقرير الإدارة</button>
       <button role="tab" data-tab="invvalue" data-group="reports" aria-selected="false">قيمة المخزون</button>
       <button role="tab" data-tab="history" data-group="reports" aria-selected="false">سجل التحديثات</button>
+      <button role="tab" data-tab="variance" data-group="reports" aria-selected="false">تغيّر المخزون الشهري</button>
       <button role="tab" data-tab="chronic" data-group="reports" aria-selected="false">النواقص المزمنة</button>
       <button role="tab" data-tab="wdlog" data-group="reports" aria-selected="false">سجل السحوبات</button>
       <button role="tab" data-tab="reports" data-group="reports" aria-selected="false">التقارير</button>
@@ -946,6 +955,7 @@ try{
       <button class="btn" id="buyWa">مشاركة على واتساب</button>
       <button class="btn ghost" id="buyCopy">نسخ القائمة</button>
     </div>
+    <div id="buyWaPanel"></div>
     <div class="draft-bar" id="draftBar">
       <div id="draftSummary"></div>
       <div class="draft-actions">
@@ -1329,6 +1339,25 @@ try{
       <h3 style="margin-top:0">الخط الزمني لتحديثات البيانات</h3>
       <div id="changelogBody"><p class="small" style="margin:0">جارٍ تحميل سجل التحديثات من GitHub…</p></div>
     </div>
+  </section>
+
+  <!-- ===== Monthly stock variance (ideas batch 2 — idea 10) ===== -->
+  <section class="view" id="view-variance">
+    <h2>تغيّر المخزون الشهري — أول الشهر وآخره والفرق لكل صنف</h2>
+    <p class="count-note">مقارنة مخزون كل صنف بين أول الشهر وآخره، من لقطات شهرية (<span class="ltr">snapshots/YYYY-MM.json</span>) بيحفظها الـ GitHub Action مع أول رفع شيت في كل شهر: لقطة أول الشهر هي أول تشغيل في الشهر، ولقطة آخره هي أول تشغيل في الشهر اللي بعده — ولو الشهر الحالي لسه مخلّصش، آخره هو البيانات الحية المعروضة دلوقتي. المخزون غير المسجّل يُعامل كصفر، زي باقي اللوحة.</p>
+    <div class="filters">
+      <label>الشهر<select id="varMonth"></select></label>
+      <label><input type="checkbox" id="varChangedOnly" checked> المتغيرة فقط</label>
+      <label>بحث<input type="search" id="varQuery" placeholder="اسم أو كود…"></label>
+      <button class="btn ghost" id="varCsv">تصدير CSV</button>
+      <button class="btn ghost" id="varRetry" hidden>إعادة تحميل القائمة</button>
+    </div>
+    <p class="count-note" id="varCount"></p>
+    <div class="kv" id="varStats"></div>
+    <p class="small var-src" id="varSrc"></p>
+    <div id="varBody"><p class="small">جارٍ تحميل قائمة اللقطات الشهرية…</p></div>
+    <div class="pager" id="varPager"></div>
+    <p class="small">لقطة الشهر بتتحفظ تلقائياً من الـ GitHub Action مع أول رفع شيت في الشهر — لو مفيش لقطات لسه، التبويب ده هيبدأ يعرض بيانات بعد أول شهر كامل من رفع نسخة الـ workflow المحدَّثة.</p>
   </section>
 
   <!-- ===== Chronic shortages: items critical across more than one update ===== -->
@@ -23918,6 +23947,7 @@ function renderBuy(){
   buyState.page=renderPager(document.getElementById('buyPager'), flat.length, buyState.page, function(p){ buyState.page=p; renderBuy(); });
   renderBuySummary();
   buyState.current=groups;
+  renderBuyWaPanel(groups);
 }
 document.getElementById('buySupplier').addEventListener('change', function(){ buyState.page=1; renderBuy(); });
 document.getElementById('buyQuery').addEventListener('input', function(){ buyState.page=1; renderBuy(); });
@@ -23976,6 +24006,44 @@ document.getElementById('prioWa').addEventListener('click', function(){ openWhat
 document.getElementById('prioCopy').addEventListener('click', function(){ copyPlainText(priorityWaText(), this, 'shortages.txt'); });
 document.getElementById('buyWa').addEventListener('click', function(){ openWhatsApp(buyWaText()); });
 document.getElementById('buyCopy').addEventListener('click', function(){ copyPlainText(buyWaText(), this, 'purchase-by-supplier.txt'); });
+
+/* ===== Ideas batch 2 — idea 6: ready WhatsApp message per supplier =====
+   One ready-to-send message per supplier in the current buy list, reusing
+   the same grouping (buyFiltered — so it follows the supplier filter and
+   the search box), the same item lines (waItemLine) and the same price
+   totals (buyGroupCost) as the whole-list WhatsApp text. The RFQ export
+   is untouched. Each message is capped at WA_CAP items, like buyWaText. */
+function supplierWaText(g){
+  var gc=buyGroupCost(g);
+  var head=fmtDay(new Date().toISOString())+' · '+g.items.length.toLocaleString('en-US')+' بنداً · إجمالي كمية الطلب المقترحة: '+g.req.toLocaleString('en-US');
+  if(gc.cost>0) head+=' · إجمالي التكلفة التقديرية: $'+fmtMoney(gc.cost);
+  if(gc.unpriced) head+=' · '+gc.unpriced.toLocaleString('en-US')+' بند بلا سعر مسجل — مستثنى من التكلفة';
+  var lines=['*طلب شراء — '+g.name+'*', head, ''];
+  var shown=0;
+  g.items.forEach(function(p){ if(shown<WA_CAP){ lines.push(waItemLine(p, shown)); shown++; } });
+  if(g.items.length>WA_CAP) lines.push('…و '+(g.items.length-WA_CAP).toLocaleString('en-US')+' بنداً إضافياً — القائمة الكاملة في لوحة قطع الغيار.');
+  return lines.join('\n');
+}
+function renderBuyWaPanel(groups){
+  var el=document.getElementById('buyWaPanel');
+  if(!el) return;
+  if(!groups || !groups.length){
+    el.innerHTML='<div class="panel"><h3 style="margin-top:0">رسائل واتساب جاهزة لكل مورّد</h3><p class="small" style="margin:0">لا توجد نواقص في قائمة الشراء حالياً — أول ما يظهر صنف ناقص، هتظهر هنا رسالة واتساب جاهزة لكل مورّد.</p></div>';
+    return;
+  }
+  var h='<div class="panel"><h3 style="margin-top:0">رسائل واتساب جاهزة لكل مورّد</h3><p class="small">نص جاهز للإرسال لكل مورّد في قائمة الشراء الحالية — نفس تجميع الجدول أعلاه (حسب فلتر المورّد والبحث). انسخ رسالة المورّد والصقها في واتساب.</p>';
+  groups.forEach(function(g, gi){
+    h+='<div class="wa-supplier"><div class="wa-supplier-head"><b><span class="ltr">'+esc(g.name)+'</span></b><span class="wa-supplier-meta">'+g.items.length.toLocaleString('en-US')+' بنداً · كمية الطلب المقترحة '+g.req.toLocaleString('en-US')+'</span><button type="button" class="btn" data-wa-supplier="'+gi+'">📋 نسخ رسالة المورّد</button></div><pre class="wa-text" dir="auto">'+esc(supplierWaText(g))+'</pre></div>';
+  });
+  h+='</div>';
+  el.innerHTML=h;
+  el.querySelectorAll('[data-wa-supplier]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var g=groups[+b.dataset.waSupplier];
+      if(g) copyPlainText(supplierWaText(g), b, 'order-supplier-'+(+b.dataset.waSupplier+1)+'.txt');
+    });
+  });
+}
 
 /* ===== Editable order draft (buy tab) =====
    A checkbox + editable order quantity per buy-list row. The draft is
@@ -26340,7 +26408,7 @@ function renderAll(){
   renderMetaDates();
   renderDashboard();
   renderWatchlist(); renderOverstock();
-  renderCatalog(); renderByMachine(); renderMhealth(); renderReady(); renderShared(); renderShared0(); renderFixCost(); renderRisk(); renderCompare(); renderExtStock(); renderAlerts(); renderPriority(); renderBuy(); renderInvValue(); renderSucc(); renderCritNp(); renderPrLog(); renderChronic();renderWdLog(); renderPr(); renderPcs(); renderSa(); renderInt(); renderSync(); renderLog(); renderQuality(); renderNomedia(); renderMgmt(); renderHistory(); renderMinfill();
+  renderCatalog(); renderByMachine(); renderMhealth(); renderReady(); renderShared(); renderShared0(); renderFixCost(); renderRisk(); renderCompare(); renderExtStock(); renderAlerts(); renderPriority(); renderBuy(); renderInvValue(); renderSucc(); renderCritNp(); renderPrLog(); renderChronic();renderWdLog(); renderPr(); renderPcs(); renderSa(); renderInt(); renderSync(); renderLog(); renderQuality(); renderNomedia(); renderMgmt(); renderHistory(); renderVariance(); renderMinfill();
   renderHealth(); renderBudget(); renderSavings();
   if(detailState.kind){ detailState.data=getDetailData(detailState.kind); renderDetail(); }
 }
@@ -26611,6 +26679,213 @@ function renderChangelog(){
   }).join('') + '</ul>';
 }
 function renderHistory(){ renderDiff(); renderChangelog(); renderNewAlerts(); }
+
+/* ===== Ideas batch 2 — idea 10: monthly stock-variance report =====
+   Source: snapshots/YYYY-MM.json in the Spare-parts-data repo — each file
+   is a verbatim copy of website_data.json saved by the GitHub Action on
+   the FIRST run of its month (start-of-month state), never overwritten.
+   Variance for month M = snapshot(M+1) minus snapshot(M); for the
+   current month the end is the live catalog on screen, and for a past
+   month whose next snapshot has not appeared yet the live catalog is
+   used as an approximate end and labelled as such. The month list comes
+   from the GitHub API directory listing, with the jsDelivr flat file
+   list and a JSONP directory listing as fallbacks (the same channels
+   the changelog loader uses). Until the workflow draft is uploaded and
+   a first snapshot month completes, the tab honestly shows the empty
+   state instead of inventing data. */
+var VAR={state:'loading', months:[], month:'', start:null, end:null, endLabel:'', endNote:'', rows:[], page:1, _started:false};
+function varMonthKey(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2); }
+function varNextMonth(ym){ var y=+ym.slice(0,4), m=+ym.slice(5,7); if(m===12) return (y+1)+'-01'; return y+'-'+('0'+(m+1)).slice(-2); }
+function varIsMonthName(n){ return /^\d{4}-\d{2}\.json$/.test(n); }
+function varStockCell(v){ return (v===null||v===undefined)?'—':Number(v).toLocaleString('en-US'); }
+/* Pure variance math (also exercised by the offline sims): keyed by
+   itemKey — the same identity the dashboard's own diff uses — null stock
+   counts as 0 (effStock). Added items have no start, removed items have
+   no end; both count as changed. */
+function varianceRows(startCat, endCat){
+  var sMap={}, eMap={};
+  (startCat||[]).forEach(function(c){ var k=itemKey(c); if(!(k in sMap)) sMap[k]=c; });
+  (endCat||[]).forEach(function(c){ var k=itemKey(c); if(!(k in eMap)) eMap[k]=c; });
+  var rows=[];
+  Object.keys(eMap).forEach(function(k){
+    var e=eMap[k], s=sMap[k];
+    rows.push({key:k, name:e.name, code:(e.newsap||e.vendor||''), start:(s? s.stock : null), end:e.stock, delta:effStock(e)-(s? effStock(s) : 0), added:!s, removed:false});
+  });
+  Object.keys(sMap).forEach(function(k){
+    if(k in eMap) return;
+    var s=sMap[k];
+    rows.push({key:k, name:s.name, code:(s.newsap||s.vendor||''), start:s.stock, end:null, delta:0-effStock(s), added:false, removed:true});
+  });
+  rows.sort(function(a,b){
+    var da=Math.abs(a.delta), db=Math.abs(b.delta);
+    if(db!==da) return db-da;
+    return String(a.name||'').localeCompare(String(b.name||''));
+  });
+  return rows;
+}
+function varFetchSnapshot(ym){
+  var urls=[
+    'https://raw.githubusercontent.com/shady-3abed/Spare-parts-data/main/snapshots/'+ym+'.json',
+    'https://cdn.jsdelivr.net/gh/shady-3abed/Spare-parts-data@main/snapshots/'+ym+'.json',
+    'https://raw.githack.com/shady-3abed/Spare-parts-data/main/snapshots/'+ym+'.json'
+  ];
+  return new Promise(function(resolve, reject){
+    var done=false, left=urls.length;
+    function fail(){ left--; if(left<=0 && !done) reject(new Error('تعذّر تحميل اللقطة')); }
+    urls.forEach(function(u){
+      clFetchOne(u).then(function(d){
+        if(done) return;
+        if(d && Array.isArray(d.catalog)){ done=true; resolve(d); } else fail();
+      }, fail);
+    });
+  });
+}
+function varListMonths(){
+  var api='https://api.github.com/repos/shady-3abed/Spare-parts-data/contents/snapshots';
+  function fromApi(d){
+    if(!Array.isArray(d)) return null;
+    var ms=d.filter(function(e){ return e && e.type==='file' && varIsMonthName(e.name); }).map(function(e){ return e.name.slice(0,7); });
+    return ms.length? ms : null;
+  }
+  function fromJsDelivr(d){
+    if(!d || !Array.isArray(d.files)) return null;
+    var ms=[];
+    d.files.forEach(function(f){
+      var m=/^\/snapshots\/(\d{4}-\d{2})\.json$/.exec(f.name||'');
+      if(m) ms.push(m[1]);
+    });
+    return ms.length? ms : null;
+  }
+  return clFetchOne(api).then(fromApi).then(function(ms){
+    if(ms) return ms;
+    return clFetchOne('https://data.jsdelivr.com/v1/packages/gh/shady-3abed/Spare-parts-data@main?structure=flat').then(fromJsDelivr);
+  }).then(function(ms){
+    if(ms) return ms;
+    return clJsonp(api, 15000).then(function(resp){
+      var d=(resp && resp.data) ? resp.data : resp;
+      var out=fromApi(d);
+      if(!out) throw new Error('لا توجد لقطات');
+      return out;
+    });
+  });
+}
+function varLoad(){
+  if(VAR._started) return;
+  VAR._started=true;
+  VAR.state='loading';
+  varListMonths().then(function(months){
+    months.sort().reverse();
+    VAR.months=months;
+    if(!months.length){ VAR.state='empty'; renderVariance(); return; }
+    VAR.state='ok';
+    VAR.month=months[0];
+    document.getElementById('varMonth').innerHTML=months.map(function(m){ return '<option value="'+m+'">'+m+'</option>'; }).join('');
+    document.getElementById('varMonth').value=VAR.month;
+    varLoadMonth();
+  }, function(){
+    VAR.state='error';
+    renderVariance();
+  });
+}
+function varLoadMonth(){
+  var m=VAR.month;
+  if(!m) return;
+  VAR.start=null; VAR.end=null; VAR.rows=[];
+  renderVariance();
+  var cur=varMonthKey(new Date());
+  var nm=varNextMonth(m);
+  var endIsLive=(m===cur) || (VAR.months.indexOf(nm)===-1);
+  if(m===cur){ VAR.endLabel='البيانات الحية الحالية'; VAR.endNote=' — الشهر الحالي لسه مخلّصش'; }
+  else if(endIsLive){ VAR.endLabel='البيانات الحية الحالية'; VAR.endNote=' — لقطة '+nm+' لسه مجتش، فالنهاية تقريبية (تشمل تغيّرات بعد نهاية الشهر)'; }
+  else { VAR.endLabel='لقطة '+nm; VAR.endNote=''; }
+  Promise.all([varFetchSnapshot(m), endIsLive? Promise.resolve(null) : varFetchSnapshot(nm)]).then(function(res){
+    VAR.start=res[0];
+    VAR.end=endIsLive? DATA : res[1];
+    VAR.rows=varianceRows(VAR.start.catalog, VAR.end.catalog);
+    VAR.page=1;
+    renderVariance();
+  }, function(){
+    VAR.state='error';
+    renderVariance();
+  });
+}
+function varFiltered(){
+  var q=(document.getElementById('varQuery').value||'').trim().toLowerCase();
+  var changedOnly=document.getElementById('varChangedOnly').checked;
+  return VAR.rows.filter(function(r){
+    if(changedOnly && r.delta===0) return false;
+    if(!q) return true;
+    return (String(r.name||'').toLowerCase().indexOf(q)!==-1) || (String(r.code||'').toLowerCase().indexOf(q)!==-1);
+  });
+}
+function renderVariance(){
+  var body=document.getElementById('varBody');
+  if(!body) return;
+  var countEl=document.getElementById('varCount'), statsEl=document.getElementById('varStats'),
+      srcEl=document.getElementById('varSrc'), retryBtn=document.getElementById('varRetry'),
+      pagerEl=document.getElementById('varPager');
+  if(retryBtn) retryBtn.hidden=(VAR.state!=='error');
+  if(VAR.state==='loading' && !VAR.months.length){
+    body.innerHTML='<p class="small">جارٍ تحميل قائمة اللقطات الشهرية…</p>';
+    if(countEl) countEl.textContent='';
+    if(statsEl) statsEl.innerHTML='';
+    if(srcEl) srcEl.textContent='';
+    if(pagerEl) pagerEl.innerHTML='';
+    varLoad();
+    return;
+  }
+  if(VAR.state==='empty' || VAR.state==='error'){
+    if(VAR.state==='empty'){
+      body.innerHTML='<p style="margin-top:0">لسه مفيش لقطات شهرية (<span class="ltr">snapshots/</span>) في مستودع البيانات — <b>التقرير الشهري هيبدأ بعد أول شهر كامل من رفع نسخة الـ workflow المحدَّثة</b>: الـ GitHub Action بيحفظ لقطة من <span class="ltr">website_data.json</span> مع أول رفع شيت في كل شهر، والفرق بين لقطتين متتاليتين هو تغيّر المخزون في الشهر. لحد ما أول لقطتين يتسجلوا، مفيش بيانات شهرية للعرض.</p>'
+        +'<p class="small">المطلوب: رفع ملف <span class="ltr">update-data.yml</span> المحدَّث (نسخة الـ workflow اللي فيها خطوة اللقطة الشهرية) إلى مستودع البيانات — الخطوات في الملف المرفق مع التحديث ده.</p>'
+        +'<div class="kv"><div><b>'+esc(DATA.generated ? dayText(DATA.generated) : '—')+'</b><span>تاريخ البيانات المعروضة حالياً — نقطة بداية اللقطات</span></div><div><b>'+CAT.length.toLocaleString('en-US')+'</b><span>بند في الكتالوج الموحّد حالياً</span></div></div>';
+    } else {
+      body.innerHTML='<p style="margin-top:0">تعذّر تحميل اللقطات الشهرية من GitHub — تحقق من الاتصال واضغط «إعادة تحميل القائمة».</p>';
+    }
+    if(countEl) countEl.textContent='';
+    if(statsEl) statsEl.innerHTML='';
+    if(srcEl) srcEl.textContent='';
+    if(pagerEl) pagerEl.innerHTML='';
+    return;
+  }
+  if(!VAR.start || !VAR.end){
+    body.innerHTML='<p class="small">جارٍ تحميل لقطة شهر '+esc(VAR.month)+'…</p>';
+    return;
+  }
+  var list=varFiltered();
+  var changed=VAR.rows.filter(function(r){ return r.delta!==0; });
+  var up=changed.filter(function(r){ return r.delta>0; }).length;
+  var down=changed.filter(function(r){ return r.delta<0; }).length;
+  var net=VAR.rows.reduce(function(s,r){ return s+r.delta; },0);
+  if(statsEl) statsEl.innerHTML='<div><b>'+VAR.rows.length.toLocaleString('en-US')+'</b><span>صنف في المقارنة</span></div><div><b>'+changed.length.toLocaleString('en-US')+'</b><span>صنف اتغيّر مخزونه</span></div><div><b>'+up.toLocaleString('en-US')+'</b><span>صنف زاد مخزونه</span></div><div><b>'+down.toLocaleString('en-US')+'</b><span>صنف قلّ مخزونه</span></div><div><b>'+(net>0?'+':'')+net.toLocaleString('en-US')+'</b><span>صافي تغيّر القطع في الشهر</span></div>';
+  if(srcEl) srcEl.textContent='بداية الشهر ('+VAR.month+'): لقطة '+VAR.month+' · نهاية الشهر: '+VAR.endLabel+VAR.endNote;
+  if(countEl) countEl.textContent='عرض '+list.length.toLocaleString('en-US')+' بنداً من أصل '+VAR.rows.length.toLocaleString('en-US')+' بنداً في المقارنة — شهر '+VAR.month;
+  if(!list.length){
+    body.innerHTML='<p class="small">لا توجد أصناف مطابقة للفلتر الحالي.</p>';
+    if(pagerEl) pagerEl.innerHTML='';
+    return;
+  }
+  var pages=Math.max(1,Math.ceil(list.length/PAGE));
+  if(VAR.page>pages) VAR.page=pages; if(VAR.page<1) VAR.page=1;
+  var html='<div class="table-wrap"><table><thead><tr><th>اسم القطعة</th><th>الكود</th><th class="num">مخزون أول الشهر</th><th class="num">مخزون آخر الشهر</th><th class="num">الفرق</th><th>الحالة</th></tr></thead><tbody>';
+  pageSlice(list, VAR.page).forEach(function(r){
+    var dCls=r.delta>0?'diff-pos':(r.delta<0?'diff-neg':'');
+    var dTxt=(r.delta>0?'+':'')+r.delta.toLocaleString('en-US');
+    var st=r.added?'<span class="badge b-Healthy">جديد</span>':(r.removed?'<span class="badge b-Critical">محذوف</span>':(r.delta===0?'—':(r.delta>0?'زيادة':'نقص')));
+    html+='<tr><td dir="auto">'+esc(r.name)+'</td><td class="ltr">'+esc(r.code||'—')+'</td><td class="num">'+varStockCell(r.start)+'</td><td class="num">'+varStockCell(r.end)+'</td><td class="num '+dCls+'">'+dTxt+'</td><td>'+st+'</td></tr>';
+  });
+  html+='</tbody></table></div>';
+  body.innerHTML=html;
+  if(pagerEl) VAR.page=renderPager(pagerEl, list.length, VAR.page, function(p){ VAR.page=p; renderVariance(); });
+}
+document.getElementById('varMonth').addEventListener('change', function(){ VAR.month=this.value; VAR.page=1; varLoadMonth(); });
+document.getElementById('varChangedOnly').addEventListener('change', function(){ VAR.page=1; renderVariance(); });
+document.getElementById('varQuery').addEventListener('input', function(){ VAR.page=1; renderVariance(); });
+document.getElementById('varCsv').addEventListener('click', function(){
+  var rows=varFiltered().map(function(r){ return [r.name, r.code, (r.start===null||r.start===undefined?'':r.start), (r.end===null||r.end===undefined?'':r.end), r.delta, r.added?'جديد':(r.removed?'محذوف':(r.delta===0?'بدون تغيير':(r.delta>0?'زيادة':'نقص')))]; });
+  downloadCSV('stock-variance-'+VAR.month+'.csv', ['Name','Code','Stock Start','Stock End','Difference','Status'], rows);
+});
+document.getElementById('varRetry').addEventListener('click', function(){ VAR._started=false; VAR.state='loading'; VAR.months=[]; VAR.month=''; renderVariance(); });
 
 /* ----- New alerts: items that became Critical in the latest update -----
    Uses the same became-critical comparison the history tab already
@@ -27213,7 +27488,7 @@ openDeepLink();
    through the same channels as changelog.json (mgLoad below), falling
    back to the embedded MERGES block when the file is absent. */
 /* Merge key format (merges.json entries {keep, absorb}):
-   key = newsap ? String(newsap) : name + '|' + (vendor || '').
+   key = newsap ? String(newsap) : vendor ? name + '|' + vendor : name + '||' + machines.sort().join(',') + '|' + labels.sort().join(',') + '|' + (Number(pcs) || 0).
    Plain itemKey() (New SAP, else name) is NOT used for merges: it is
    ambiguous — dozens of codeless rows share one name ('Bus Cable' ×20,
    'Busbar' ×5, 'Contactor 3RT2017-2BB41' ×3, 'Cable' ×6…), so a
