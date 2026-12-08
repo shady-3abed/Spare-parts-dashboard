@@ -22273,7 +22273,7 @@ function renderDashboard(){
   document.querySelectorAll('.machine-chip').forEach(function(ch){
     ch.addEventListener('click', function(){
       var mi=+ch.dataset.mach;
-      document.getElementById('bymachSelect').value=String(mi); bymachState.page=1; renderByMachine(); showTab('bymachine');
+      document.getElementById('bymachSelect').value=String(mi); document.getElementById('catMachine').value=String(mi); bymachState.page=1; renderByMachine(); showTab('bymachine');
     });
   });
 }
@@ -23655,7 +23655,7 @@ function renderByMachine(){
   bymachState.page=renderPager(document.getElementById('bymachPager'), items.length, bymachState.page, function(p){ bymachState.page=p; renderByMachine(); });
   bymachState.current=items;
 }
-document.getElementById('bymachSelect').addEventListener('change', function(){ bymachState.page=1; renderByMachine(); });
+document.getElementById('bymachSelect').addEventListener('change', function(){ document.getElementById('catMachine').value=this.value; bymachState.page=1; renderByMachine(); });
 document.getElementById('bymachSort').addEventListener('change', function(){ bymachState.page=1; renderByMachine(); });
 document.getElementById('bymachQuery').addEventListener('input', function(){ bymachState.page=1; renderByMachine(); });
 document.getElementById('bymachCsv').addEventListener('click', function(){
