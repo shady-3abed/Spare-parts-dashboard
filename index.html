@@ -290,6 +290,11 @@ section.view.active{display:block}
 .card .num{font-size:1.55rem;font-weight:700;line-height:1.2}
 .card .lbl{color:var(--muted);font-size:.86rem}
 .card.warn .num{color:var(--red)}
+.modwarn{background:var(--amber-soft);border:2px solid var(--amber);border-radius:10px;padding:12px 14px;margin:0 0 14px;box-shadow:var(--shadow)}
+.modwarn ul{margin:8px 0 0;padding-inline-start:18px}
+.modwarn li{margin-bottom:6px}
+.modwarn .mod-meta{color:var(--muted);font-size:.85rem}
+.machine-chip .mod-dot{color:var(--amber);font-weight:700}
 .card.amber .num{color:var(--amber)}
 button.card{font:inherit;color:inherit;text-align:start;width:100%;cursor:pointer}
 button.card:hover{border-color:var(--accent)}
@@ -681,6 +686,7 @@ try{
     <div class="draft-bar" id="machNotesBar">
       <div id="machNotesBox"></div>
     </div>
+    <div id="machModsBox"></div>
     <div class="table-wrap"><table id="bymachTable">
       <thead><tr><th>اسم القطعة</th><th>New SAP</th><th>كود المورّد</th><th class="num">PCS في هذه الماكينة</th><th class="num">المخزون</th><th class="num">الحد الأدنى</th><th>الحالة</th><th>البديل (Successor)</th><th class="num">صفوف بالماكينة</th></tr></thead>
       <tbody></tbody>
@@ -22276,6 +22282,7 @@ function renderDashboard(){
       document.getElementById('bymachSelect').value=String(mi); document.getElementById('catMachine').value=String(mi); bymachState.page=1; renderByMachine(); showTab('bymachine');
     });
   });
+  loadOpenModsOnce().then(function(){ markModChips(); });
 }
 
 /* ===== Detail drill-down: every dashboard number opens a page with its items =====
@@ -22886,6 +22893,76 @@ function renderMachFaults(mi){
       +'</ul></div>';
   });
 }
+
+/* ===== MODS-DISPLAY-BEGIN: temporary modifications, DISPLAY ONLY =====
+   Read path: anon-readable RPC open_machine_modifications() (SQL run once by
+   Adora - sql/open-machine-modifications.sql). It returns ONLY open rows
+   (machine, mod_type, description, created_by, created_at, status) - no
+   write path, no RLS change, no anon INSERT. Same publishable key + fetch
+   pattern as inventory_live_team / shift_reports above. Any failure leaves
+   the box empty and the dashboard works normally. */
+var _OPEN_MODS_PROM=null, _OPEN_MODS_CACHE=null;
+var MOD_TYPE_LABEL={'bypass':'\u062a\u062c\u0627\u0648\u0632 / \u0643\u0648\u0628\u0631\u064a (Bypass)','temp_part':'\u0642\u0637\u0639\u0629 \u0628\u062f\u064a\u0644\u0629 \u0645\u0624\u0642\u062a\u0629','parameter':'\u062a\u063a\u064a\u064a\u0631 \u0628\u0627\u0631\u0627\u0645\u062a\u0631 (\u0625\u0646\u0641\u0631\u062a\u0631 / VFD)','other':'\u0623\u062e\u0631\u0649'};
+function modTypeLabel(t){ return MOD_TYPE_LABEL[t]||t||'\u2014'; }
+function normMachine(s){ return String(s||'').trim().toLowerCase().replace(/\s+/g,''); }
+function modWhen(iso){ try{ var d=new Date(iso); if(isNaN(d.getTime())) return String(iso||'').slice(0,10); var p=function(n){ return (n<10?'0':'')+n; }; return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes()); }catch(e){ return String(iso||'').slice(0,10); } }
+function loadOpenModsOnce(){
+  if(!_OPEN_MODS_PROM){
+    var SB_URL='https://qharorkwslpnyfhdvliz.supabase.co';
+    var SB_KEY='sb_publishable_b_1sH4wBl2qUM4oSJfCrWA_reSY8isz';
+    _OPEN_MODS_PROM=fetch(SB_URL+'/rest/v1/rpc/open_machine_modifications',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},body:'{}'})
+      .then(function(r){ return r.ok ? r.json() : []; })
+      .then(function(rows){ _OPEN_MODS_CACHE=Array.isArray(rows)?rows:[]; return _OPEN_MODS_CACHE; })
+      .catch(function(){ _OPEN_MODS_CACHE=[]; return []; });
+  }
+  return _OPEN_MODS_PROM;
+}
+function openModsForMachine(rows, machine){
+  var nm=normMachine(machine);
+  if(!nm) return [];
+  return (Array.isArray(rows)?rows:[]).filter(function(x){
+    if(!x || x.status!=='open') return false;
+    var fm=normMachine(x.machine||'');
+    return fm && (fm===nm || fm.indexOf(nm)!==-1 || nm.indexOf(fm)!==-1);
+  });
+}
+function modCardHtml(machine, mods){
+  if(!mods || !mods.length) return '';
+  return '<div class="modwarn"><b>\u26a0\ufe0f \u062a\u0639\u062f\u064a\u0644\u0627\u062a \u0645\u0624\u0642\u062a\u0629 \u0645\u0641\u062a\u0648\u062d\u0629 \u0639\u0644\u0649 '+esc(machine)+' ('+mods.length+')</b>'
+    + '<div class="small">\u0644\u0627\u0632\u0645 \u062a\u0631\u062c\u0639 \u0644\u0637\u0628\u064a\u0639\u062a\u0647\u0627 \u0623\u0648 \u062a\u062a\u062b\u0628\u0651\u062a \u0643\u062f\u0627\u0626\u0645\u0629 \u2014 \u0627\u062a\u0633\u062c\u0651\u0644\u062a \u0645\u0646 \u062a\u0642\u0631\u064a\u0631 \u0627\u0644\u0648\u0631\u062f\u064a\u0629 \u0623\u0648 \u0645\u0648\u0642\u0639 \u0627\u0644\u0645\u062e\u0632\u0648\u0646.</div>'
+    + '<ul>'
+    + mods.map(function(x){
+        return '<li><b>'+esc(modTypeLabel(x.mod_type))+'</b>: '+esc(x.description||'\u2014')
+          + '<br><span class="mod-meta">\u0639\u0645\u0644\u0647\u0627 '+esc(x.created_by||'\u2014')+' \u00b7 '+esc(modWhen(x.created_at))+'</span></li>';
+      }).join('')
+    + '</ul></div>';
+}
+function renderMachMods(mi){
+  var box=document.getElementById('machModsBox');
+  if(!box) return;
+  var mName=MACHINES[mi];
+  if(!mName){ box.innerHTML=''; return; }
+  box.innerHTML='<div class="modwarn"><div class="small">\u062c\u0627\u0631\u064d \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u062a\u0639\u062f\u064a\u0644\u0627\u062a \u0627\u0644\u0645\u0624\u0642\u062a\u0629 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629 \u0639\u0644\u0649 '+esc(mName)+'...</div></div>';
+  loadOpenModsOnce().then(function(rows){
+    var open=openModsForMachine(rows, mName);
+    box.innerHTML=modCardHtml(mName, open);
+  });
+}
+function markModChips(){
+  var rows=_OPEN_MODS_CACHE||[];
+  if(!rows.length) return;
+  document.querySelectorAll('.machine-chip').forEach(function(ch){
+    if(ch.querySelector('.mod-dot')) return;
+    var mi=+ch.dataset.mach;
+    if(openModsForMachine(rows, MACHINES[mi]).length){
+      var s=document.createElement('span');
+      s.className='mod-dot'; s.title='\u0639\u0644\u064a\u0647\u0627 \u062a\u0639\u062f\u064a\u0644 \u0645\u0624\u0642\u062a \u0645\u0641\u062a\u0648\u062d';
+      s.textContent=' \u26a0\ufe0f';
+      ch.appendChild(s);
+    }
+  });
+}
+/* ===== MODS-DISPLAY-END ===== */
 
 function renderMachNotes(mi){setTimeout(function(){renderMachFaults(mi);},0);
   var box=document.getElementById('machNotesBox');
@@ -23651,6 +23728,7 @@ function renderByMachine(){
   }).join('') || '<tr><td colspan="9" class="empty">لا توجد نتائج مطابقة</td></tr>';
   document.getElementById('bymachCount').textContent='ماكينة '+MACHINES[mi]+' — عرض '+items.length.toLocaleString('en-US')+' صنفاً';
   renderMachNotes(mi);
+  renderMachMods(mi);
   document.querySelectorAll('#bymachTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); }); });
   bymachState.page=renderPager(document.getElementById('bymachPager'), items.length, bymachState.page, function(p){ bymachState.page=p; renderByMachine(); });
   bymachState.current=items;
