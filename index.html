@@ -22627,17 +22627,24 @@ function drawPriceChart(c){
    Renders only when the item actually has media: the photo (click opens
    it full-size in a new tab; a failed load hides the img) and/or a
    datasheet download button, each with its source name underneath. */
+/* Normalize media URLs to https (review claim #8): the MEDIA data still
+   carries a few http:// photo/datasheet links; render them over https so the
+   page never mixes http content into the https dashboard. Only a leading
+   http:// is rewritten — anything else passes through unchanged. */
+function httpsUrl(u){
+  return (typeof u === 'string' && u.indexOf('http://') === 0) ? 'https://' + u.slice(7) : u;
+}
 function mediaSectionHtml(c){
   var m = mediaOf(c);
   if(!m) return '';
   var h = '<h3>الصورة والداتا شيت</h3><div class="media-box">';
   if(m.photo){
-    h += '<div class="media-photo"><a href="'+esc(m.photo)+'" target="_blank" rel="noopener" title="فتح الصورة بحجمها الكامل"><img src="'+esc(m.photo)+'" alt="'+esc(c.name)+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'"></a>'
+    h += '<div class="media-photo"><a href="'+esc(httpsUrl(m.photo))+'" target="_blank" rel="noopener" title="فتح الصورة بحجمها الكامل"><img src="'+esc(httpsUrl(m.photo))+'" alt="'+esc(c.name)+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'"></a>'
       + (m.photo_src ? '<p class="small" style="margin:4px 0 0">مصدر الصورة: <span dir="auto">'+esc(m.photo_src)+'</span></p>' : '')
       + '</div>';
   }
   if(m.datasheet){
-    h += '<div class="media-ds"><a class="btn" href="'+esc(m.datasheet)+'" target="_blank" rel="noopener">تحميل الداتا شيت (PDF)</a>'
+    h += '<div class="media-ds"><a class="btn" href="'+esc(httpsUrl(m.datasheet))+'" target="_blank" rel="noopener">تحميل الداتا شيت (PDF)</a>'
       + (m.datasheet_src ? '<p class="small" style="margin:6px 0 0">المصدر: <span dir="auto">'+esc(m.datasheet_src)+'</span></p>' : '')
       + '</div>';
   }
