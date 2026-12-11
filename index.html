@@ -21404,6 +21404,11 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
 "use strict";
 var DATA = JSON.parse(document.getElementById('DATA').textContent);
 var MACHINES = DATA.machines, CAT = DATA.catalog, USAGE = DATA.usage;
+/* Items16-25: explicit read bridge for the separate later scripts. Getters
+   (not copies) so a remote data swap is seen; no write access is exposed. */
+window.__SPD_BRIDGE={get data(){return DATA;},get catalog(){return CAT;},
+ get machines(){return MACHINES;},esc:function(x){return esc(x);},
+ bymachItems:function(){return bymachItems();}};
 /* Prices & suppliers from the PR status files (Final_status_PRs_*),
    embedded in the page and keyed by New SAP code. Each entry carries the
    primary (latest) price in USD/EUR + supplier, and the full price
@@ -23099,57 +23104,14 @@ function mnotesListHtml(name){
   return h+'</ul>';
 }
 
-var _SR_FAULTS_CACHE=null, _SR_FAULTS_PROM=null;
-function loadShiftFaultsOnce(){
-  if(_SR_FAULTS_CACHE) return Promise.resolve(_SR_FAULTS_CACHE);
-  if(!_SR_FAULTS_PROM){
-    var SB_URL='https://qharorkwslpnyfhdvliz.supabase.co';
-    var SB_KEY='sb_publishable_b_1sH4wBl2qUM4oSJfCrWA_reSY8isz';
-    _SR_FAULTS_PROM=fetch(SB_URL+'/rest/v1/shift_reports?select=report_date,shift,author_name,fault&order=report_date.desc&limit=250',{
-      headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}
-    }).then(function(r){ return r.ok ? r.json() : []; }).then(function(rows){
-      _SR_FAULTS_CACHE=Array.isArray(rows)?rows:[];
-      return _SR_FAULTS_CACHE;
-    }).catch(function(){ _SR_FAULTS_CACHE=[]; return []; });
-  }
-  return _SR_FAULTS_PROM;
-}
 function renderMachFaults(mi){
-  var notesBox=document.getElementById('machNotesBox');
-  if(!notesBox) return;
+  var notesBox=document.getElementById('machNotesBox'); if(!notesBox) return;
   var box=document.getElementById('machFaultsBox');
-  if(!box){
-    box=document.createElement('div');
-    box.id='machFaultsBox';
-    box.style.marginTop='12px';
-    notesBox.after(box);
-  }
-  var mName=MACHINES[mi];
-  if(!mName){ box.innerHTML=''; return; }
-  box.innerHTML='<div class="card"><div class="small">جارٍ تحميل آخر أعطال الماكينة '+esc(mName)+' من تقارير الورديات...</div></div>';
-  loadShiftFaultsOnce().then(function(rows){
-    var normM=String(mName).trim().toLowerCase().replace(/\s+/g,'');
-    var hits=[];
-    rows.forEach(function(r){
-      (r.fault||[]).forEach(function(f){
-        var fm=String(f.machine||'').trim().toLowerCase().replace(/\s+/g,'');
-        if(fm && (fm===normM || fm.indexOf(normM)!==-1 || normM.indexOf(fm)!==-1)){
-          hits.push({date:r.report_date||'',shift:r.shift||'',author:r.author_name||'',desc:f.desc||'',dur:f.dur||'',action:f.action||''});
-        }
-      });
-    });
-    var top5=hits.slice(0,5);
-    if(!top5.length){
-      box.innerHTML='<div class="card"><b>آخر أعطال الماكينة ('+esc(mName)+')</b><div class="small" style="margin-top:4px">لا توجد أعطال مسجّلة لهذه الماكينة في تقارير الورديات الأخيرة.</div></div>';
-      return;
-    }
-    box.innerHTML='<div class="card"><b>⚠️ آخر '+top5.length+' أعطال مسجّلة على '+esc(mName)+' (من تقارير الورديات)</b>'
-      +'<ul style="margin:8px 0 0;padding-inline-start:18px">'
-      +top5.map(function(h){
-        return '<li style="margin-bottom:6px"><b>'+esc(h.date)+' (وردية '+esc(h.shift)+')</b>: '+esc(h.desc)+(h.dur?' — توقف '+esc(h.dur)+' د':'')+(h.action?' · الإجراء: '+esc(h.action):'')+'</li>';
-      }).join('')
-      +'</ul></div>';
-  });
+  if(!box){box=document.createElement('div');box.id='machFaultsBox';box.style.marginTop='12px';notesBox.after(box);}
+  var mName=MACHINES[mi]; if(!mName){box.innerHTML='';return;}
+  /* shift_reports is authenticated-only and this static page has no login.
+     Never claim "no faults" from a denied anon read. */
+  box.innerHTML='<div class="card"><b>آخر أعطال الماكينة ('+esc(mName)+')</b><div class="small" style="margin-top:4px">غير متاحة هنا: تقارير الورديات مقفولة على تسجيل الدخول. <a href="https://shift-report-ahmed.pages.dev/" target="_blank" rel="noopener">افتح موقع تقارير الورديات</a> لعرضها.</div></div>';
 }
 
 /* ===== MODS-DISPLAY-BEGIN: temporary modifications, DISPLAY ONLY =====
@@ -25428,6 +25390,9 @@ function icmCodes(item){
   for(var i=0;i<arr.length;i++){ var c=icmTrim(arr[i]); if(c) out.push(c); }
   return out;
 }
+var _SHEET_STOCK_SNAP; /* no initializer: initial merge capture runs before this line */
+function captureSheetStock(){var m=Object.create(null);(CAT||[]).forEach(function(c){m[itemKey(c)]=(c.stock===undefined?null:c.stock);});_SHEET_STOCK_SNAP=m;return m;}
+function sheetStockOf(c){var k=itemKey(c);return (_SHEET_STOCK_SNAP&&Object.prototype.hasOwnProperty.call(_SHEET_STOCK_SNAP,k))?_SHEET_STOCK_SNAP[k]:c.stock;}
 function icmCompare(siteItems){
   var codeMap={}, nameMap={}, i, c, code, key;
   for(i=0;i<CAT.length;i++){
@@ -25462,19 +25427,16 @@ function icmCompare(siteItems){
   for(si=0; si<siteItems.length; si++){
     if(pair[si]!==undefined) continue;
     if(icmCodes(siteItems[si]).length) continue;
-    var nc=nameMap[icmNormName(siteItems[si] && siteItems[si].name)] || [];
-    for(j=0;j<nc.length;j++){
-      if(used[nc[j]]) continue;
-      if(icmTrim(CAT[nc[j]].newsap)) continue;
-      used[nc[j]]=1; pair[si]=nc[j]; break;
-    }
+    var nc=(nameMap[icmNormName(siteItems[si] && siteItems[si].name)] || []).filter(function(x){return !used[x]&&!icmTrim(CAT[x].newsap);});
+    var sameSite=siteItems.filter(function(x){return icmNormName(x&&x.name)===icmNormName(siteItems[si]&&siteItems[si].name)&&!icmCodes(x).length;});
+    if(nc.length===1&&sameSite.length===1){used[nc[0]]=1;pair[si]=nc[0];} /* repeated codeless name stays unmatched, never first */
   }
   var diffs=[], dashOnly=[], siteOnly=[], matched=0;
   for(si=0; si<siteItems.length; si++){
     var s=siteItems[si];
     if(pair[si]===undefined){ siteOnly.push(s); continue; }
     matched++;
-    var d=CAT[pair[si]], ds=icmStock(d.stock), ss=icmStock(s && s.stock);
+    var d=CAT[pair[si]], ds=icmStock(sheetStockOf(d)), ss=icmStock(s && s.stock); /* sheet snapshot, not live overlay */
     if(ds!==ss){
       diffs.push({name: d.name || (s && s.name) || '', code: icmTrim(d.newsap) || icmCodes(s)[0] || '', dash: ds, site: ss, diff: ds-ss});
     }
@@ -26747,7 +26709,7 @@ function wdNormalize(raw){
       newsap:(w.newsap === undefined ? null : w.newsap), name:String(w.name),
       qty:(typeof w.qty === 'number' ? w.qty : null),
       date:w.date || null, note:w.note || null,
-      stock_after:(w.stock_after === undefined ? null : w.stock_after)});
+      vendor:w.vendor||null, sap:w.sap||null, labels:Array.isArray(w.labels)?w.labels:[], stock_after:(w.stock_after === undefined ? null : w.stock_after)});
   });
   return out;
 }
@@ -26775,6 +26737,26 @@ function wdJsonpRemote(){
     });
   });
 }
+function _firstValid(thunks,normalize,valid){
+  return new Promise(function(resolve,reject){
+    if(!thunks.length){reject(new Error('no channels'));return;}
+    var left=thunks.length,done=false;
+    thunks.forEach(function(t){var pr;try{pr=t();}catch(e){pr=Promise.reject(e);}
+      pr.then(function(raw){if(done)return;var v;try{v=normalize(raw);}catch(e){v=null;}
+        if(v&&(!valid||valid(v))){done=true;resolve(v);}else if(--left<=0)reject(new Error('invalid'));},
+      function(){if(!done&&--left<=0)reject(new Error('failed'));});});
+  });
+}
+function mirrorLoad(urls,jsonp,normalize,valid,onOk,onFail){
+  /* These files carry no trustworthy timestamp, so newest cannot be proved.
+     GitHub raw/API (authoritative) must all fail before a CDN mirror may win. */
+  function thunks(list){return window.fetch?list.map(function(u){return function(){return clFetchOne(u);};}):[];}
+  var auth=urls.filter(function(u){return u.indexOf('raw.githubusercontent.com')>=0||u.indexOf('api.github.com')>=0;});
+  var mir=urls.filter(function(u){return auth.indexOf(u)<0;});
+  var a=thunks(auth); if(jsonp)a.push(jsonp);
+  _firstValid(a,normalize,valid).then(onOk,function(){
+    _firstValid(thunks(mir),normalize,valid).then(onOk,onFail);});
+}
 function wdLoad(){
   var urls = [
     'https://raw.githubusercontent.com/shady-3abed/Spare-parts-data/main/stock-changes.json',
@@ -26782,32 +26764,22 @@ function wdLoad(){
     'https://api.github.com/repos/shady-3abed/Spare-parts-data/contents/stock-changes.json',
     'https://raw.githack.com/shady-3abed/Spare-parts-data/main/stock-changes.json'
   ];
-  var attempts = [];
-  if(window.fetch) urls.forEach(function(u){ attempts.push(clFetchOne(u)); });
-  attempts.push(wdJsonpRemote());
-  var done = false, left = attempts.length;
-  function fail(){ if(done) return; left--; if(left <= 0){ done = true; SAVED_WD = {state:'missing', list:[]}; renderWdLog(); } }
-  if(!attempts.length){ SAVED_WD = {state:'missing', list:[]}; renderWdLog(); return; }
-  attempts.forEach(function(p){
-    p.then(function(raw){
-      if(done) return;
-      var list = wdNormalize(raw);
-      if(list){ done = true; SAVED_WD = {state:'ok', list:list}; renderWdLog(); }
-      else fail();
-    }, fail);
-  });
+  mirrorLoad(urls,wdJsonpRemote,wdNormalize,null,
+    function(list){SAVED_WD={state:'ok',list:list};renderWdLog();},
+    function(){SAVED_WD={state:'missing',list:[]};renderWdLog();});
 }
 function wdSessionList(){
   return (typeof WITHDRAWALS !== 'undefined' && Array.isArray(WITHDRAWALS)) ? WITHDRAWALS : [];
 }
 function wdFindCi(w){
-  for(var i = 0; i < CAT.length; i++){
-    var c = CAT[i];
-    if(w.newsap !== null && w.newsap !== undefined && w.newsap !== '' && c.newsap !== null && c.newsap !== undefined && String(c.newsap) === String(w.newsap)) return i;
-    if(w.key && itemKey(c) === String(w.key)) return i;
-    if((w.newsap === null || w.newsap === undefined || w.newsap === '') && c.name === w.name) return i;
+  var i,c;
+  if(w.key) for(i=0;i<CAT.length;i++) if(itemKey(CAT[i])===String(w.key)) return i;
+  if(w.newsap!==null&&w.newsap!==undefined&&w.newsap!==''){
+    var hits=[]; for(i=0;i<CAT.length;i++) if(CAT[i].newsap!=null&&String(CAT[i].newsap)===String(w.newsap)) hits.push(i);
+    return hits.length===1?hits[0]:-1;
   }
-  return -1;
+  var named=[]; for(i=0;i<CAT.length;i++){c=CAT[i]; if(c.name===w.name&&(!w.vendor||String(c.vendor||'')===String(w.vendor))) named.push(i);}
+  return named.length===1?named[0]:-1; /* ambiguous legacy name: no wrong link */
 }
 function wdAllRows(){
   var rows = [];
@@ -26872,13 +26844,16 @@ wdLoad();
 
 /* ----- Per-item history (idea 4): stock changes per update + withdrawals ----- */
 function histMatchName(x, c){
-  if(x === null || x === undefined) return false;
-  if(typeof x === 'object'){
-    if(x.newsap !== null && x.newsap !== undefined && x.newsap !== '' && c.newsap !== null && c.newsap !== undefined && String(x.newsap) === String(c.newsap)) return true;
-    if(x.key && itemKey(c) === String(x.key)) return true;
-    return !!x.name && x.name === c.name;
+  if(x===null||x===undefined) return false;
+  if(typeof x==='object'){
+    if(x.key) return itemKey(c)===String(x.key);
+    if(x.newsap!==null&&x.newsap!==undefined&&x.newsap!=='') return c.newsap!=null&&String(x.newsap)===String(c.newsap);
+    if(!x.name||x.name!==c.name) return false;
+    if(x.vendor) return String(c.vendor||'')===String(x.vendor);
+    return CAT.filter(function(y){return y.name===c.name;}).length===1;
   }
-  return String(x) === c.name || (c.newsap !== null && c.newsap !== undefined && String(x) === String(c.newsap));
+  if(c.newsap!=null&&String(x)===String(c.newsap)) return true;
+  return String(x)===c.name&&CAT.filter(function(y){return y.name===c.name;}).length===1;
 }
 function itemHistoryEvents(ci){
   var c = CAT[ci], ev = [];
@@ -27150,24 +27125,9 @@ function clLoad(){
     'https://api.github.com/repos/shady-3abed/Spare-parts-data/contents/changelog.json',
     'https://raw.githack.com/shady-3abed/Spare-parts-data/main/changelog.json'
   ];
-  var attempts = [];
-  if(window.fetch) urls.forEach(function(u){ attempts.push(clFetchOne(u)); });
-  attempts.push(clJsonpRemote());
-  var done = false, left = attempts.length;
-  function fail(){
-    if(done) return;
-    left--;
-    if(left <= 0){ done = true; CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); }
-  }
-  if(!attempts.length){ CL = {state:'missing', entries:null}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); return; }
-  attempts.forEach(function(p){
-    p.then(function(raw){
-      if(done) return;
-      var entries = clNormalize(raw);
-      if(entries && entries.length){ done = true; CL = {state:'ok', entries:entries}; renderChangelog(); renderNewAlerts(); renderHealth(); renderChronic(); }
-      else fail();
-    }, fail);
-  });
+  function fail(){CL={state:'missing',entries:null};renderChangelog();renderNewAlerts();renderHealth();renderChronic();}
+  mirrorLoad(urls,clJsonpRemote,clNormalize,function(v){return v.length>0;},
+    function(entries){CL={state:'ok',entries:entries};renderChangelog();renderNewAlerts();renderHealth();renderChronic();},fail);
 }
 function renderChangelog(){
   var box = document.getElementById('changelogBody'); if(!box) return;
@@ -28249,6 +28209,7 @@ function applyCatalogMerges(){
     }
   });
   USAGE = newUsage;
+  captureSheetStock(); /* rebuilt CAT is sheet state, before any live overlay */
 }
 /* After any merge change: rebuild from RAW, re-index, recompute the
    derived lists, re-apply this session's stock edits (merges go first,
@@ -28432,28 +28393,15 @@ function mgJsonpRemote(){
   });
 }
 function mgLoad(){
-  if(MG.busy) return;
-  MG.busy = true;
+  if(MG.busy) return; MG.busy=true;
   var urls = [
     'https://raw.githubusercontent.com/shady-3abed/Spare-parts-data/main/merges.json',
     'https://cdn.jsdelivr.net/gh/shady-3abed/Spare-parts-data@main/merges.json',
     'https://api.github.com/repos/shady-3abed/Spare-parts-data/contents/merges.json',
     'https://raw.githack.com/shady-3abed/Spare-parts-data/main/merges.json'
   ];
-  var attempts = [];
-  if(window.fetch) urls.forEach(function(u){ attempts.push(clFetchOne(u)); });
-  attempts.push(mgJsonpRemote());
-  var done = false, left = attempts.length;
-  function fail(){ if(done) return; left--; if(left<=0){ done = true; MG.busy = false; } }
-  if(!attempts.length){ MG.busy = false; return; }
-  attempts.forEach(function(p){
-    p.then(function(raw){
-      if(done) return;
-      var list = mgNormalize(raw);
-      if(list){ done = true; MG.busy = false; mgApplyFetched(list); }
-      else fail();
-    }, fail);
-  });
+  mirrorLoad(urls,mgJsonpRemote,mgNormalize,null,
+    function(list){MG.busy=false;mgApplyFetched(list);},function(){MG.busy=false;});
 }
 function mgApplyFetched(list){
   if(MERGES_DIRTY) return;
@@ -28507,28 +28455,15 @@ function prJsonpRemote(){
   });
 }
 function prLoad(){
-  if(PRC.busy) return;
-  PRC.busy = true;
+  if(PRC.busy) return; PRC.busy=true;
   var urls = [
     'https://raw.githubusercontent.com/shady-3abed/Spare-parts-data/main/dashboard-prices.json',
     'https://cdn.jsdelivr.net/gh/shady-3abed/Spare-parts-data@main/dashboard-prices.json',
     'https://api.github.com/repos/shady-3abed/Spare-parts-data/contents/dashboard-prices.json',
     'https://raw.githack.com/shady-3abed/Spare-parts-data/main/dashboard-prices.json'
   ];
-  var attempts = [];
-  if(window.fetch) urls.forEach(function(u){ attempts.push(clFetchOne(u)); });
-  attempts.push(prJsonpRemote());
-  var done = false, left = attempts.length;
-  function fail(){ if(done) return; left--; if(left<=0){ done = true; PRC.busy = false; } }
-  if(!attempts.length){ PRC.busy = false; return; }
-  attempts.forEach(function(p){
-    p.then(function(raw){
-      if(done) return;
-      var data = prNormalize(raw);
-      if(data){ done = true; PRC.busy = false; PRICES = data; renderAll(); }
-      else fail();
-    }, fail);
-  });
+  mirrorLoad(urls,prJsonpRemote,prNormalize,null,
+    function(data){PRC.busy=false;PRICES=data;renderAll();},function(){PRC.busy=false;});
 }
 prLoad();
 
@@ -28650,7 +28585,7 @@ function recordChange(ci, logText, fields){
   if(!fields || !fields.length){ if(logText) CHANGELOG.unshift(logText); renderEditPanel(); return; }
   if(!Object.keys(CHANGES).length) EDIT_BASE_VERSION=dataVersion(DATA); /* first pending edit: pin the version it was made against */
   var e=CHANGES[k]||(CHANGES[k]={key:k, newsap:c.newsap||null, name:c.name});
-  e.newsap=c.newsap||null; e.name=c.name;
+  e.newsap=c.newsap||null; e.name=c.name; e.vendor=c.vendor||null; e.sap=c.sap||null; e.labels=(c.labels||[]).slice();
   if(fields.indexOf('stock')>=0) e.stock=c.stock;
   if(fields.indexOf('min')>=0) e.min=(c.min===undefined?null:c.min);
   if(logText) CHANGELOG.unshift(logText);
@@ -29061,19 +28996,26 @@ function draftConflictMessage(){
 }
 function matchInventoryChange(ch, items, catalog){
   function norm(v){ return String(v===null || v===undefined ? '' : v).trim().toLowerCase(); }
+  function codesOf(it){return (it.newSap||[]).concat(it.searchCodes||[]).map(norm);}
   var code=norm(ch && ch.newsap);
   if(code){
-    var hits=(items||[]).filter(function(it){
-      return (it.newSap||[]).concat(it.searchCodes||[]).some(function(c){ return norm(c)===code; });
-    });
+    var hits=(items||[]).filter(function(it){return codesOf(it).indexOf(code)>=0;});
     return hits.length===1 ? {item:hits[0],status:'ok'} : {item:null,status:hits.length?'ambiguous':'missing'};
   }
-  var name=norm(ch && ch.name);
-  if(!name) return {item:null,status:'missing'};
-  var dash=(catalog||[]).filter(function(c){ return norm(c.name)===name; });
-  var inv=(items||[]).filter(function(it){ return norm(it.name)===name; });
-  if(dash.length>1 || inv.length>1) return {item:null,status:'ambiguous'};
-  return dash.length===1 && inv.length===1 ? {item:inv[0],status:'ok'} : {item:null,status:'missing'};
+  var name=norm(ch && ch.name); if(!name) return {item:null,status:'missing'};
+  var src=(catalog||[]).filter(function(c){return ch.key&&itemKey(c)===String(ch.key);})[0]||{};
+  var alt=[ch.vendor,ch.sap,src.vendor,src.sap].map(norm).filter(Boolean);
+  alt=alt.filter(function(x,i){return alt.indexOf(x)===i;});
+  if(alt.length){
+    var inv=(items||[]).filter(function(it){return norm(it.name)===name&&alt.some(function(a){return codesOf(it).indexOf(a)>=0;});});
+    var dash=(catalog||[]).filter(function(c){return norm(c.name)===name&&alt.some(function(a){return a===norm(c.vendor)||a===norm(c.sap);});});
+    if(inv.length>1||dash.length>1) return {item:null,status:'ambiguous'};
+    return inv.length===1&&dash.length===1?{item:inv[0],status:'ok'}:{item:null,status:'missing'};
+  }
+  var d2=(catalog||[]).filter(function(c){ return norm(c.name)===name; });
+  var i2=(items||[]).filter(function(it){ return norm(it.name)===name; });
+  if(d2.length>1 || i2.length>1) return {item:null,status:'ambiguous'};
+  return d2.length===1 && i2.length===1 ? {item:i2[0],status:'ok'} : {item:null,status:'missing'};
 }
 document.getElementById('sendToInvBtn').addEventListener('click', async function(){
   var btn=this, outEl=document.getElementById('chgCount');
@@ -29155,7 +29097,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
   if(c.stock===null || c.stock===undefined){ wdMsg('مخزون هذا الصنف غير مسجّل أصلاً، فلا يمكن تسجيل سحب منه قبل تسجيل مخزونه من حقول التعديل.', false); return; }
   if(qty>c.stock){ wdMsg('الكمية المسحوبة ('+qty+') أكبر من المخزون الحالي ('+c.stock+').', false); return; }
   var newStock=c.stock-qty;
-  WITHDRAWALS.push({key:itemKey(c), newsap:c.newsap||null, name:c.name, qty:qty, date:date||null, note:note||null, stock_after:newStock});
+  WITHDRAWALS.push({key:itemKey(c), newsap:c.newsap||null, name:c.name, vendor:c.vendor||null, sap:c.sap||null, labels:(c.labels||[]).slice(), qty:qty, date:date||null, note:note||null, stock_after:newStock});
   applyStockMin(ci, newStock, (c.min===undefined?null:c.min),
     'سحب '+qty+' من «'+c.name+'»'+(date?' بتاريخ '+date:'')+(note?' — '+note:'')+' — المخزون الآن '+newStock);
   wdMsg('تم تسجيل السحب: '+qty+' من «'+c.name+'» — المخزون الآن '+newStock+'.', true);
@@ -29624,6 +29566,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
     }
     var matched = 0;
     var srcList = Array.isArray(CAT) ? CAT : [];
+    var _nameCount=Object.create(null); srcList.forEach(function(x){var k=normLiveKey(x&&x.name); if(k)_nameCount[k]=(_nameCount[k]||0)+1;});
     for(var r=0;r<srcList.length;r++){
       var c = srcList[r];
       if(!c) continue;
@@ -29640,11 +29583,14 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
       }
       if(st === undefined){
         var nm = normLiveKey(c.name);
-        if(nm && byName[nm] !== undefined) st = byName[nm];
+        if(nm && _nameCount[nm]===1 && byName[nm] !== undefined) st = byName[nm];
       }
       if(st !== undefined){
-        c.stock = st;
-        c.status = computeStatus(c.stock, (c.min===undefined ? null : c.min));
+        /* Server stock is numeric: 0 cannot distinguish blank from real 0.
+           Keep sheet blank blank (alerts still treat blank as 0); a positive
+           live value is real and applies. */
+        if(!((c.stock===null||c.stock===undefined)&&st===0)) c.stock = st;
+        syncDerived(r); /* usage + stock_analysis + status, not header only */
         matched++;
       }
     }
@@ -29804,7 +29750,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
   var fromCache = false;
   (function(){
     var cached = cacheLoad();
-    if(cached && cached.generated && DATA.generated && String(cached.generated) > String(DATA.generated)){
+    if(cached && cached.generated && DATA.generated && dataVersion(cached) > dataVersion(DATA)){ /* generated|last_refresh: same-day rebuilds count */
       try{
         if(applyRemote(cached) === 'applied'){
           fromCache = true; live = true;
@@ -30197,23 +30143,19 @@ function applyDarkModeFromStorage(){
 
 
 (function(){
-  // 1) شارة قِدَم البيانات في سطر الحالة إذا مر أكثر من 3 أيام على DATA.generated
-  try{
-    if(DATA && DATA.generated){
-      var gd=Date.parse(DATA.generated+'T12:00:00');
-      var days=Math.floor((Date.now()-gd)/86400000);
-      if(isFinite(days) && days>3){
-        var sb=document.getElementById('liveStatus')||document.getElementById('searchHint');
-        if(sb && !document.getElementById('staleBadge')){
-          var sp=document.createElement('span');
-          sp.id='staleBadge';
-          sp.style.cssText='display:inline-block;margin-inline-start:8px;padding:2px 8px;border-radius:999px;background:#fee2e2;color:#991b1b;font-weight:700;font-size:12px';
-          sp.textContent='⚠️ البيانات قديمة منذ '+days+' يوم';
-          sb.appendChild(sp);
-        }
-      }
-    }
-  }catch(e){}
+  // 1) شارة قِدَم البيانات (عبر الجسر، وتتحدث بعد وصول بيانات أجدد)
+  function _staleBadge(){
+    try{
+      var d=window.__SPD_BRIDGE&&window.__SPD_BRIDGE.data, old=document.getElementById('staleBadge');
+      if(!d||!d.generated) return;
+      var days=Math.floor((Date.now()-Date.parse(d.generated+'T12:00:00'))/86400000);
+      if(!(isFinite(days)&&days>3)){if(old)old.remove();return;}
+      var sb=document.getElementById('liveStatus')||document.getElementById('searchHint'); if(!sb)return;
+      if(!old){old=document.createElement('span');old.id='staleBadge';old.style.cssText='display:inline-block;margin-inline-start:8px;padding:2px 8px;border-radius:999px;background:#fee2e2;color:#991b1b;font-weight:700;font-size:12px';sb.appendChild(old);}
+      old.textContent='⚠️ البيانات قديمة منذ '+days+' يوم';
+    }catch(e){}
+  }
+  _staleBadge(); setInterval(_staleBadge,10000);
 
   // 2) شريط أدوات سريع في الحاسبة: انقل التيار + نسخ النتيجة لواتساب
   var elecNav=document.querySelector('#view-elec nav');
@@ -30385,20 +30327,15 @@ function applyDarkModeFromStorage(){
     kitBtn.onclick=function(){
       if(kitBox.dataset.open==='1'){ kitBox.innerHTML=''; kitBox.dataset.open='0'; return; }
       var mi=+bmSel.value;
-      var _M=(typeof MACHINES!=='undefined'?MACHINES:(DATA&&DATA.machines)||[]); var _C=(typeof CAT!=='undefined'?CAT:(DATA&&DATA.catalog)||[]); var mName=_M[mi]||'';
+      var _B=window.__SPD_BRIDGE||{}; var _M=_B.machines||[]; var _C=_B.catalog||[]; var esc=_B.esc||function(x){return String(x==null?'':x);}; var mName=_M[mi]||'';
       var list=[];
-      if(typeof bymachItems==='function'){ list=bymachItems().slice(); }
-      else if(typeof DATA!=='undefined' && Array.isArray(DATA.usage)){
-        var agg={};
-        DATA.usage.forEach(function(u){ if(u[1]===mi){ if(!agg[u[0]]) agg[u[0]]={ci:u[0],pcs:0}; agg[u[0]].pcs+=(u[2]||0); } });
-        list=Object.keys(agg).map(function(k){ return agg[k]; });
-      }
+      if(typeof _B.bymachItems==='function'){ list=_B.bymachItems().slice(); }
       list=list.sort(function(a,b){ return (b.pcs||0)-(a.pcs||0); }).slice(0,25);
       kitBox.dataset.open='1';
       if(!list.length){ kitBox.innerHTML='<div class="card">لا توجد قطع مسجلة لهذه الماكينة.</div>'; return; }
       var rowsHtml=list.map(function(a){
         var c=_C[a.ci]||{};
-        var st=(typeof effStock==='function'?effStock(c):c.stock);
+        var st=(c.stock===undefined?null:c.stock);
         var ok=(st!==null && st>0);
         return '<tr><td>'+esc(c.newsap||c.vendor||'—')+'</td><td>'+esc(c.name||'')+'</td><td class="ltr">'+(a.pcs||0)+'</td><td class="ltr">'+(st===null?'—':st)+'</td><td style="font-weight:700;color:'+(ok?'#15803d':'#b91c1c')+'">'+(ok?'متوفر ✓':'غير متوفر ⚠️')+'</td></tr>';
       }).join('');
@@ -30409,7 +30346,7 @@ function applyDarkModeFromStorage(){
       var cp=document.getElementById('copyKitBtn');
       if(cp) cp.onclick=async function(){
         var lines=['🧰 عدة صيانة الماكينة: '+mName].concat(list.map(function(a,idx){
-          var c=_C[a.ci]||{}; var st=(typeof effStock==='function'?effStock(c):c.stock);
+          var c=_C[a.ci]||{}; var st=(c.stock===undefined?null:c.stock);
           return (idx+1)+'. ['+(c.newsap||c.vendor||'-')+'] '+(c.name||'')+' — PCS:'+(a.pcs||0)+' | مخزون:'+(st===null?'-':st);
         }));
         try{ await navigator.clipboard.writeText(lines.join('\n')); cp.textContent='✓ تم النسخ'; }catch(e){}
