@@ -28641,19 +28641,30 @@ function syncDerived(ci){
     if(r.code && codes[String(r.code)]){ r.stock=c.stock; r.min=(c.min===undefined?null:c.min); r.status=c.status; }
   });
 }
-function recordChange(ci, logText){
+function recordChange(ci, logText, fields){
   var c=CAT[ci], k=itemKey(c);
+  /* Item 7 (2026-12-11): record ONLY the fields actually edited. An absent
+     key means "not edited" (build_data treats it as _MISSING); an explicit
+     null means "cleared". Recording both fields always made a min-only edit
+     carry the dashboard's possibly-stale stock into the inventory send. */
+  if(!fields || !fields.length){ if(logText) CHANGELOG.unshift(logText); renderEditPanel(); return; }
   if(!Object.keys(CHANGES).length) EDIT_BASE_VERSION=dataVersion(DATA); /* first pending edit: pin the version it was made against */
-  CHANGES[k]={key:k, newsap:c.newsap||null, name:c.name, stock:c.stock, min:(c.min===undefined?null:c.min)};
+  var e=CHANGES[k]||(CHANGES[k]={key:k, newsap:c.newsap||null, name:c.name});
+  e.newsap=c.newsap||null; e.name=c.name;
+  if(fields.indexOf('stock')>=0) e.stock=c.stock;
+  if(fields.indexOf('min')>=0) e.min=(c.min===undefined?null:c.min);
   if(logText) CHANGELOG.unshift(logText);
   renderEditPanel();
 }
 function applyStockMin(ci, newStock, newMin, logText){
   var c=CAT[ci]; if(!c) return;
+  var fields=[];
+  if(newStock!==c.stock) fields.push('stock');
+  if(newMin!==(c.min===undefined?null:c.min)) fields.push('min');
   c.stock=newStock; c.min=newMin;
   syncDerived(ci);
   buildAlerts(); buildTopPcs();
-  recordChange(ci, logText);
+  recordChange(ci, logText, fields);
   renderAll();
 }
 function commitEdit(ci, field, raw){
@@ -28742,7 +28753,7 @@ function renderEditPanel(){
     var chgRes=ciResolver();
     html+='<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>New SAP</th><th class="num">المخزون الجديد</th><th class="num">الحد الأدنى الجديد</th></tr></thead><tbody>'
       + Object.keys(CHANGES).map(function(k){ var e=CHANGES[k]; var eCi=resolveCi(chgRes, e.newsap, e.name, e.key);
-          return '<tr'+(eCi>=0?' class="clickable" data-ci="'+eCi+'"':'')+'><td dir="auto">'+esc(e.name)+'</td><td class="ltr">'+num(e.newsap)+'</td><td class="num">'+num(e.stock)+'</td><td class="num">'+num(e.min)+'</td></tr>';
+          return '<tr'+(eCi>=0?' class="clickable" data-ci="'+eCi+'"':'')+'><td dir="auto">'+esc(e.name)+'</td><td class="ltr">'+num(e.newsap)+'</td><td class="num">'+(e.stock===undefined?'—':e.stock===null?'مسح':num(e.stock))+'</td><td class="num">'+(e.min===undefined?'—':e.min===null?'مسح':num(e.min))+'</td></tr>';
         }).join('')
       + '</tbody></table></div>';
   }
@@ -29066,9 +29077,20 @@ function matchInventoryChange(ch, items, catalog){
 }
 document.getElementById('sendToInvBtn').addEventListener('click', async function(){
   var btn=this, outEl=document.getElementById('chgCount');
-  var changes=Object.keys(CHANGES).map(function(k){ return CHANGES[k]; }).filter(function(c){ return typeof c.stock==='number' && isFinite(c.stock) && c.stock>=0; });
+  var allChanges=Object.keys(CHANGES).map(function(k){ return CHANGES[k]; });
+  var changes=allChanges.filter(function(c){ return typeof c.stock==='number' && isFinite(c.stock) && c.stock>=0; });
+  /* Item 7: a cleared stock (null) cannot be a direct request (the server
+     stock is numeric and reviewStock requires a number), and the server
+     has no direct-request field for min (approveEdit: name/warehouse/rack/
+     bin only). Neither may vanish silently: both stay in CHANGES for the
+     stock-changes.json path, and the message below says so. */
+  var clearedStock=allChanges.filter(function(c){ return c.stock===null; }).length;
+  var minEdits=allChanges.filter(function(c){ return c.min!==undefined; }).length;
+  var heldParts=[];
+  if(clearedStock) heldParts.push(clearedStock+' مسح رصيد لا يقبله المخزن المباشر وبقي في التعديلات لملف stock-changes.json');
+  if(minEdits) heldParts.push(minEdits+' تعديل حد أدنى لا يُرسل للمخزن المباشر وبقي في التعديلات لملف stock-changes.json');
   if(!changes.length){
-    outEl.textContent='لا توجد تعديلات رصيد لإرسالها بعد — عدّل رصيد صنف أولاً.';
+    outEl.textContent=heldParts.length ? ('لم يُرسل شيء للمخزن: '+heldParts.join(' · ')+'.') : 'لا توجد تعديلات رصيد لإرسالها بعد — عدّل رصيد صنف أولاً.';
     return;
   }
   var SB_URL='https://qharorkwslpnyfhdvliz.supabase.co';
@@ -29104,12 +29126,13 @@ document.getElementById('sendToInvBtn').addEventListener('click', async function
       if(pr.ok){ sent++; sentKeys.push(ch.key); } else failed++;
     }
     var parts=[];
-    if(sentKeys.length){ try{ sentKeys.forEach(function(k){ var e=CHANGES[k]; if(!e) return; if(e.min===null||e.min===undefined){ delete CHANGES[k]; } else { delete e.stock; } }); if(!Object.keys(CHANGES).length){ EDIT_BASE_VERSION=null; DECLINED_REAPPLY_VERSION=null; } /* no pending edits left: the guard state resets with them */ if(typeof updateEditSummary==='function') updateEditSummary(); if(typeof updateEditBar==='function') updateEditBar(); if(typeof renderEditPanel==='function') renderEditPanel(); }catch(e){} }
+    if(sentKeys.length){ try{ sentKeys.forEach(function(k){ var e=CHANGES[k]; if(!e) return; delete e.stock; if(e.min===undefined){ delete CHANGES[k]; } /* a cleared min (null) is a real pending edit: keep it */ }); if(!Object.keys(CHANGES).length){ EDIT_BASE_VERSION=null; DECLINED_REAPPLY_VERSION=null; } /* no pending edits left: the guard state resets with them */ if(typeof updateEditSummary==='function') updateEditSummary(); if(typeof updateEditBar==='function') updateEditBar(); if(typeof renderEditPanel==='function') renderEditPanel(); }catch(e){} }
     if(sent) parts.push('تم إرسال '+sent+' تعديل إلى «طلبات الرصيد اليدوية» في موقع المخزن للمراجعة والاعتماد ✓');
     if(skipped) parts.push(skipped+' مطابق بالفعل');
     if(missing) parts.push(missing+' غير موجود في المخزن المباشر');
     if(ambiguous) parts.push(ambiguous+' غامض ولم يُرسل');
     if(failed) parts.push(failed+' فشل إرساله');
+    parts=parts.concat(heldParts);
     outEl.textContent=parts.join(' · ')||'لم يتم إرسال أي تعديل.';
   }catch(err){
     outEl.textContent='تعذر الإرسال للمخزن المباشر: '+(err&&err.message?err.message:'تحقق من الإنترنت');
