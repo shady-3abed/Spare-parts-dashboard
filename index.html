@@ -22727,26 +22727,271 @@ function partShareText(ci){
 
 /* ===== Per-item notes (dialog) =====
    Free-text notes per catalog item, keyed by the SAME itemKey as the
-   order draft (New SAP when present, else the item name) and kept on
+   order draft (New SAP when present, else name + vendor + labels) and kept on
    this device only in localStorage under spd-notes-v1:
    {itemKey: [{text, at}, ...]}. Storage is re-read on every use, so
    notes survive applyRemote data refreshes (which swap DATA/CAT but
    never localStorage) and never depend on a row index. */
+/* ===== Legacy-key preservation (Fix B, 2026-12-10) =====
+   Adora found a real data-loss bug in Fix A: migrateLegacyKey() returns
+   null for a stored key that is ambiguous (bare name shared by several
+   items) or absent (item gone from the catalog), and the four store
+   loaders silently DROPPED those entries — so the next save overwrote
+   localStorage with only the migrated subset and the notes / draft
+   quantities / buffer base / template items under those keys were
+   PERMANENTLY deleted. Fix: a key that does not migrate is NEVER
+   dropped. Each store keeps its un-migrated entries under their original
+   key, with the same parsed value, in a separate in-memory object, persisted
+   under a separate localStorage key, and every save writes the migrated
+   entries AND the preserved ones back. On every read the preserved
+   entries are re-tried: once the catalog makes one migratable again
+   (item reappears, or a shared name becomes unique) it moves to its new
+   key in the main store and leaves the preserved object — but it is
+   never deleted while it cannot migrate.
+   Collision-proof: the preserved storage keys below are
+   localStorage keys, a different namespace from item keys (which are
+   keys INSIDE the stored JSON objects). Even as bare strings none of
+   them can be produced by itemKey(), which returns only a bare New SAP
+   code (digits), 'U:'+uuid, or 'N:'+JSON-array — none of the four
+   strings starts with 'U:' or 'N:' and none is all digits — and the
+   '-preserved' suffix keeps them distinct from the four main storage
+   keys. backupCollect() sweeps every 'spd-' key, so the preserved
+   objects ride along in device backups automatically. */
+/* ===== Legacy-key preservation, v2 (Fix B2, 2026-12-10) =====
+   Adora's review of the Fix B/C version found four gaps, fixed here for
+   ALL FIVE stores (notes, draft quantities, buffer base, template items,
+   watchlist):
+   (1) COLLISION: a preserved entry is now an envelope
+       {list:[v1, v2, ...]} holding EVERY distinct value preserved under
+       that original key — a second, different value arriving under an
+       already-preserved key is appended alongside the first, never
+       overwriting it. Old single-value preserved files (Fix B/C) are
+       normalized on read to {list:[value]}. On lazy re-migration each
+       value in the list is resolved: note arrays concatenate (identical
+       notes deduped), quantities SUM (every preserved contribution
+       lands — a draft/buffer/template quantity is a total, so summing
+       keeps every contribution instead of silently dropping one), a
+       watchlist pin is the same pin. Values identical to one already in
+       the list are not added twice.
+   (2) FAIL-CLOSED: _preservedWrite now returns true/false instead of
+       swallowing errors, and every save writes the preserved copy FIRST;
+       if that write fails the main-store write is ABORTED (no write, no
+       delete) and the save returns false. Loader-time preserved writes
+       stay best-effort — a load destroys nothing by itself; the
+       fail-closed save is the guard that stops a main-store mutation
+       from destroying the old copy.
+   (3) CATALOG ARRIVAL: reattachAllPreserved() (below, after wlLoad)
+       re-runs all five loaders when a new catalog arrives, so preserved
+       keys that became migratable move back promptly instead of waiting
+       for the next loader call.
+   (4) GUARANTEE: SEMANTIC preservation, not raw text. Values are
+       JSON-parsed then re-written with JSON.stringify, and notes are
+       normalized on return — so what is guaranteed is the same parsed
+       value / same note text, not byte-identical raw text.
+   (5) PERSIST ON MIGRATE (found while wiring (3)): a loader that
+       reattaches a preserved entry used to delete it from the preserved
+       store without saving the main store — so a reload before the next
+       save LOST it (the value was in neither store). Now a loader that
+       moves anything calls its save function with the migrated view, so
+       the migration is durably in the main store at once; the loader
+       writes the preserved object itself only for additions, never for
+       a migration (the save writes it). Saves accept an explicit value
+       so a loader can persist its view even at boot, before the global
+       it feeds is assigned. */
+function _preservedRead(storageKey){
+  try{
+    var v=localStorage.getItem(storageKey);
+    var o=v? JSON.parse(v) : null;
+    if(!o || typeof o!=='object' || Array.isArray(o)) return {};
+    var out={};
+    Object.keys(o).forEach(function(k){
+      var val=o[k];
+      if(val && typeof val==='object' && !Array.isArray(val) && Array.isArray(val.list)) out[k]={list:val.list.slice()};
+      else out[k]={list:[val]};
+    });
+    return out;
+  }catch(e){ return {}; }
+}
+/* Returns true when the preserved copy was durably written (or removed
+   when empty), false when the write failed. Callers that mutate the main
+   store MUST check this first and abort on false — see (2) above. */
+function _preservedWrite(storageKey, obj){
+  try{
+    if(obj && Object.keys(obj).length) localStorage.setItem(storageKey, JSON.stringify(obj));
+    else localStorage.removeItem(storageKey);
+    return true;
+  }catch(e){ return false; }
+}
+/* Append `val` to the preserved values kept under `k` (creating the
+   envelope if absent). A value already present (same JSON) is not added
+   twice. Returns true when the list changed. */
+function _preservedPut(pres, k, val){
+  var cur=pres[k];
+  if(!cur || !Array.isArray(cur.list)) cur=pres[k]={list:[]};
+  var s=JSON.stringify(val);
+  for(var i=0;i<cur.list.length;i++){ if(JSON.stringify(cur.list[i])===s) return false; }
+  cur.list.push(val);
+  return true;
+}
+/* Remove from the preserved list under `k` every value identical to
+   `rawVal` (a preserved twin of the main copy that just migrated). If
+   the list empties, the key leaves the preserved object. Returns true
+   when anything was removed. */
+function _preservedDropTwin(pres, k, rawVal){
+  var cur=pres[k];
+  if(!cur || !Array.isArray(cur.list)) return false;
+  var s=JSON.stringify(rawVal);
+  var kept=cur.list.filter(function(v){ return JSON.stringify(v)!==s; });
+  if(kept.length===cur.list.length) return false;
+  if(!kept.length) delete pres[k]; else pres[k]={list:kept};
+  return true;
+}
+/* Move preserved entries that CAN migrate now into `out` (under the new
+   key). Entries that still cannot migrate, or whose new key is already
+   taken in `out`, stay in `pres` under their ORIGINAL key — never
+   deleted. `apply(out, nk, val)` merges ONE preserved value into `out`
+   and returns true when it was applied; a value it rejects stays
+   preserved. An entry leaves `pres` only when every value in its list
+   was applied. Returns how many entries had at least one value applied. */
+function _preservedReattach(pres, out, apply){
+  var moved=0;
+  Object.keys(pres).forEach(function(k){
+    var nk=migrateLegacyKey(k);
+    if(!nk || (nk in out)) return;
+    var vals=pres[k] && Array.isArray(pres[k].list) ? pres[k].list : [];
+    var remaining=[];
+    vals.forEach(function(val){ if(!apply(out, nk, val)) remaining.push(val); });
+    if(!remaining.length){ delete pres[k]; moved++; }
+    else if(remaining.length!==vals.length){ pres[k]={list:remaining}; moved++; }
+  });
+  return moved;
+}
+/* ===== v4 durable migration + checked saves (2026-12-11) =====
+   Loader protocol: A = preserved after scanning old main (unmigrated and
+   losers added) but BEFORE migrated values are removed; B = preserved
+   after reattach. Write A, then new main, then B cleanup. Thus a quota
+   failure on main leaves old main + A; cleanup failure leaves new main + A
+   (a stale duplicate may remain, so explicit deletion also clears mapped
+   copies), never neither. Ordinary saves snapshot raw preserved
+   and roll it back if main fails. localStorage has no multi-key atomicity:
+   if the browser dies between keys, or a rollback write itself is refused,
+   only the already-durable side can be guaranteed; the ordering above is
+   chosen so that side still contains the value in loader migration. */
+var SPD_SAVE_FAIL_MSG='تعذّر الحفظ على هذا الجهاز (مساحة التخزين قد تكون ممتلئة) — لم يُحفظ التعديل.';
+var SPD_SAVE_FAIL_DEFAULT=SPD_SAVE_FAIL_MSG;
+var SPD_SAVE_ROLLBACK_FAIL_MSG='تعذّر الحفظ وفشلت استعادة النسخة السابقة. لا تتابع التعديل؛ توجد نسخة استرداد محلية إن أمكن، وأبقِ الصفحة مفتوحة حتى تُنزّل نسخة البيانات.';
+var SAVE_RECOVERY_KEY='spd-save-recovery-v1';
+var LAST_SAVE_RECOVERY=null;
+function _cloneJson(v){ return v===undefined ? undefined : JSON.parse(JSON.stringify(v)); }
+function _rawSnapshot(keys){ var o={}; keys.forEach(function(k){ try{ o[k]=localStorage.getItem(k); }catch(e){ o[k]={__spdUnreadable:1}; } }); return o; }
+function _rawRestore(snap){ var ok=true; Object.keys(snap||{}).forEach(function(k){ var v=snap[k]; if(v && typeof v==='object' && v.__spdUnreadable){ ok=false; return; } try{ var want=(v===null || v===undefined)?null:String(v); var cur=null, readOk=true; try{ cur=localStorage.getItem(k); }catch(e2){ readOk=false; } if(readOk && cur===want) return; if(want===null) localStorage.removeItem(k); else localStorage.setItem(k,want); }catch(e){ ok=false; } }); return ok; }
+function _writeMainStore(key,value,removeIfFalsy){ try{ if(removeIfFalsy && !value) localStorage.removeItem(key); else localStorage.setItem(key,JSON.stringify(value)); return true; }catch(e){ return false; } }
+function _savePreservedMain(presKey,writePreserved,mainKey,value,removeIfFalsy){
+  SPD_SAVE_FAIL_MSG=SPD_SAVE_FAIL_DEFAULT;
+  LAST_SAVE_RECOVERY=null;
+  var keys=[presKey,mainKey], before=_rawSnapshot(keys);
+  if(!writePreserved()) return false;
+  if(!_writeMainStore(mainKey,value,removeIfFalsy)){
+    var restored=_rawRestore(before);
+    if(!restored){
+      var record={version:1,at:Date.now(),reason:'main-write-and-preserved-rollback-failed',preservedKey:presKey,mainKey:mainKey,
+        before:before,after:_rawSnapshot(keys),attemptedMainValue:value,removeIfFalsy:!!removeIfFalsy};
+      try{ record.attemptedMainJson=JSON.stringify(value); }catch(e){ record.attemptedMainJson=null; }
+      LAST_SAVE_RECOVERY=record;
+      var recoveryText='';
+      try{ recoveryText=JSON.stringify(record); localStorage.setItem(SAVE_RECOVERY_KEY,recoveryText); record.persisted=true; }
+      catch(e){ record.persisted=false; try{ if(typeof sessionStorage!=='undefined') sessionStorage.setItem(SAVE_RECOVERY_KEY,recoveryText||JSON.stringify(record)); }catch(e2){} }
+      SPD_SAVE_FAIL_MSG=SPD_SAVE_ROLLBACK_FAIL_MSG+(record.persisted?' تم حفظ سجل الاسترداد في التخزين المحلي.':' تعذّر تثبيت سجل دائم؛ أبقِ الصفحة مفتوحة.');
+    }
+    return false;
+  }
+  [typeof localStorage!=='undefined'?localStorage:null, typeof sessionStorage!=='undefined'?sessionStorage:null].forEach(function(st){
+    if(!st) return;
+    try{
+      var rr=st.getItem(SAVE_RECOVERY_KEY);
+      if(!rr) return;
+      var rec=JSON.parse(rr);
+      if(rec && (rec.mainKey===mainKey || rec.preservedKey===presKey)) st.removeItem(SAVE_RECOVERY_KEY);
+    }catch(e){}
+  });
+  return true;
+}
+function _loaderPersist(writePreserved,a,b,writeMain,moved,presChanged){
+  if(!moved){ if(presChanged) writePreserved(a); return 'none'; }
+  if(!writePreserved(a)) return 'a-failed';
+  if(!writeMain()) return 'main-failed';
+  if(!writePreserved(b)) return 'cleanup-failed';
+  return 'ok';
+}
+function _draftBufferBefore(){
+  return {raw:_rawSnapshot([DRAFT_KEY,DRAFT_PRESERVED_KEY,BUFFER_KEY,BUFFER_PRESERVED_KEY,DRAFT_CONFLICTS_KEY]),
+    draft:_cloneJson(DRAFT), buffer:_cloneJson(BUFFER),
+    draftPreserved:_cloneJson(DRAFT_PRESERVED), bufferPreserved:_cloneJson(BUFFER_PRESERVED),
+    activeConflicts:_cloneJson(DRAFT_ACTIVE_CONFLICTS)};
+}
+function _draftBufferRollback(b){
+  var restored=_rawRestore(b.raw);
+  if(restored){
+    DRAFT=_cloneJson(b.draft); BUFFER=_cloneJson(b.buffer);
+    DRAFT_PRESERVED=_cloneJson(b.draftPreserved); BUFFER_PRESERVED=_cloneJson(b.bufferPreserved);
+    DRAFT_ACTIVE_CONFLICTS=_cloneJson(b.activeConflicts)||{};
+    return true;
+  }
+  var keys=Object.keys(b.raw||{});
+  var record={version:1,at:Date.now(),reason:'draft-buffer-rollback-failed',mainKey:DRAFT_KEY,preservedKey:DRAFT_PRESERVED_KEY,
+    before:b.raw,after:_rawSnapshot(keys)};
+  LAST_SAVE_RECOVERY=record;
+  var rtxt='';
+  try{ rtxt=JSON.stringify(record); localStorage.setItem(SAVE_RECOVERY_KEY,rtxt); record.persisted=true; }
+  catch(e){ record.persisted=false; try{ if(typeof sessionStorage!=='undefined') sessionStorage.setItem(SAVE_RECOVERY_KEY,rtxt||JSON.stringify(record)); }catch(e2){} }
+  SPD_SAVE_FAIL_MSG=SPD_SAVE_ROLLBACK_FAIL_MSG+(record.persisted?' تم حفظ سجل الاسترداد في التخزين المحلي.':' تعذّر تثبيت سجل دائم؛ أبقِ الصفحة مفتوحة.');
+  try{ if(typeof draftConflictStateLoad==='function') DRAFT_ACTIVE_CONFLICTS=draftConflictStateLoad(); }catch(e){}
+  try{ if(typeof _preservedRead==='function') DRAFT_PRESERVED=_preservedRead(DRAFT_PRESERVED_KEY); }catch(e){}
+  try{ if(typeof draftLoad==='function') DRAFT=draftLoad(); }catch(e){}
+  try{ if(typeof _preservedRead==='function') BUFFER_PRESERVED=_preservedRead(BUFFER_PRESERVED_KEY); }catch(e){}
+  try{ if(typeof bufferLoad==='function') BUFFER=bufferLoad(); }catch(e){}
+  return false;
+}
+function _draftBufferCommit(b){
+  if(bufferSave() && draftSave() && draftConflictStateSave()) return true;
+  _draftBufferRollback(b); return false;
+}
+var NOTES_PRESERVED_KEY='spd-notes-v1-preserved';
+var NOTES_PRESERVED=_preservedRead(NOTES_PRESERVED_KEY);
 var NOTES_KEY='spd-notes-v1';
 function notesAll(){
   try{
     var v=localStorage.getItem(NOTES_KEY);
     var o=v? JSON.parse(v) : null;
-    if(!o || typeof o!=='object' || Array.isArray(o)) return {};
+    if(!o || typeof o!=='object' || Array.isArray(o)) o={};
     var out={};
+    NOTES_PRESERVED=_preservedRead(NOTES_PRESERVED_KEY);
+    var presChanged=false;
     Object.keys(o).forEach(function(k){
-      if(!Array.isArray(o[k])) return;
-      out[k]=o[k].filter(function(n){ return n && typeof n.text==='string'; }).map(function(n){ return {text:n.text, at:Number(n.at)||0}; });
+      var nk=migrateLegacyKey(k);
+      if(!nk){ if(_preservedPut(NOTES_PRESERVED, k, o[k])) presChanged=true; return; } /* cannot migrate (ambiguous name or item gone): keep under the original key — never dropped */
+      if(nk in out){ if(_preservedPut(NOTES_PRESERVED, k, o[k])) presChanged=true; return; } /* two stored keys mapping to one item: keep the first, preserve the loser */
+      if(!Array.isArray(o[k])) return; /* malformed value: dropped, as before */
+      out[nk]=o[k].filter(function(n){ return n && typeof n.text==='string'; }).map(function(n){ return {text:n.text, at:Number(n.at)||0}; });
+      if(_preservedDropTwin(NOTES_PRESERVED, k, o[k])) presChanged=true; /* the main copy migrated and its preserved twin holds the SAME value: the preserved copy is superseded. A different-valued entry under the same key is a dedup loser and must stay. */
     });
+    var outBefore=_cloneJson(out), preservedA=_cloneJson(NOTES_PRESERVED);
+    var moved=_preservedReattach(NOTES_PRESERVED, out, function(out, nk, val){
+      if(!Array.isArray(val)) return false;
+      var notes=val.filter(function(n){ return n && typeof n.text==='string'; }).map(function(n){ return {text:n.text, at:Number(n.at)||0}; });
+      var have=out[nk]||[];
+      notes.forEach(function(n){ var dup=false; for(var i=0;i<have.length;i++){ if(have[i].text===n.text && have[i].at===n.at){ dup=true; break; } } if(!dup) have.push(n); });
+      out[nk]=have;
+      return true;
+    });
+    var persist=_loaderPersist(function(x){ return _preservedWrite(NOTES_PRESERVED_KEY,x); }, preservedA, _cloneJson(NOTES_PRESERVED), function(){ return _writeMainStore(NOTES_KEY,out); }, moved, presChanged);
+    if(persist==='a-failed' || persist==='main-failed'){ NOTES_PRESERVED=preservedA; return outBefore; }
     return out;
   }catch(e){ return {}; }
 }
-function notesSaveAll(o){ try{ localStorage.setItem(NOTES_KEY, JSON.stringify(o)); }catch(e){} }
+/* Fail-closed (Fix B2): the preserved copy is written FIRST; if it fails
+   the main store is left untouched and the save returns false. */
+function notesSaveAll(o){ return _savePreservedMain(NOTES_PRESERVED_KEY,function(){ return _preservedWrite(NOTES_PRESERVED_KEY,NOTES_PRESERVED); },NOTES_KEY,o); }
 function noteWhen(at){
   var d=new Date(at);
   if(isNaN(d)) return '—';
@@ -22777,9 +23022,15 @@ function bindNoteDeletes(k){
       var all=(typeof notesAll==='function'?notesAll():{});
       var idx=+b.dataset.idx;
       if(all[k] && all[k][idx]!==undefined){
+        var deletedNote=all[k][idx];
+        _preservedDropMappedNote(NOTES_PRESERVED,k,deletedNote);
         all[k].splice(idx,1);
         if(!all[k].length) delete all[k];
-        notesSaveAll(all);
+        if(!notesSaveAll(all)){
+          refreshNotesList(k);
+          var msg=document.getElementById('noteMsg'); if(msg) msg.textContent=SPD_SAVE_FAIL_MSG;
+          return;
+        }
       }
       refreshNotesList(k);
       renderCatalog();
@@ -22804,7 +23055,7 @@ function bindNotesSection(ci){
     var all=(typeof notesAll==='function'?notesAll():{});
     if(!all[k]) all[k]=[];
     all[k].push({text:txt, at:Date.now()});
-    notesSaveAll(all);
+    if(!notesSaveAll(all)){ if(msg) msg.textContent=SPD_SAVE_FAIL_MSG; refreshNotesList(k); return; }
     if(ta) ta.value='';
     if(msg) msg.textContent='';
     refreshNotesList(k);
@@ -23045,10 +23296,13 @@ function ciResolver(){
     if(c.vendor !== null && c.vendor !== undefined && c.vendor !== ''){ var v = String(c.vendor); if(vSeen[v] === 1 && !(v in byCode)) byCode[v] = i; }
     if(c.name && nSeen[String(c.name)] > 1) delete byName[String(c.name)];
   });
-  return {byCode:byCode, byName:byName};
+  var byKey = {};
+  CAT.forEach(function(c, i){ var k = itemKey(c); if(k && !(k in byKey)) byKey[k] = i; });
+  return {byCode:byCode, byName:byName, byKey:byKey};
 }
-function resolveCi(res, code, name){
+function resolveCi(res, code, name, key){
   if(code !== null && code !== undefined && code !== ''){ var k = String(code); if(k in res.byCode) return res.byCode[k]; }
+  if(key !== null && key !== undefined && key !== ''){ var kk = String(key); if(res.byKey && (kk in res.byKey)) return res.byKey[kk]; }
   if(name){ var n = String(name); if(n in res.byName) return res.byName[n]; }
   return -1;
 }
@@ -23869,7 +24123,7 @@ function buyFiltered(){
 function buyItemCost(p){ var pr=priceOf(CAT[p.ci]); return pr ? pr.price_usd * p.req : null; }
 function buyGroupCost(g){ var cost=0, unpriced=0; g.items.forEach(function(p){ var v=buyItemCost(p); if(v===null) unpriced++; else cost+=v; }); return {cost:cost, unpriced:unpriced}; }
 function renderBuy(){
-  draftPrune();
+  var pruneOk=draftPrune();
   var all=buyGroups();
   document.getElementById('buyCards').innerHTML=all.map(function(g){
     return '<button type="button" class="card" data-supplier="'+esc(g.name)+'"><span class="num" style="display:block">'+g.req.toLocaleString('en-US')+'</span><span class="lbl" style="display:block"><span class="ltr">'+esc(g.name)+'</span> — '+g.items.length.toLocaleString('en-US')+' بنداً · إجمالي كمية الطلب المقترحة</span><span class="more">عرض بنود هذا المورّد فقط &#8592;</span></button>';
@@ -23899,7 +24153,9 @@ function renderBuy(){
     var c=CAT[e.p.ci];
     var pr=priceOf(c);
     var dk=itemKey(c), dSel=(dk in DRAFT), dQty=dSel? DRAFT[dk] : e.p.req;
-    html+='<tr class="clickable" data-ci="'+e.p.ci+'"><td><input type="checkbox" class="draft-check" data-ci="'+e.p.ci+'"'+(dSel?' checked':'')+' aria-label="تحديد الصنف للطلب"></td><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="ltr">'+num(c.vendor)+'</td><td class="num">'+effStock(c)+'</td><td class="num">'+num(c.min)+'</td><td class="num">'+num(c.pcs)+'</td><td class="num"><b>'+e.p.req.toLocaleString('en-US')+'</b></td><td class="num"><input type="number" class="draft-qty" data-ci="'+e.p.ci+'" min="0" step="any" value="'+dQty+'" aria-label="كمية الطلب"></td><td class="num ltr">'+(pr? '$'+fmtMoney(pr.price_usd) : '—')+'</td><td class="num ltr draft-cost" data-ci="'+e.p.ci+'">'+(pr? '$'+fmtMoney(pr.price_usd*dQty) : '—')+'</td><td><span class="badge b-P'+e.p.tier+'">'+PRIO_LABEL[e.p.tier]+'</span></td><td class="ltr">'+(c.prs.length?esc(c.prs.join(', ')):'—')+'</td></tr>';
+    var conflictVals=draftConflictCandidates(dk), conflict=conflictVals.length>1 || !!(DRAFT_ACTIVE_CONFLICTS&&DRAFT_ACTIVE_CONFLICTS[dk]);
+    var conflictHtml=conflict? '<div class=\"draft-conflict-candidates\" style=\"color:#b91c1c;font-size:.8em;white-space:normal\">تعارض كميات محفوظة: '+conflictVals.map(function(q){ return esc(q); }).join(' / ')+'<div>'+conflictVals.map(function(q){ return '<button type=\"button\" class=\"draft-conflict-choice btn ghost\" data-ci=\"'+e.p.ci+'\" data-qty=\"'+q+'\" style=\"margin:2px;padding:2px 6px\">اختيار '+esc(q)+'</button>'; }).join('')+'</div></div>' : '';
+    html+='<tr class="clickable'+(conflict?' conflict-row':'')+'" data-ci="'+e.p.ci+'"><td><input type="checkbox" class="draft-check" data-ci="'+e.p.ci+'"'+(dSel?' checked':'')+' aria-label="تحديد الصنف للطلب"></td><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="ltr">'+num(c.vendor)+'</td><td class="num">'+effStock(c)+'</td><td class="num">'+num(c.min)+'</td><td class="num">'+num(c.pcs)+'</td><td class="num"><b>'+e.p.req.toLocaleString('en-US')+'</b></td><td class="num"><input type="number" class="draft-qty" data-ci="'+e.p.ci+'" min="0" step="any" value="'+dQty+'" aria-label="كمية الطلب">'+conflictHtml+'</td><td class="num ltr">'+(pr? '$'+fmtMoney(pr.price_usd) : '—')+'</td><td class="num ltr draft-cost" data-ci="'+e.p.ci+'">'+(pr? '$'+fmtMoney(pr.price_usd*dQty) : '—')+'</td><td><span class="badge b-P'+e.p.tier+'">'+PRIO_LABEL[e.p.tier]+'</span></td><td class="ltr">'+(c.prs.length?esc(c.prs.join(', ')):'—')+'</td></tr>';
   });
   document.querySelector('#buyTable tbody').innerHTML=html || '<tr><td colspan="13" class="empty">لا توجد نتائج مطابقة</td></tr>';
   document.querySelectorAll('#buyTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); }); });
@@ -23909,14 +24165,26 @@ function renderBuy(){
       var ci=+cb.dataset.ci;
       var row=cb.closest('tr');
       var qIn=row? row.querySelector('.draft-qty') : null;
+      if(cb.checked && draftConflictKeys().indexOf(itemKey(CAT[ci]))>=0){
+        cb.checked=false; draftMsg('اختر كمية محفوظة من أزرار الصف أو أدخل كمية صريحة قبل تحديد هذا الصنف.'); return;
+      }
       if(cb.checked){
         var v=qIn? parseFloat(qIn.value) : NaN;
         var def=prioOf(CAT[ci]).req;
-        draftSet(ci, (isFinite(v)&&v>0)? v : (def>0? def : 1));
-      } else draftSet(ci, null);
-      draftMsg('');
+        var ok=draftSet(ci, (isFinite(v)&&v>0)? v : (def>0? def : 1));
+      } else var ok=draftSet(ci, null);
+      if(!ok) cb.checked=(itemKey(CAT[ci]) in DRAFT);
+      draftMsg(ok ? '' : SPD_SAVE_FAIL_MSG);
       updateDraftCost(ci);
       renderBuySummary();
+    });
+  });
+  document.querySelectorAll('#buyTable .draft-conflict-choice').forEach(function(choice){
+    choice.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      var ci=+choice.dataset.ci, qty=Number(choice.dataset.qty);
+      if(draftSet(ci,qty)){ draftMsg('تم اعتماد الكمية '+qty.toLocaleString('en-US')+' لهذا الصنف.'); renderBuy(); }
+      else draftMsg(SPD_SAVE_FAIL_MSG);
     });
   });
   document.querySelectorAll('#buyTable .draft-qty').forEach(function(qIn){
@@ -23925,11 +24193,11 @@ function renderBuy(){
       var ci=+qIn.dataset.ci;
       var v=parseFloat(qIn.value);
       if(isFinite(v)&&v>0){
-        draftSet(ci, v);
+        var ok=draftSet(ci, v);
         var row=qIn.closest('tr');
         var cb=row? row.querySelector('.draft-check') : null;
-        if(cb) cb.checked=true;
-        draftMsg('');
+        if(cb) cb.checked=(itemKey(CAT[ci]) in DRAFT);
+        draftMsg(ok ? '' : SPD_SAVE_FAIL_MSG); /* keep qIn.value on failure for correction */
       }
       updateDraftCost(ci);
       renderBuySummary();
@@ -23944,6 +24212,8 @@ function renderBuy(){
   renderBuySummary();
   buyState.current=groups;
   renderBuyWaPanel(groups);
+  if(pruneOk===false) draftMsg(SPD_SAVE_FAIL_MSG);
+  return pruneOk!==false;
 }
 document.getElementById('buySupplier').addEventListener('change', function(){ buyState.page=1; renderBuy(); });
 document.getElementById('buyQuery').addEventListener('input', function(){ buyState.page=1; renderBuy(); });
@@ -24043,7 +24313,7 @@ function renderBuyWaPanel(groups){
 
 /* ===== Editable order draft (buy tab) =====
    A checkbox + editable order quantity per buy-list row. The draft is
-   keyed by itemKey (New SAP, else the item name) — the same identity the
+   keyed by itemKey (New SAP when present, else name + vendor + labels) — the same identity the
    watchlist uses — and kept on this device only in localStorage, in the
    same pattern as the watchlist, so it survives data refreshes from
    GitHub (applyRemote swaps DATA/CAT, never the draft). Entries whose
@@ -24054,40 +24324,55 @@ function renderBuyWaPanel(groups){
    the supplier filter and the search box: the summary counts every
    selected item, filtered or not. */
 var DRAFT_KEY='spd-order-draft-v1';
+var DRAFT_PRESERVED_KEY='spd-order-draft-v1-preserved';
+var DRAFT_CONFLICTS_KEY='spd-order-draft-conflicts-v1';
+var DRAFT_PRESERVED=_preservedRead(DRAFT_PRESERVED_KEY);
+var DRAFT_ACTIVE_CONFLICTS=draftConflictStateLoad();
 function draftLoad(){
   try{
     var v=localStorage.getItem(DRAFT_KEY);
     var o=v? JSON.parse(v) : null;
-    if(!o || typeof o!=='object' || Array.isArray(o)) return {};
+    if(!o || typeof o!=='object' || Array.isArray(o)) o={};
     var out={};
-    Object.keys(o).forEach(function(k){ var n=Number(o[k]); if(k && isFinite(n) && n>0) out[k]=n; });
+    DRAFT_PRESERVED=_preservedRead(DRAFT_PRESERVED_KEY);
+    var presChanged=false;
+    Object.keys(o).forEach(function(k){ var nk=migrateLegacyKey(k); if(!nk){ if(_preservedPut(DRAFT_PRESERVED, k, o[k])) presChanged=true; return; } var n=Number(o[k]); if(!(k && isFinite(n) && n>0)) return; if(nk in out){ if(_preservedPut(DRAFT_PRESERVED, k, o[k])) presChanged=true; return; } out[nk]=n; if(_preservedDropTwin(DRAFT_PRESERVED, k, o[k])) presChanged=true; });
+    var outBefore=_cloneJson(out), preservedA=_cloneJson(DRAFT_PRESERVED);
+    var moved=_preservedReattachQuantities(DRAFT_PRESERVED,out);
+    var persist=_loaderPersist(function(x){ return _preservedWrite(DRAFT_PRESERVED_KEY,x); }, preservedA, _cloneJson(DRAFT_PRESERVED), function(){ return _writeMainStore(DRAFT_KEY,out); }, moved, presChanged);
+    if(persist==='a-failed' || persist==='main-failed'){ DRAFT_PRESERVED=preservedA; return outBefore; }
     return out;
   }catch(e){ return {}; }
 }
 var DRAFT=draftLoad();
-function draftSave(){ try{ localStorage.setItem(DRAFT_KEY, JSON.stringify(DRAFT)); }catch(e){} }
+/* Fail-closed (Fix B2): the preserved copy is written FIRST; if it fails
+   the main store is left untouched and the save returns false. An explicit
+   value may be passed (the loader passes its migrated view); otherwise the
+   global DRAFT is saved. */
+function draftSave(d){ if(d===undefined) d=DRAFT; return _savePreservedMain(DRAFT_PRESERVED_KEY,function(){ return _preservedWrite(DRAFT_PRESERVED_KEY,DRAFT_PRESERVED); },DRAFT_KEY,d); }
 function draftSet(ci, qty){
-  var k=itemKey(CAT[ci]);
+  var k=itemKey(CAT[ci]), before=_draftBufferBefore();
+  _preservedDropMapped(DRAFT_PRESERVED,k);
+  _preservedDropMapped(BUFFER_PRESERVED,k);
+  delete DRAFT_ACTIVE_CONFLICTS[k];
   if(qty===null || qty===undefined) delete DRAFT[k]; else DRAFT[k]=qty;
-  /* A hand edit (or unchecking) takes the item out of the safety-buffer
-     snapshot, so «إلغاء نسبة الأمان» never overwrites a manual quantity. */
-  bufferForgetKey(k);
-  draftSave();
+  if(BUFFER && (k in BUFFER.base)){ delete BUFFER.base[k]; if(!Object.keys(BUFFER.base).length) BUFFER=null; }
+  return _draftBufferCommit(before);
 }
 function draftQtyOf(ci){ var k=itemKey(CAT[ci]); return (k in DRAFT)? DRAFT[k] : prioOf(CAT[ci]).req; }
 function draftPrune(){
-  if(!CAT || !CAT.length) return;
+  if(!CAT || !CAT.length) return true;
   var alive={};
   CAT.forEach(function(c){ alive[itemKey(c)]=1; });
-  var changed=false;
-  Object.keys(DRAFT).forEach(function(k){ if(!alive[k]){ delete DRAFT[k]; changed=true; } });
-  if(changed) draftSave();
-  if(BUFFER){
-    var bChanged=false;
-    Object.keys(BUFFER.base).forEach(function(k){ if(!alive[k]){ delete BUFFER.base[k]; bChanged=true; } });
-    if(!Object.keys(BUFFER.base).length){ BUFFER=null; bChanged=true; }
-    if(bChanged) bufferSave();
-  }
+  var dead=Object.keys(DRAFT).filter(function(k){ return !alive[k]; });
+  if(!dead.length) return true;
+  var draftBefore=_cloneJson(DRAFT), presBefore=_cloneJson(DRAFT_PRESERVED);
+  dead.forEach(function(k){ _preservedPut(DRAFT_PRESERVED,k,DRAFT[k]); delete DRAFT[k]; });
+  if(!draftSave()){ DRAFT=draftBefore; DRAFT_PRESERVED=presBefore; return false; }
+  /* Deliberately leave BUFFER main untouched: its base keys and pct stay
+     together, so a returning item regains the draft quantity without the
+     buffer context being silently stripped. */
+  return true;
 }
 function updateDraftCost(ci){
   var cell=document.querySelector('#buyTable .draft-cost[data-ci="'+ci+'"]');
@@ -24096,11 +24381,12 @@ function updateDraftCost(ci){
   cell.textContent = pr ? ('$'+fmtMoney(pr.price_usd * draftQtyOf(ci))) : '—';
 }
 function draftSelectedEntries(){
-  var out=[];
+  var out=[], blocked={};
+  draftConflictKeys().forEach(function(k){ blocked[k]=1; });
   buyGroups().forEach(function(g){
     g.items.forEach(function(p){
       var k=itemKey(CAT[p.ci]);
-      if(k in DRAFT){
+      if((k in DRAFT) && !blocked[k]){
         var pr=priceOf(CAT[p.ci]);
         var q=DRAFT[k];
         out.push({supplier:g.name, ci:p.ci, qty:q, price:(pr? pr.price_usd : null), cost:(pr? pr.price_usd*q : null)});
@@ -24117,9 +24403,11 @@ function renderBuySummary(){
   var el=document.getElementById('draftSummary');
   if(!el) return;
   bufferSyncUi();
+  var conflict=draftConflictMessage();
+  var conflictHtml=conflict? '<div class="draft-msg">'+esc(conflict)+'</div>' : '';
   var entries=draftSelectedEntries();
   if(!entries.length){
-    el.innerHTML='<b>مسودة الطلبية:</b> لا توجد أصناف محددة بعد — علّم على الأصناف من الجدول بالأسفل وعدّل كمياتها، وستُحفظ المسودة على هذا الجهاز حتى بعد تحديث البيانات.';
+    el.innerHTML='<b>مسودة الطلبية:</b> لا توجد أصناف محددة بعد — علّم على الأصناف من الجدول بالأسفل وعدّل كمياتها، وستُحفظ المسودة على هذا الجهاز حتى بعد تحديث البيانات.'+conflictHtml;
     return;
   }
   var total=0, unpriced=0, bySup={}, order=[];
@@ -24136,10 +24424,11 @@ function renderBuySummary(){
     var s=bySup[name];
     return '<span><span class="ltr">'+esc(name)+'</span>: '+s.n.toLocaleString('en-US')+' صنف · <span class="ltr">$'+fmtMoney(s.cost)+'</span>'+(s.unpriced? ' (+'+s.unpriced.toLocaleString('en-US')+' بدون سعر مسجل)':'')+'</span>';
   }).join('')+'</div>';
-  el.innerHTML=h;
+  el.innerHTML=h+conflictHtml;
 }
 function draftWaText(){
-  var entries=draftSelectedEntries();
+  var conflicts=draftConflictKeys(), entries=draftSelectedEntries();
+  draftMsg(conflicts.length?draftConflictMessage():'');
   if(!entries.length) return '';
   var total=0, unpriced=0, bySup={}, order=[];
   entries.forEach(function(e){
@@ -24150,6 +24439,7 @@ function draftWaText(){
   });
   var lines=['*طلبية قطع غيار*',
     fmtDay(new Date().toISOString())+' · '+entries.length.toLocaleString('en-US')+' بنداً · إجمالي التكلفة التقديرية (للأصناف المسعّرة): $'+fmtMoney(total)+(unpriced? ' · '+unpriced.toLocaleString('en-US')+' بند بدون سعر مسجل — مستثنى من الإجمالي' : ''), ''];
+  if(conflicts.length) lines.push('تنبيه: استُبعدت '+conflicts.length.toLocaleString('en-US')+' أصناف متعارضة حتى اختيار كمية لكل صنف.');
   var shown=0;
   order.forEach(function(name){
     var s=bySup[name];
@@ -24171,34 +24461,41 @@ function draftWaText(){
 }
 document.getElementById('draftWa').addEventListener('click', function(){
   var t=draftWaText();
-  if(!t){ draftMsg('حدّد صنفاً واحداً على الأقل من الجدول أولاً.'); return; }
+  if(!t){ if(!draftConflictKeys().length) draftMsg('حدّد صنفاً واحداً على الأقل من الجدول أولاً.'); return; }
   draftMsg('');
   openWhatsApp(t);
 });
 document.getElementById('draftCopy').addEventListener('click', function(){
   var t=draftWaText();
-  if(!t){ draftMsg('حدّد صنفاً واحداً على الأقل من الجدول أولاً.'); return; }
+  if(!t){ if(!draftConflictKeys().length) draftMsg('حدّد صنفاً واحداً على الأقل من الجدول أولاً.'); return; }
   draftMsg('');
   copyPlainText(t, this, 'order-draft.txt');
 });
-document.getElementById('draftAll').addEventListener('click', function(){
-  buyFiltered().forEach(function(g){
-    g.items.forEach(function(p){
-      var k=itemKey(CAT[p.ci]);
-      if(!(k in DRAFT)) DRAFT[k]=p.req>0? p.req : 1;
-    });
+function draftSelectAll(){
+  var before=_cloneJson(DRAFT), blocked={};
+  draftConflictKeys().forEach(function(k){ blocked[k]=1; });
+  buyFiltered().forEach(function(g){ g.items.forEach(function(p){
+    var k=itemKey(CAT[p.ci]); if(!blocked[k] && !(k in DRAFT)) DRAFT[k]=p.req>0? p.req : 1;
+  }); });
+  if(!draftSave()){ DRAFT=before; renderBuy(); draftMsg(SPD_SAVE_FAIL_MSG); return false; }
+  draftMsg(''); return renderBuy();
+}
+function draftClearAll(){
+  var before=_draftBufferBefore(), scope={};
+  Object.keys(DRAFT||{}).forEach(function(k){ scope[k]=1; });
+  Object.keys(BUFFER&&BUFFER.base||{}).forEach(function(k){ scope[k]=1; });
+  Object.keys(DRAFT_ACTIVE_CONFLICTS||{}).forEach(function(k){ scope[k]=1; });
+  /* Remove current-draft copies only; preserve unrelated items and conflicts. */
+  Object.keys(scope).forEach(function(k){
+    _preservedDropMapped(DRAFT_PRESERVED,k);
+    _preservedDropMapped(BUFFER_PRESERVED,k);
   });
-  draftSave();
-  draftMsg('');
-  renderBuy();
-});
-document.getElementById('draftClear').addEventListener('click', function(){
-  DRAFT={};
-  BUFFER=null; bufferSave();
-  draftSave();
-  draftMsg('');
-  renderBuy();
-});
+  DRAFT_ACTIVE_CONFLICTS={}; DRAFT={}; BUFFER=null;
+  if(!_draftBufferCommit(before)){ renderBuy(); draftMsg(SPD_SAVE_FAIL_MSG); return false; }
+  draftMsg(''); return renderBuy();
+}
+document.getElementById('draftAll').addEventListener('click', function(){ draftSelectAll(); });
+document.getElementById('draftClear').addEventListener('click', function(){ draftClearAll(); });
 
 /* ===== Safety buffer on draft quantities (buy tab) =====
    «+10% / +20% كمية أمان» multiplies every SELECTED draft quantity by
@@ -24214,6 +24511,8 @@ document.getElementById('draftClear').addEventListener('click', function(){
    the WhatsApp order text and saved templates all pick them up with no
    extra plumbing. */
 var BUFFER_KEY='spd-order-buffer-v1';
+var BUFFER_PRESERVED_KEY='spd-order-buffer-v1-preserved';
+var BUFFER_PRESERVED=_preservedRead(BUFFER_PRESERVED_KEY);
 function bufferLoad(){
   try{
     var v=localStorage.getItem(BUFFER_KEY);
@@ -24222,24 +24521,34 @@ function bufferLoad(){
     if(!(o.pct===10 || o.pct===20)) return null;
     if(!o.base || typeof o.base!=='object' || Array.isArray(o.base)) return null;
     var base={};
-    Object.keys(o.base).forEach(function(k){ var n=Number(o.base[k]); if(k && isFinite(n) && n>0) base[k]=n; });
+    BUFFER_PRESERVED=_preservedRead(BUFFER_PRESERVED_KEY);
+    var presChanged=false;
+    Object.keys(o.base).forEach(function(k){ var nk=migrateLegacyKey(k); if(!nk){ if(_preservedPut(BUFFER_PRESERVED, k, o.base[k])) presChanged=true; return; } var n=Number(o.base[k]); if(!(k && isFinite(n) && n>0)) return; if(nk in base){ if(_preservedPut(BUFFER_PRESERVED, k, o.base[k])) presChanged=true; return; } base[nk]=n; if(_preservedDropTwin(BUFFER_PRESERVED, k, o.base[k])) presChanged=true; });
+    var baseBefore=_cloneJson(base), preservedA=_cloneJson(BUFFER_PRESERVED);
+    var moved=_preservedReattachQuantities(BUFFER_PRESERVED,base);
+    var persist=_loaderPersist(function(x){ return _preservedWrite(BUFFER_PRESERVED_KEY,x); }, preservedA, _cloneJson(BUFFER_PRESERVED), function(){ return _writeMainStore(BUFFER_KEY,{pct:o.pct,base:base}); }, moved, presChanged);
+    if(persist==='a-failed' || persist==='main-failed'){ BUFFER_PRESERVED=preservedA; base=baseBefore; }
     if(!Object.keys(base).length) return null;
     return {pct:o.pct, base:base};
   }catch(e){ return null; }
 }
 var BUFFER=bufferLoad();
-function bufferSave(){ try{ if(BUFFER) localStorage.setItem(BUFFER_KEY, JSON.stringify(BUFFER)); else localStorage.removeItem(BUFFER_KEY); }catch(e){} }
+/* Fail-closed (Fix B2): the preserved copy is written FIRST; if it fails
+   the main store is left untouched (no write, no delete) and the save
+   returns false. An explicit value may be passed (the loader passes its
+   migrated view); otherwise the global BUFFER is saved. */
+function bufferSave(b){ if(b===undefined) b=BUFFER; return _savePreservedMain(BUFFER_PRESERVED_KEY,function(){ return _preservedWrite(BUFFER_PRESERVED_KEY,BUFFER_PRESERVED); },BUFFER_KEY,b,true); }
 function bufferQty(base, pct){
   var v=base*(1+pct/100);
   if(Math.floor(base)===base) return Math.ceil(v-1e-9);
   return Math.ceil(v*100-1e-9)/100;
 }
 function bufferForgetKey(k){
-  if(BUFFER && (k in BUFFER.base)){
-    delete BUFFER.base[k];
-    if(!Object.keys(BUFFER.base).length) BUFFER=null;
-    bufferSave();
-  }
+  if(!(BUFFER && (k in BUFFER.base))) return true;
+  var before=_draftBufferBefore();
+  _preservedDropMapped(BUFFER_PRESERVED,k);
+  delete BUFFER.base[k]; if(!Object.keys(BUFFER.base).length) BUFFER=null;
+  return _draftBufferCommit(before);
 }
 function bufferSyncUi(){
   var off=document.getElementById('draftBufOff');
@@ -24249,31 +24558,46 @@ function bufferSyncUi(){
   if(b20) b20.textContent=(BUFFER && BUFFER.pct===20)? '✓ +20% كمية أمان' : '+20% كمية أمان';
 }
 function bufferApply(pct){
-  var keys=Object.keys(DRAFT);
-  if(!keys.length){ draftMsg('حدّد صنفاً واحداً على الأقل من الجدول أولاً.'); return; }
+  var blocked={}; draftConflictKeys().forEach(function(k){ blocked[k]=1; });
+  var keys=Object.keys(DRAFT).filter(function(k){ return !blocked[k]; });
+  if(!keys.length){ draftMsg(draftConflictKeys().length?draftConflictMessage():'حدّد صنفاً واحداً على الأقل من الجدول أولاً.'); return false; }
+  var before=_draftBufferBefore();
   if(!BUFFER){
-    var base={};
-    keys.forEach(function(k){ base[k]=DRAFT[k]; });
+    var base={}; keys.forEach(function(k){ base[k]=DRAFT[k]; });
     BUFFER={pct:pct, base:base};
   }
   BUFFER.pct=pct;
   var n=0;
   Object.keys(BUFFER.base).forEach(function(k){
+    if(blocked[k]) return;
     if(k in DRAFT){ DRAFT[k]=bufferQty(BUFFER.base[k], pct); n++; }
   });
-  bufferSave(); draftSave();
-  renderBuy();
+  if(!_draftBufferCommit(before)){ renderBuy(); draftMsg(SPD_SAVE_FAIL_MSG); return false; }
+  if(renderBuy()===false) return true;
   draftMsg('اتطبّقت نسبة أمان +'+pct+'% على كميات '+n.toLocaleString('en-US')+' صنف محدد — الكميات وإجمالي التكلفة اتحدّثوا، و«إلغاء نسبة الأمان» بيرجّع الكميات الأصلية.');
+  return true;
 }
 function bufferOff(){
-  if(!BUFFER){ renderBuy(); return; }
-  var n=0;
+  if(!BUFFER){ renderBuy(); return true; }
+  var before=_draftBufferBefore(), n=0, blocked={};
+  draftConflictKeys().forEach(function(k){ blocked[k]=1; });
   Object.keys(BUFFER.base).forEach(function(k){
+    if(blocked[k]){
+      var candidates=draftConflictCandidates(k);
+      candidates.forEach(function(q){ _preservedPut(DRAFT_PRESERVED,k,q); });
+      if(candidates.length>1) DRAFT_ACTIVE_CONFLICTS[k]=candidates.slice();
+      delete DRAFT[k];
+      _preservedDropMapped(BUFFER_PRESERVED,k);
+      return;
+    }
     if(k in DRAFT){ DRAFT[k]=BUFFER.base[k]; n++; }
+    _preservedDropMapped(BUFFER_PRESERVED,k);
   });
-  BUFFER=null; bufferSave(); draftSave();
-  renderBuy();
+  BUFFER=null;
+  if(!_draftBufferCommit(before)){ renderBuy(); draftMsg(SPD_SAVE_FAIL_MSG); return false; }
+  if(renderBuy()===false) return true;
   draftMsg('اتلغت نسبة الأمان ورجعت كميات '+n.toLocaleString('en-US')+' صنف زي ما كانت قبل التزويد بالضبط.');
+  return true;
 }
 document.getElementById('draftBuf10').addEventListener('click', function(){ bufferApply(10); });
 document.getElementById('draftBuf20').addEventListener('click', function(){ bufferApply(20); });
@@ -24290,20 +24614,109 @@ bufferSyncUi();
    keys that no longer exist in the current catalog are skipped on
    load and reported. Storage helpers mirror draftLoad/draftSave. */
 var TPL_KEY='spd-order-templates-v1';
+var TPL_PRESERVED_KEY='spd-order-templates-v1-preserved';
+/* Preserved template items, kept per template (identity = template name,
+   which the save UI keeps unique): [{name, created, items:{origKey:qty}}].
+   Base values are the template's stored quantities; they are NOT
+   pct-dependent. If the user deletes a template, its preserved items go
+   with it — that is an explicit delete of a visible object, not a
+   migration loss. */
+function _preservedTplRead(){
+  try{
+    var v=localStorage.getItem(TPL_PRESERVED_KEY);
+    var a=v? JSON.parse(v) : null;
+    if(!Array.isArray(a)) return [];
+    return a.filter(function(p){ return p && typeof p.name==='string' && p.items && typeof p.items==='object' && !Array.isArray(p.items); }).map(function(p){
+      var items={};
+      Object.keys(p.items).forEach(function(k){
+        var val=p.items[k];
+        if(val && typeof val==='object' && !Array.isArray(val) && Array.isArray(val.list)) items[k]={list:val.list.slice()};
+        else items[k]={list:[val]};
+      });
+      return {name:p.name, created:Number(p.created)||0, items:items};
+    });
+  }catch(e){ return []; }
+}
+/* Writes `list` (or the global TPL_PRESERVED when omitted). Returns true
+   on success, false on failure — tplSaveAll checks this before touching
+   the main store (fail-closed, Fix B2). */
+function _preservedTplWrite(list){
+  try{
+    var a=(list===undefined ? TPL_PRESERVED : list);
+    if(a && a.length) localStorage.setItem(TPL_PRESERVED_KEY, JSON.stringify(a));
+    else localStorage.removeItem(TPL_PRESERVED_KEY);
+    return true;
+  }catch(e){ return false; }
+}
+function _tplPreservedFind(name){
+  for(var i=0;i<TPL_PRESERVED.length;i++){ if(TPL_PRESERVED[i].name===name) return TPL_PRESERVED[i]; }
+  return null;
+}
+function _tplPreservedPut(name, created, key, val){
+  var p=_tplPreservedFind(name);
+  if(!p){ p={name:name, created:created, items:{}}; TPL_PRESERVED.push(p); }
+  else p.created=created;
+  return _preservedPut(p.items, key, val);
+}
+function _tplPreservedDrop(name, key, rawVal){
+  var p=_tplPreservedFind(name);
+  if(!p) return false;
+  /* Drop only values identical to the main copy that just migrated
+     (stale duplicates). A different-valued entry under the same key is
+     a dedup loser and must stay. */
+  var dropped=_preservedDropTwin(p.items, key, rawVal);
+  if(dropped && !Object.keys(p.items).length){ TPL_PRESERVED.splice(TPL_PRESERVED.indexOf(p),1); }
+  return dropped;
+}
+var TPL_PRESERVED=_preservedTplRead();
+
 function tplLoad(){
   try{
     var v=localStorage.getItem(TPL_KEY);
     var a=v? JSON.parse(v) : null;
     if(!Array.isArray(a)) return [];
-    return a.filter(function(t){ return t && typeof t.name==='string' && t.items && typeof t.items==='object' && !Array.isArray(t.items); })
+    TPL_PRESERVED=_preservedTplRead();
+    var presChanged=false;
+    /* Phase 1 for every template: scan old main and build preserved A,
+       including orphan preserved templates untouched. */
+    var out=a.filter(function(t){ return t && typeof t.name==='string' && t.items && typeof t.items==='object' && !Array.isArray(t.items); })
       .map(function(t){
         var items={};
-        Object.keys(t.items).forEach(function(k){ var n=Number(t.items[k]); if(k && isFinite(n) && n>0) items[k]=n; });
+        Object.keys(t.items).forEach(function(k){
+          var nk=migrateLegacyKey(k);
+          if(!nk){ if(_tplPreservedPut(t.name, Number(t.created)||0, k, t.items[k])) presChanged=true; return; }
+          var n=Number(t.items[k]);
+          if(!(k && isFinite(n) && n>0)) return;
+          if(nk in items){ if(_tplPreservedPut(t.name, Number(t.created)||0, k, t.items[k])) presChanged=true; return; }
+          items[nk]=n;
+          if(_tplPreservedDrop(t.name, k, t.items[k])) presChanged=true;
+        });
         return {name:t.name, created:Number(t.created)||0, items:items};
       });
+    var outBefore=_cloneJson(out), preservedA=_cloneJson(TPL_PRESERVED), anyMoved=false;
+    /* Phase 2: reattach only after A is complete for all templates. */
+    out.forEach(function(t){
+      var pres=_tplPreservedFind(t.name);
+      if(!pres) return;
+      var moved=_preservedReattachQuantities(pres.items,t.items);
+      if(moved) anyMoved=true;
+      if(!Object.keys(pres.items).length) TPL_PRESERVED.splice(TPL_PRESERVED.indexOf(pres),1);
+    });
+    var persist=_loaderPersist(function(x){ return _preservedTplWrite(x); }, preservedA, _cloneJson(TPL_PRESERVED), function(){ return _writeMainStore(TPL_KEY,out); }, anyMoved, presChanged);
+    if(persist==='a-failed' || persist==='main-failed'){ TPL_PRESERVED=preservedA; return outBefore; }
+    return out;
   }catch(e){ return []; }
 }
-function tplSaveAll(a){ try{ localStorage.setItem(TPL_KEY, JSON.stringify(a)); }catch(e){} }
+/* Fail-closed (Fix B2): the preserved copy (filtered to the surviving
+   template names) is written FIRST; if it fails the main store is left
+   untouched and the save returns false. The in-memory TPL_PRESERVED is
+   only replaced after the preserved write succeeds. */
+function tplSaveAll(a){
+  /* No implicit orphan filtering. Explicit template deletion removes that
+     template's preserved entry before calling this; raw preserved is
+     rolled back if the main write fails. */
+  return _savePreservedMain(TPL_PRESERVED_KEY,function(){ return _preservedTplWrite(TPL_PRESERVED); },TPL_KEY,a);
+}
 function tplMsg(txt){
   var m=document.getElementById('tplMsg');
   if(m) m.textContent=txt||'';
@@ -24340,52 +24753,83 @@ function renderTplList(){
     b.addEventListener('click', function(){ tplApply(+b.dataset.tplLoad); });
   });
   box.querySelectorAll('[data-tpl-del]').forEach(function(b){
-    b.addEventListener('click', function(){
-      var tpls2=tplLoad();
-      tpls2.splice(+b.dataset.tplDel,1);
-      tplSaveAll(tpls2);
-      tplMsg('');
-      renderTplList();
-    });
+    b.addEventListener('click', function(){ tplDeleteAt(+b.dataset.tplDel); });
   });
 }
 function tplApply(idx){
   var t=tplLoad()[idx];
   if(!t) return;
+  var preserved=_tplPreservedFind(t.name);
+  var tplConflicts=_quantityConflictMap(preserved?preserved.items:{},t.items);
   var alive={};
   CAT.forEach(function(c){ alive[itemKey(c)]=1; });
   var nd={}, skipped=0;
   Object.keys(t.items).forEach(function(k){
+    if(k in tplConflicts) return; /* conflicted: excluded below, never applied as one quantity */
     if(alive[k]) nd[k]=t.items[k]; else skipped++;
   });
-  DRAFT=nd;
-  BUFFER=null; bufferSave();
-  draftSave();
-  renderBuy();
-  tplMsg(skipped? skipped.toLocaleString('en-US')+' أصناف من القالب غير موجودة في الكتالوج الحالي'
+  var before=_draftBufferBefore(); DRAFT=nd; BUFFER=null; DRAFT_ACTIVE_CONFLICTS={};
+  /* v5: a template quantity conflict (preserved-only distinct values, or
+     template main + a different preserved value) becomes a DURABLE draft
+     conflict: the item stays out of the new DRAFT and every distinct
+     candidate is copied into DRAFT_PRESERVED under its current key, inside
+     the same draft/buffer commit (so a save failure rolls draft, buffer
+     and both preserved stores back together). draftConflictKeys() then
+     derives the block from durable stores alone — it survives reload and
+     saving/updating any template, and ends only when the user explicitly
+     sets/deletes the item in the draft or clears the draft. The template's
+     own preserved copy is left untouched, so re-applying a still-unresolved
+     template blocks again. */
+  Object.keys(tplConflicts).forEach(function(k){
+    DRAFT_ACTIVE_CONFLICTS[k]=tplConflicts[k].slice().sort(function(a,b){ return a-b; });
+    tplConflicts[k].forEach(function(n){ _preservedPut(DRAFT_PRESERVED,k,n); });
+  });
+  if(!_draftBufferCommit(before)){ renderBuy(); tplMsg(SPD_SAVE_FAIL_MSG); return false; }
+  if(renderBuy()===false) return true;
+  tplMsg(Object.keys(tplConflicts).length ? 'القالب فيه تعارض كميات محفوظة — حدّد الكمية الصحيحة أو احذف الصنف قبل إرسال الطلبية.' : skipped? skipped.toLocaleString('en-US')+' أصناف من القالب غير موجودة في الكتالوج الحالي'
     : 'تم تحميل القالب «'+t.name+'» في مسودة الطلبية.');
+  return true;
+}
+function tplDeleteAt(idx){
+  var tpls=tplLoad();
+  if(!tpls[idx]) return false;
+  var name=tpls[idx].name, presBefore=_cloneJson(TPL_PRESERVED);
+  tpls.splice(idx,1);
+  if(!tpls.some(function(t){ return t.name===name; })) TPL_PRESERVED=TPL_PRESERVED.filter(function(p){ return p.name!==name; });
+  if(!tplSaveAll(tpls)){ TPL_PRESERVED=presBefore; renderTplList(); tplMsg(SPD_SAVE_FAIL_MSG); return false; }
+  tplMsg(''); renderTplList(); return true;
+}
+function tplSaveCurrent(name){
+  name=String(name||'').trim();
+  if(!name){ tplMsg('اكتب اسم القالب الأول'); return false; }
+  var blocked={}; if(typeof draftConflictKeys==='function') draftConflictKeys().forEach(function(k){ blocked[k]=1; });
+  var allKeys=Object.keys(DRAFT);
+  var keys=allKeys.filter(function(k){ return !blocked[k]; });
+  var skippedConflicts=allKeys.length-keys.length;
+  if(!keys.length){ tplMsg(skippedConflicts?draftConflictMessage():'المسودة فاضية — اختار أصناف الأول'); return false; }
+  var items={}; keys.forEach(function(k){ items[k]=DRAFT[k]; });
+  var tpls=tplLoad(), presBefore=_cloneJson(TPL_PRESERVED), existing=-1;
+  tpls.forEach(function(t,i){ if(t.name===name) existing=i; });
+  var keptOld=0;
+  if(existing>=0 && skippedConflicts && tpls[existing] && tpls[existing].items){
+    allKeys.forEach(function(k){
+      if(blocked[k] && (k in tpls[existing].items)){ items[k]=tpls[existing].items[k]; keptOld++; }
+    });
+  }
+  if(existing>=0){ _tplPreservedDropMapped(name); tpls[existing]={name:name, created:Date.now(), items:items}; }
+  else tpls.push({name:name, created:Date.now(), items:items});
+  if(!tplSaveAll(tpls)){ TPL_PRESERVED=presBefore; renderTplList(); tplMsg(SPD_SAVE_FAIL_MSG); return false; }
+  renderTplList();
+  var skipNote='';
+  if(skippedConflicts){
+    skipNote=keptOld?(' (أُبقي على القيمة السابقة في القالب لـ '+keptOld.toLocaleString('en-US')+' صنف متعارض'+(skippedConflicts>keptOld?' واستُبعد '+(skippedConflicts-keptOld).toLocaleString('en-US'):'')+')'):(' (استُبعد '+skippedConflicts.toLocaleString('en-US')+' صنف متعارض)');
+  }
+  tplMsg((existing>=0 ? 'تم تحديث القالب' : 'تم حفظ القالب «'+name+'».')+skipNote);
+  return true;
 }
 document.getElementById('tplSave').addEventListener('click', function(){
   var nameEl=document.getElementById('tplName');
-  var name=nameEl? nameEl.value.trim() : '';
-  if(!name){ tplMsg('اكتب اسم القالب الأول'); return; }
-  var keys=Object.keys(DRAFT);
-  if(!keys.length){ tplMsg('المسودة فاضية — اختار أصناف الأول'); return; }
-  var items={};
-  keys.forEach(function(k){ items[k]=DRAFT[k]; });
-  var tpls=tplLoad();
-  var existing=-1;
-  tpls.forEach(function(t,i){ if(t.name===name) existing=i; });
-  if(existing>=0){
-    tpls[existing]={name:name, created:Date.now(), items:items};
-    tplSaveAll(tpls);
-    tplMsg('تم تحديث القالب');
-  } else {
-    tpls.push({name:name, created:Date.now(), items:items});
-    tplSaveAll(tpls);
-    tplMsg('تم حفظ القالب «'+name+'».');
-  }
-  renderTplList();
+  tplSaveCurrent(nameEl ? nameEl.value : '');
 });
 renderTplList();
 
@@ -24669,7 +25113,7 @@ function renderMetaDates(){
 /* ===== Watchlist (user pins), Overstock, item deep links + QR + shelf cards =====
    Batch 2 features.
    • Watchlist: the user pins critical items from the item card; the pins
-     are item keys (New SAP, else the item name) kept in localStorage on
+     are item keys (New SAP when present, else name + vendor + labels) kept in localStorage on
      this device only — exactly as requested — and the pinned list renders
      at the very top of the dashboard on every open. Pins are re-resolved
      against the current catalog on every render, so a GitHub data refresh
@@ -24714,24 +25158,93 @@ function qrImg(text){
     return qr.createDataURL(2, 2);
   }catch(e){ return ''; }
 }
+/* ===== Watchlist legacy-key preservation (Fix C, 2026-12-10) =====
+   Adora verified Fix B himself and found the one remaining gap: wlLoad()
+   mapped every stored key through migrateLegacyKey() and DROPPED the
+   nulls, so the next wlSave() overwrote localStorage with only the
+   migrated pins — pins under ambiguous names (the 35 colliding names) or
+   gone items were PERMANENTLY deleted. Same scheme as the other four
+   stores: a key that does not migrate is NEVER dropped. Un-migrated pins
+   are kept under their original key in WL_PRESERVED, persisted under
+   'spd-watchlist-v1-preserved', and every wlSave() writes the migrated
+   pins AND the preserved ones back. On every wlLoad() the preserved pins
+   are re-tried: once the catalog makes one migratable again it moves to
+   its new key in WATCH and leaves the preserved object — but it is never
+   deleted while it cannot migrate. (Guarantee is semantic — the pin
+   itself — as everywhere in Fix B2; see the v2 block above.) A pin has no payload beyond its key,
+   so a preserved twin of a migrated pin is the SAME pin and is removed
+   as superseded (there is no different-valued loser to keep under the
+   same key, unlike notes). Explicit unpin (wlToggle) removes every
+   representation of that pin, including preserved legacy keys that map
+   to it — otherwise the pin would reattach on the next load.
+   Collision-proof: 'spd-watchlist-v1-preserved' is a localStorage key,
+   a different namespace from item keys (keys INSIDE the stored JSON
+   arrays/objects); as a bare string it cannot be produced by itemKey(),
+   which returns only a bare New SAP code (digits), 'U:'+uuid, or
+   'N:'+JSON-array. backupCollect() sweeps every 'spd-' key, so the
+   preserved pins ride along in device backups automatically. */
 var WL_KEY = 'spd-watchlist-v1';
+var WL_PRESERVED_KEY='spd-watchlist-v1-preserved';
+var WL_PRESERVED=_preservedRead(WL_PRESERVED_KEY);
 function wlLoad(){
   try{
     var v = localStorage.getItem(WL_KEY);
     var a = v ? JSON.parse(v) : [];
-    return Array.isArray(a) ? a.filter(function(x){ return typeof x === 'string' && x; }) : [];
+    if(!Array.isArray(a)) a = [];
+    WL_PRESERVED=_preservedRead(WL_PRESERVED_KEY);
+    var out=[], seen={}, presChanged=false, moved=0;
+    a.forEach(function(x){
+      if(!(typeof x === 'string' && x)) return; /* malformed value: dropped, as before */
+      var nk=migrateLegacyKey(x);
+      if(!nk){ if(_preservedPut(WL_PRESERVED, x, true)) presChanged=true; return; } /* cannot migrate (ambiguous name or item gone): keep the pin under the original key — never dropped */
+      if(nk in seen){ if(_preservedPut(WL_PRESERVED, x, true)) presChanged=true; return; } /* two stored keys mapping to one item: keep the first, preserve the loser */
+      seen[nk]=1; out.push(nk);
+      if(_preservedDropTwin(WL_PRESERVED, x, true)) presChanged=true; /* the main copy migrated: its preserved twin is the SAME pin (no payload beyond the key), so it is superseded */
+    });
+    var outBefore=_cloneJson(out), preservedA=_cloneJson(WL_PRESERVED);
+    /* Lazy re-migration: preserved pins that CAN migrate now move into the
+       watchlist under their new key; the rest stay preserved. */
+    Object.keys(WL_PRESERVED).forEach(function(k){
+      var nk=migrateLegacyKey(k);
+      if(!nk || (nk in seen)) return;
+      seen[nk]=1; out.push(nk); delete WL_PRESERVED[k]; moved++;
+    });
+    var persist=_loaderPersist(function(x){ return _preservedWrite(WL_PRESERVED_KEY,x); }, preservedA, _cloneJson(WL_PRESERVED), function(){ return _writeMainStore(WL_KEY,out); }, moved, presChanged);
+    if(persist==='a-failed' || persist==='main-failed'){ WL_PRESERVED=preservedA; return outBefore; }
+    return out;
   }catch(e){ return []; }
 }
 var WATCH = wlLoad();
-function wlSave(){ try{ localStorage.setItem(WL_KEY, JSON.stringify(WATCH)); }catch(e){} }
+var SPD_PRESERVE_READY = true; /* all five preserved stores are initialized — a catalog arrival may now re-run the loaders (reattachAllPreserved) */
+/* Fail-closed (Fix B2): the preserved copy is written FIRST; if it fails
+   the main store is left untouched and the save returns false. An explicit
+   value may be passed (the loader passes its migrated list); otherwise the
+   global WATCH is saved. */
+function wlSave(w){ if(w===undefined) w=WATCH; return _savePreservedMain(WL_PRESERVED_KEY,function(){ return _preservedWrite(WL_PRESERVED_KEY,WL_PRESERVED); },WL_KEY,w); }
 function wlHas(ci){ return WATCH.indexOf(itemKey(CAT[ci])) > -1; }
 function wlPinLabel(ci){ return wlHas(ci) ? '★ مثبّت في قائمة المتابعة — إلغاء التثبيت' : '☆ تثبيت في قائمة المتابعة'; }
 function wlToggle(ci){
   var k = itemKey(CAT[ci]);
   var i = WATCH.indexOf(k);
-  if(i > -1) WATCH.splice(i, 1); else WATCH.push(k);
-  wlSave();
+  var watchBefore = WATCH.slice();
+  var presBefore = JSON.parse(JSON.stringify(WL_PRESERVED));
+  if(i > -1){
+    WATCH.splice(i, 1);
+    /* Explicit unpin removes every representation of this pin, including
+       a preserved legacy key that maps to k and would otherwise reattach
+       on the next load. A pin has no payload beyond its key, so the loser
+       is the same pin — unlike a note, whose loser carries different
+       text and stays. */
+    Object.keys(WL_PRESERVED).forEach(function(pk){
+      if(pk===k || migrateLegacyKey(pk)===k){ delete WL_PRESERVED[pk]; }
+    });
+  } else WATCH.push(k);
+  /* Fail-closed (Fix B2): wlSave writes preserved first; if it fails the
+     main store is untouched, so the in-memory change is reverted too and
+     the pin stays visible exactly as storage still holds it. */
+  if(!wlSave()){ WATCH = watchBefore; WL_PRESERVED = presBefore; if(typeof alert==='function') alert(SPD_SAVE_FAIL_MSG); return false; }
   renderWatchlist();
+  return true;
 }
 function wlResolve(){
   var out = [];
@@ -24739,6 +25252,21 @@ function wlResolve(){
     for(var i = 0; i < CAT.length; i++){ if(itemKey(CAT[i]) === k){ out.push(i); break; } }
   });
   return out;
+}
+/* Re-run all five store loaders after a catalog arrival (Fix B2): a new
+   catalog may make preserved keys migratable, and they must move back to
+   their items promptly instead of waiting for the next loader call.
+   Each loader re-reads storage and re-migrates against the CURRENT CAT;
+   DRAFT / BUFFER / WATCH are reassigned from their loaders (their
+   mutations always save immediately, so in-memory == storage). Safe to
+   call at any time after boot; a no-op before the stores are ready. */
+function reattachAllPreserved(){
+  if(typeof SPD_PRESERVE_READY==='undefined' || !SPD_PRESERVE_READY) return;
+  try{ if(typeof notesAll==='function') notesAll(); }catch(e){}
+  try{ if(typeof draftLoad==='function') DRAFT=draftLoad(); }catch(e){}
+  try{ if(typeof bufferLoad==='function') BUFFER=bufferLoad(); }catch(e){}
+  try{ if(typeof tplLoad==='function') tplLoad(); }catch(e){}
+  try{ if(typeof wlLoad==='function') WATCH=wlLoad(); }catch(e){}
 }
 function renderWatchlist(){
   var box = document.getElementById('watchListBody');
@@ -27485,10 +28013,11 @@ openDeepLink();
    back to the embedded MERGES block when the file is absent. */
 /* Merge key format (merges.json entries {keep, absorb}):
    key = newsap ? String(newsap) : vendor ? name + '|' + vendor : name + '||' + machines.sort().join(',') + '|' + labels.sort().join(',') + '|' + (Number(pcs) || 0).
-   Plain itemKey() (New SAP, else name) is NOT used for merges: it is
-   ambiguous — dozens of codeless rows share one name ('Bus Cable' ×20,
-   'Busbar' ×5, 'Contactor 3RT2017-2BB41' ×3, 'Cable' ×6…), so a
-   name-only key cannot identify one specific codeless row. This
+   Plain itemKey() is NOT used for merges: it keys catalog ITEMS (after
+   merging), while a merge key must tell workbook ROWS apart before they
+   merge — two rows that must stay separate can still share one itemKey
+   (same name + vendor + labels, different old-SAP codes), so itemKey
+   alone cannot identify one specific row. This
    disambiguated key mirrors the catalog's own identity rule (New SAP,
    else (name, vendor)) and is unique across the whole catalog. A row
    with a vendor code keys by name|vendor — two mergeable rows never
@@ -27726,6 +28255,7 @@ function applyCatalogMerges(){
    exactly like in applyRemote), then repaint. */
 function refreshAfterMergeChange(){
   applyCatalogMerges();
+  try{ reattachAllPreserved(); }catch(e){} /* a merge change may make preserved keys migratable — move them back promptly */
   try{ if(typeof window.__spdReapplyLiveOverlay === 'function') window.__spdReapplyLiveOverlay(); }catch(e){}
   buildIndexes(); buildAlerts(); buildTopPcs();
   reapplyLocalChanges();
@@ -28051,7 +28581,55 @@ function computeStatus(stock, min){
   if(s<=min*1.2) return 'Reorder Soon';
   return 'Healthy';
 }
-function itemKey(c){ return c.newsap ? String(c.newsap) : c.name; }
+/* ===== Item identity (itemKey) — Fix A, 2026-12-10 =====
+   BEFORE: `c.newsap ? String(c.newsap) : c.name` — the name-only fallback
+   collided: 35 names in the live 2723-item catalog have several CODELESS
+   items (e.g. 'Bus Cable' x20, 'Busbar' x5, 'Cable' x6), so one edit,
+   note, draft line or watchlist pin could land on the WRONG same-name
+   row. NOW: New SAP when present (coded items keep their exact old key),
+   else a composite of the normalized name + vendor code + install labels
+   — the same fields the D12/D13 merge rule uses to tell codeless rows
+   apart. Verified unique across all 2723 embedded items (see
+   tests/test-itemkey.mjs). No UUID exists in the catalog data yet; if a
+   future rebuild adds `uuid`, it becomes the key basis (first line
+   below). Normalization (trim + lowercase, labels sorted) only guards
+   against cosmetic differences; the key is JSON-encoded so no separator
+   can ever appear inside a field and two different field tuples can
+   never encode to the same string. */
+function itemKeyNorm(v){ return String(v===null||v===undefined?'':v).trim().toLowerCase(); }
+function itemKey(c){
+  if(!c) return '';
+  if(c.uuid) return 'U:'+String(c.uuid); /* future data: a UUID wins when present */
+  if(c.newsap) return String(c.newsap); /* coded items: key stays the New SAP (unchanged) */
+  return 'N:'+JSON.stringify([itemKeyNorm(c.name), itemKeyNorm(c.vendor), (c.labels||[]).map(itemKeyNorm).sort()]);
+}
+/* Legacy-key migration (one-way, in memory): keys stored on this device
+   BEFORE this fix used the bare item name for codeless items. A stored
+   key that already equals a current itemKey passes through untouched
+   (all coded items, and everything written after the fix). A bare name
+   that matches EXACTLY ONE catalog item is remapped to that item's new
+   key — that is the only meaning the old key could have had. A bare name
+   shared by several codeless items (the 35 colliding names) is ambiguous
+   and cannot be remapped safely, so it returns null — and the CALLER
+   must preserve the entry under its original key (Fix B scheme, see the
+   preserved-object helpers) instead of dropping it: those entries were
+   already ambiguous — they pointed at the first same-name row — and
+   re-attaching them would silently bind a note/draft/pin to the wrong
+   row. Runs inside each store's loader, so every read path sees
+   migrated keys; the next save persists them, and un-migrated entries
+   are kept in the per-store preserved object and re-tried on every
+   read. If the catalog is not
+   loaded yet, keys pass through untouched (never drop what we cannot
+   judge). */
+function migrateLegacyKey(k){
+  if(!k || typeof k!=='string') return null;
+  if(typeof CAT==='undefined' || !CAT || !CAT.length) return k;
+  for(var i=0;i<CAT.length;i++){ if(itemKey(CAT[i])===k) return k; }
+  var hit=-1, n=0;
+  for(var j=0;j<CAT.length;j++){ if(CAT[j] && CAT[j].name===k){ hit=j; n++; if(n>1) return null; } }
+  if(n===1) return itemKey(CAT[hit]);
+  return null;
+}
 function syncDerived(ci){
   var c=CAT[ci];
   c.status=computeStatus(c.stock, c.min);
@@ -28104,7 +28682,7 @@ function bindEditInputs(root){
   });
 }
 /* After a GitHub data refresh swaps CAT, re-apply this session's absolute
-   edits (matched by New SAP, else by name) so a refresh never silently
+   edits (matched by itemKey — New SAP when present, else name + vendor + labels) so a refresh never silently
    discards work done in edit mode — but ONLY with the user's explicit
    confirmation when the incoming copy is NEWER than the version the edits
    were made against (fixes16 dash4). Callers pass the incoming version;
@@ -28129,7 +28707,7 @@ function reapplyLocalChanges(newVersion){
     var e=CHANGES[k];
     for(var i=0;i<CAT.length;i++){
       var c=CAT[i];
-      if(e.newsap ? String(c.newsap)===String(e.newsap) : c.name===e.name){
+      if(itemKey(c)===k){ /* k IS the stored entry's key (CHANGES is keyed by itemKey): exact row, even for same-name codeless items */
         if(e.stock!==undefined) c.stock=e.stock; if(e.min!==undefined) c.min=e.min; syncDerived(i); break;
       }
     }
@@ -28163,7 +28741,7 @@ function renderEditPanel(){
   if(n){
     var chgRes=ciResolver();
     html+='<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>New SAP</th><th class="num">المخزون الجديد</th><th class="num">الحد الأدنى الجديد</th></tr></thead><tbody>'
-      + Object.keys(CHANGES).map(function(k){ var e=CHANGES[k]; var eCi=resolveCi(chgRes, e.newsap, e.name);
+      + Object.keys(CHANGES).map(function(k){ var e=CHANGES[k]; var eCi=resolveCi(chgRes, e.newsap, e.name, e.key);
           return '<tr'+(eCi>=0?' class="clickable" data-ci="'+eCi+'"':'')+'><td dir="auto">'+esc(e.name)+'</td><td class="ltr">'+num(e.newsap)+'</td><td class="num">'+num(e.stock)+'</td><td class="num">'+num(e.min)+'</td></tr>';
         }).join('')
       + '</tbody></table></div>';
@@ -28322,6 +28900,170 @@ document.getElementById('saveChangesBtn').addEventListener('click', function(){
     changes.length.toLocaleString('en-US')+' صنف بقيم مطلقة (مخزون وحد أدنى) · '+WITHDRAWALS.length.toLocaleString('en-US')+' عملية سحب — ارفع هذا الملف إلى GitHub لتحديث بيانات الفريق');
 });
 
+/* v4: explicit item decisions clear stale mapped values. Quantity values
+   migrate only when all preserved candidates agree; distinct values remain
+   preserved as a conflict. Notes continue to aggregate through their own
+   loader, and item/row aggregation is untouched. */
+function _preservedDropMapped(pres,nk){
+  var dropped=false;
+  Object.keys(pres||{}).forEach(function(pk){ if(migrateLegacyKey(pk)===nk){ delete pres[pk]; dropped=true; } });
+  return dropped;
+}
+function _preservedDropMappedAll(pres){
+  var dropped=false;
+  Object.keys(pres||{}).forEach(function(pk){ if(migrateLegacyKey(pk)){ delete pres[pk]; dropped=true; } });
+  return dropped;
+}
+function _preservedDropMappedTwin(pres,nk,rawVal){
+  var target=JSON.stringify(rawVal), dropped=false;
+  Object.keys(pres||{}).forEach(function(pk){
+    if(migrateLegacyKey(pk)!==nk) return;
+    var cur=pres[pk], vals=cur&&Array.isArray(cur.list)?cur.list:[];
+    var kept=vals.filter(function(v){ return JSON.stringify(v)!==target; });
+    if(kept.length===vals.length) return;
+    dropped=true;
+    if(kept.length) pres[pk]={list:kept}; else delete pres[pk];
+  });
+  return dropped;
+}
+function _preservedDropMappedNote(pres,nk,note){
+  var dropped=false;
+  Object.keys(pres||{}).forEach(function(pk){
+    if(migrateLegacyKey(pk)!==nk) return;
+    var cur=pres[pk], vals=cur&&Array.isArray(cur.list)?cur.list:[], keptVals=[], changed=false;
+    vals.forEach(function(val){
+      if(!Array.isArray(val)){ keptVals.push(val); return; }
+      var kept=val.filter(function(n){
+        return !(n&&typeof n.text==='string'&&n.text===note.text&&(Number(n.at)||0)===(Number(note.at)||0));
+      });
+      if(kept.length!==val.length){ dropped=true; changed=true; if(kept.length) keptVals.push(kept); }
+      else keptVals.push(val);
+    });
+    if(changed){ if(keptVals.length) pres[pk]={list:keptVals}; else delete pres[pk]; }
+  });
+  return dropped;
+}
+function _quantityValue(v){ var n=Number(v); return isFinite(n)&&n>0?n:null; }
+function _quantityGroups(pres,main){
+  var groups={};
+  Object.keys(pres||{}).forEach(function(pk){
+    var nk=migrateLegacyKey(pk); if(!nk) return;
+    var vals=pres[pk]&&Array.isArray(pres[pk].list)?pres[pk].list:[];
+    vals.forEach(function(v){ var n=_quantityValue(v); if(n===null) return; (groups[nk]=groups[nk]||[]).push({pk:pk,n:n}); });
+  });
+  Object.keys(groups).forEach(function(nk){
+    var n=_quantityValue(main&&main[nk]); if(n!==null) groups[nk].push({pk:null,n:n});
+  });
+  return groups;
+}
+function _quantityConflictMap(pres,main){
+  var groups=_quantityGroups(pres,main||{}), out={};
+  Object.keys(groups).forEach(function(nk){
+    var unique={}; groups[nk].forEach(function(r){ unique[String(r.n)]=r.n; });
+    if(Object.keys(unique).length>1) out[nk]=Object.keys(unique).map(function(k){ return unique[k]; });
+  });
+  return out;
+}
+function _preservedReattachQuantities(pres,out){
+  var groups=_quantityGroups(pres,{}), moved=0;
+  Object.keys(groups).forEach(function(nk){
+    var rows=groups[nk], unique={}; rows.forEach(function(r){ unique[String(r.n)]=r.n; });
+    var chosen;
+    if(nk in out){ chosen=_quantityValue(out[nk]); if(chosen===null) return; }
+    else {
+      if(Object.keys(unique).length!==1) return;
+      chosen=unique[Object.keys(unique)[0]]; out[nk]=chosen; moved++;
+    }
+    var byKey={}; rows.forEach(function(r){ if(r.n===chosen && r.pk!==null) (byKey[r.pk]=byKey[r.pk]||[]).push(r.n); });
+    Object.keys(byKey).forEach(function(pk){
+      var vals=pres[pk]&&Array.isArray(pres[pk].list)?pres[pk].list:[];
+      var kept=vals.filter(function(v){ var n=_quantityValue(v); return n===null || n!==chosen; });
+      if(kept.length!==vals.length){ moved++; if(kept.length) pres[pk]={list:kept}; else delete pres[pk]; }
+    });
+  });
+  return moved;
+}
+function _tplPreservedDropMapped(name){
+  var p=_tplPreservedFind(name); if(!p) return false;
+  Object.keys(p.items||{}).forEach(function(k){ if(migrateLegacyKey(k)) delete p.items[k]; });
+  if(!Object.keys(p.items||{}).length) TPL_PRESERVED.splice(TPL_PRESERVED.indexOf(p),1);
+  return true;
+}
+function draftConflictStateLoad(){
+  try{
+    var raw=localStorage.getItem(DRAFT_CONFLICTS_KEY), src=raw?JSON.parse(raw):{};
+    if(!src || typeof src!=='object' || Array.isArray(src)) return {};
+    var alive=null;
+    if(typeof CAT!=='undefined' && Array.isArray(CAT) && CAT.length && typeof itemKey==='function'){
+      alive={}; CAT.forEach(function(c){ alive[itemKey(c)]=1; });
+    }
+    var out={};
+    Object.keys(src).forEach(function(k){
+      if(alive && !alive[k]) return;
+      if(!Array.isArray(src[k])) return;
+      var u={}; src[k].forEach(function(v){ var n=_quantityValue(v); if(n!==null) u[String(n)]=n; });
+      var vals=Object.keys(u).map(function(x){ return u[x]; }).sort(function(a,b){ return a-b; });
+      if(vals.length>1) out[k]=vals;
+    });
+    return out;
+  }catch(e){ return {}; }
+}
+function draftConflictStateSave(){
+  try{
+    if(DRAFT_ACTIVE_CONFLICTS && Object.keys(DRAFT_ACTIVE_CONFLICTS).length) localStorage.setItem(DRAFT_CONFLICTS_KEY,JSON.stringify(DRAFT_ACTIVE_CONFLICTS));
+    else localStorage.removeItem(DRAFT_CONFLICTS_KEY);
+    return true;
+  }catch(e){ return false; }
+}
+function draftConflictCandidates(k){
+  var unique={};
+  [
+    _quantityConflictMap(DRAFT_PRESERVED,DRAFT),
+    _quantityConflictMap(BUFFER_PRESERVED,BUFFER&&BUFFER.base||{})
+  ].forEach(function(m){ (m&&m[k]||[]).forEach(function(n){ unique[String(n)]=Number(n); }); });
+  (DRAFT_ACTIVE_CONFLICTS&&DRAFT_ACTIVE_CONFLICTS[k]||[]).forEach(function(n){ unique[String(n)]=Number(n); });
+  return Object.keys(unique).map(function(x){ return unique[x]; }).sort(function(a,b){ return a-b; });
+}
+function draftConflictKeys(){
+  var all={};
+  [
+    _quantityConflictMap(DRAFT_PRESERVED,DRAFT),
+    _quantityConflictMap(BUFFER_PRESERVED,BUFFER&&BUFFER.base||{})
+  ].forEach(function(m){ Object.keys(m||{}).forEach(function(k){ all[k]=1; }); });
+  var alive=null;
+  if(typeof CAT!=='undefined' && Array.isArray(CAT) && CAT.length && typeof itemKey==='function'){
+    alive={}; CAT.forEach(function(c){ alive[itemKey(c)]=1; });
+  }
+  Object.keys(DRAFT_ACTIVE_CONFLICTS||{}).forEach(function(k){ if(!alive || alive[k]) all[k]=1; });
+  return Object.keys(all);
+}
+function draftConflictMessage(){
+  var keys=draftConflictKeys();
+  if(!keys.length) return '';
+  var names=[];
+  if(typeof CAT!=='undefined' && Array.isArray(CAT) && typeof itemKey==='function'){
+    var want={}; keys.forEach(function(k){ want[k]=1; });
+    CAT.forEach(function(c){ if(want[itemKey(c)] && names.length<3) names.push(c.name); });
+  }
+  var listTxt=names.length?(' ('+names.join('، ')+(keys.length>names.length?'…':'')+')'):'';
+  return 'فيه تعارض كميات محفوظة في '+keys.length.toLocaleString('en-US')+' صنف'+listTxt+' — الأصناف المتعارضة مستبعدة من نص الطلب، ويمكن إرسال بقية الأصناف. اختر كمية أو احذف الصنف لحل كل تعارض.';
+}
+function matchInventoryChange(ch, items, catalog){
+  function norm(v){ return String(v===null || v===undefined ? '' : v).trim().toLowerCase(); }
+  var code=norm(ch && ch.newsap);
+  if(code){
+    var hits=(items||[]).filter(function(it){
+      return (it.newSap||[]).concat(it.searchCodes||[]).some(function(c){ return norm(c)===code; });
+    });
+    return hits.length===1 ? {item:hits[0],status:'ok'} : {item:null,status:hits.length?'ambiguous':'missing'};
+  }
+  var name=norm(ch && ch.name);
+  if(!name) return {item:null,status:'missing'};
+  var dash=(catalog||[]).filter(function(c){ return norm(c.name)===name; });
+  var inv=(items||[]).filter(function(it){ return norm(it.name)===name; });
+  if(dash.length>1 || inv.length>1) return {item:null,status:'ambiguous'};
+  return dash.length===1 && inv.length===1 ? {item:inv[0],status:'ok'} : {item:null,status:'missing'};
+}
 document.getElementById('sendToInvBtn').addEventListener('click', async function(){
   var btn=this, outEl=document.getElementById('chgCount');
   var changes=Object.keys(CHANGES).map(function(k){ return CHANGES[k]; }).filter(function(c){ return typeof c.stock==='number' && isFinite(c.stock) && c.stock>=0; });
@@ -28339,20 +29081,11 @@ document.getElementById('sendToInvBtn').addEventListener('click', async function
     var team=await r.json();
     var items=(team&&team.items)||[], gen=Number(team&&team.generation);
     if(!items.length||!isFinite(gen)) throw new Error('بيانات المخزن المباشر غير متاحة');
-    var byCode={}, byName={};
-    items.forEach(function(it){
-      (it.newSap||[]).concat(it.searchCodes||[]).forEach(function(code){
-        var k=String(code||'').trim().toLowerCase(); if(k && !byCode[k]) byCode[k]=it;
-      });
-      var nk=String(it.name||'').trim().toLowerCase(); if(nk && !byName[nk]) byName[nk]=it;
-    });
-    var sent=0, skipped=0, missing=0, failed=0, sentKeys=[];
+    var sent=0, skipped=0, missing=0, ambiguous=0, failed=0, sentKeys=[];
     for(var i=0;i<changes.length;i++){
       var ch=changes[i];
-      var live=null;
-      if(ch.newsap) live=byCode[String(ch.newsap).trim().toLowerCase()]||null;
-      if(!live && ch.name) live=byName[String(ch.name).trim().toLowerCase()]||null;
-      if(!live){ missing++; continue; }
+      var match=matchInventoryChange(ch, items, CAT), live=match.item;
+      if(!live){ if(match.status==='ambiguous') ambiguous++; else missing++; continue; }
       var beforeNum=Number(live.stock==null?0:live.stock);
       var afterNum=Number(ch.stock);
       if(beforeNum===afterNum){ skipped++; continue; }
@@ -28375,6 +29108,7 @@ document.getElementById('sendToInvBtn').addEventListener('click', async function
     if(sent) parts.push('تم إرسال '+sent+' تعديل إلى «طلبات الرصيد اليدوية» في موقع المخزن للمراجعة والاعتماد ✓');
     if(skipped) parts.push(skipped+' مطابق بالفعل');
     if(missing) parts.push(missing+' غير موجود في المخزن المباشر');
+    if(ambiguous) parts.push(ambiguous+' غامض ولم يُرسل');
     if(failed) parts.push(failed+' فشل إرساله');
     outEl.textContent=parts.join(' · ')||'لم يتم إرسال أي تعديل.';
   }catch(err){
@@ -28927,6 +29661,7 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
     DATA = remote; try{ window.__SPD_DATA_DATE = DATA.generated; }catch(e){} MACHINES = DATA.machines; CAT = DATA.catalog; USAGE = DATA.usage;
     RAW_CAT = DATA.catalog; RAW_USAGE = DATA.usage;
     applyCatalogMerges();
+    try{ reattachAllPreserved(); }catch(e){} /* a new catalog may make preserved keys migratable — move them back promptly instead of waiting for the next loader call */
     buildIndexes(); buildAlerts(); buildTopPcs(); refreshMediaCounts();
     fillMachineSelect(document.getElementById('catMachine'));
     fillMachineSelect(document.getElementById('alMachine'));
@@ -29179,7 +29914,7 @@ var BACKUP_KEYS = ['spd-watchlist-v1','spd-order-draft-v1','spd-order-templates-
 function backupCollect(){
   var state = {}, seen = {};
   function _isCacheKey(k){
-    return !k || k === 'spd-live-data-v1' || k.indexOf('spd-live-') === 0 || k === 'spd-changelog-v1';
+    return !k || k === 'spd-live-data-v1' || k.indexOf('spd-live-') === 0 || k === 'spd-changelog-v1' || k === 'spd-save-recovery-v1';
   }
   function add(k){
     if(!k || seen[k] || _isCacheKey(k)) return; seen[k] = 1;
@@ -29288,31 +30023,67 @@ function backupRestoreFile(file){
     var obj = null;
     try{ obj = JSON.parse(String(reader.result || '')); }catch(e){ obj = null; }
     var keys = obj ? backupValidate(obj) : null;
-    if(!keys){
-      backupMsg('ملف النسخة غير صالح', false);
-      return;
+    if(!keys){ backupMsg('ملف النسخة غير صالح', false); return; }
+    /* Fully validated above — snapshot before writing so mid-restore failure can roll back. */
+    function _isRestoreExcluded(k){
+      return !k || k === 'spd-live-data-v1' || k.indexOf('spd-live-') === 0 || k === 'spd-changelog-v1' || k === 'spd-save-recovery-v1';
     }
-    /* Fully validated above — only now is anything written. */
+    var writeKeys = keys.filter(function(k){ return !_isRestoreExcluded(k); });
+    var writeSet = {}; writeKeys.forEach(function(k){ writeSet[k] = 1; });
+    var FAMILY_COMPANIONS = {
+      'spd-order-draft-v1': ['spd-order-draft-v1-preserved','spd-order-draft-conflicts-v1','spd-order-buffer-v1','spd-order-buffer-v1-preserved'],
+      'spd-order-buffer-v1': ['spd-order-buffer-v1-preserved'],
+      'spd-notes-v1': ['spd-notes-v1-preserved'],
+      'spd-order-templates-v1': ['spd-order-templates-v1-preserved'],
+      'spd-watchlist-v1': ['spd-watchlist-v1-preserved']
+    };
+    var removeKeys = [], removeSeen = {};
+    writeKeys.forEach(function(k){
+      (FAMILY_COMPANIONS[k] || []).forEach(function(ck){
+        if(writeSet[ck] || removeSeen[ck]) return;
+        var cur = null; try{ cur = localStorage.getItem(ck); }catch(e){}
+        if(cur !== null && cur !== undefined){ removeSeen[ck] = 1; removeKeys.push(ck); }
+      });
+    });
+    var snapBefore = {};
+    writeKeys.concat(removeKeys).forEach(function(k){ try{ snapBefore[k] = localStorage.getItem(k); }catch(e){ snapBefore[k] = {__spdUnreadable:1}; } });
+    var writeFailed = false;
     try{
-      keys.forEach(function(k){
-        if(k === 'spd-live-data-v1' || k.indexOf('spd-live-') === 0 || k === 'spd-changelog-v1') return;
+      writeKeys.forEach(function(k){
         var v = obj.state[k];
         localStorage.setItem(k, (typeof v === 'string') ? v : JSON.stringify(v));
       });
-    }catch(e){
-      backupMsg('ملف النسخة غير صالح', false);
+      removeKeys.forEach(function(k){ localStorage.removeItem(k); });
+    }catch(e){ writeFailed = true; }
+    var rolledBack = true;
+    if(writeFailed){
+      rolledBack = (typeof _rawRestore === 'function') ? _rawRestore(snapBefore) : false;
+    }
+    try{ if(typeof _preservedRead === 'function' && typeof NOTES_PRESERVED_KEY !== 'undefined') NOTES_PRESERVED = _preservedRead(NOTES_PRESERVED_KEY); }catch(e){}
+    try{ if(typeof _preservedTplRead === 'function') TPL_PRESERVED = _preservedTplRead(); }catch(e){}
+    try{ if(typeof _preservedRead === 'function' && typeof WL_PRESERVED_KEY !== 'undefined') WL_PRESERVED = _preservedRead(WL_PRESERVED_KEY); }catch(e){}
+    try{ if(typeof wlLoad === 'function') WATCH = wlLoad(); }catch(e){}
+    try{ if(typeof draftConflictStateLoad === 'function') DRAFT_ACTIVE_CONFLICTS = draftConflictStateLoad(); }catch(e){}
+    try{ if(typeof _preservedRead === 'function' && typeof DRAFT_PRESERVED_KEY !== 'undefined') DRAFT_PRESERVED = _preservedRead(DRAFT_PRESERVED_KEY); }catch(e){}
+    try{ if(typeof draftLoad === 'function') DRAFT = draftLoad(); }catch(e){}
+    /* bufferLoad returns early for an absent/invalid main record, so reload its
+       preserved store explicitly first, then replace the in-memory buffer. */
+    try{ if(typeof _preservedRead === 'function' && typeof BUFFER_PRESERVED_KEY !== 'undefined') BUFFER_PRESERVED = _preservedRead(BUFFER_PRESERVED_KEY); }catch(e){}
+    try{ if(typeof bufferLoad === 'function') BUFFER = bufferLoad(); }catch(e){}
+    if(writeFailed){
+      applyDarkModeFromStorage();
+      try{ if(typeof renderAll === 'function') renderAll(); }catch(e){}
+      try{ if(typeof renderTplList === 'function') renderTplList(); }catch(e){}
+      renderBackupSummary();
+      backupMsg(rolledBack ? 'تعذّرت الاستعادة (مساحة التخزين قد تكون ممتلئة) — تم التراجع للوضع السابق.' : 'تحذير: تمت استعادة جزئية فقط بسبب امتلاء التخزين — حدّث الصفحة وراجع البيانات.', false);
       return;
     }
-    try{ if(typeof wlLoad === 'function') WATCH = wlLoad(); }catch(e){}
-    try{ if(typeof draftLoad === 'function') DRAFT = draftLoad(); }catch(e){}
     applyDarkModeFromStorage();
     try{ if(typeof renderAll === 'function') renderAll(); }catch(e){}
     try{ if(typeof renderTplList === 'function') renderTplList(); }catch(e){}
     renderBackupSummary();
-    backupMsg('تمت الاستعادة بنجاح — ' + keys.length.toLocaleString('en-US') + ' عناصر ✓', true);
-    if(typeof renderAll !== 'function'){
-      setTimeout(function(){ location.reload(); }, 1200);
-    }
+    backupMsg('تمت الاستعادة بنجاح — ' + writeKeys.length.toLocaleString('en-US') + ' عناصر ✓' + (removeKeys.length ? ' (وأُزيل ' + removeKeys.length.toLocaleString('en-US') + ' مفتاح تابع قديم غير موجود في النسخة)' : ''), true);
+    if(typeof renderAll !== 'function') setTimeout(function(){ location.reload(); }, 1200);
   };
   reader.onerror = function(){ backupMsg('ملف النسخة غير صالح', false); };
   reader.readAsText(file);
