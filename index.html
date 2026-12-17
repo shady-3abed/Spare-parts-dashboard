@@ -1765,10 +1765,10 @@ function whCellHtml(c){
   if(!m) return '<td class="num">—</td>';
   if(m.ambiguous) return '<td>أكتر من كود W&H مسعّر — مش معروض</td>';
   var w = m.price;
+  /* Adora 2026-12-17: price + date only in the cell; quantity/unit and
+     availability stay in the item card (whSectionHtml) and in the data. */
   return '<td class="num"><span class="ltr">€' + fmtMoney(w.price_eur) + '</span>'
     + '<br><span class="small ltr">' + esc(w.fetched_on) + '</span>'
-    + '<br><span class="small">' + esc(String(w.quantity)) + ' ' + esc(w.unit) + '</span>'
-    + (w.availability_text ? '<br><span class="small" dir="auto">' + esc(w.availability_text) + '</span>' : '')
     + (w.pack_note ? '<br><span class="small">تنبيه عبوة — راجع بطاقة الصنف</span>' : '')
     + '</td>';
 }
