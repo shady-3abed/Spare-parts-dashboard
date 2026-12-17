@@ -489,7 +489,7 @@ try{
       <input type="search" id="globalSearch" placeholder="ابحث باسم القطعة أو بأي كود: New SAP / SAP / W&H / Lemo / Kampf / رقم PR…" aria-label="بحث شامل">
       <button type="button" class="btn ghost voice-btn" id="voiceGlobalBtn" aria-label="بحث صوتي"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 19v3"></path></svg><span>بحث صوتي</span></button>
       <span class="voice-note" id="voiceGlobalNote" role="status" aria-live="polite"></span>
-      <span class="hint" id="searchHint">البحث يشمل الكتالوج الموحّد وكل الأكواد</span>
+      <span class="hint"><span id="searchHint">البحث يشمل الكتالوج الموحّد وكل الأكواد</span><span id="liveStatus"></span></span>
       <span class="hint" id="advSearchHint">جرّب: code:6012 للبحث بالكود، name:motor للبحث بالاسم، pr:رقم-الطلب لكل أصناف طلب الشراء ده، أو كلمتين مع بعض</span>
       <a class="btn" href="https://inventory-live-deb.pages.dev/" target="_blank" rel="noopener">اطلب قطعة — موقع المخزن</a>
     </div>
@@ -2256,6 +2256,11 @@ function syncNav(name){
   navSave();
 }
 function showTab(name){
+  if(typeof placeCatalogForSearch === 'function'){
+    var gs = document.getElementById('globalSearch');
+    placeCatalogForSearch(name === 'catalog' && !!(gs && gs.value.trim()));
+    if(typeof updateSearchHint === 'function') updateSearchHint(name);
+  }
   if(isPriceTab(name) && !pricesVisible()) name = 'dash'; /* price tabs exist only for edit+owner, incl. a remembered tab */
   tabs.forEach(function(b){ b.setAttribute('aria-selected', b.dataset.tab===name ? 'true':'false'); });
   document.querySelectorAll('section.view').forEach(function(s){ s.classList.toggle('active', s.id==='view-'+name); });
@@ -4030,10 +4035,34 @@ function renderCatalog(){
 }
 ['catMachine','catStatus','catSupplier','catPricedOnly','catMedia','catCoverage','catSort'].forEach(function(id){ document.getElementById(id).addEventListener('change', function(){ catState.page=1; renderCatalog(); }); });
 document.getElementById('catQuery').addEventListener('input', function(){ catState.page=1; renderCatalog(); });
+var catViewHome = null;
+function updateSearchHint(activeTab){
+  var gs = document.getElementById('globalSearch');
+  var hint = document.getElementById('searchHint');
+  if(!hint) return;
+  var v = gs ? gs.value.trim() : '';
+  hint.textContent = !v ? 'البحث يشمل الكتالوج الموحّد وكل الأكواد'
+    : activeTab === 'catalog' ? 'جارٍ البحث في الكتالوج — النتائج تحت التابات'
+    : 'البحث محفوظ — ارجع لتاب الكتالوج عشان تشوف النتائج';
+}
+function placeCatalogForSearch(searching){
+  var view = document.getElementById('view-catalog');
+  var main = document.querySelector('main.wrap');
+  if(!view || !main) return;
+  if(searching){
+    if(!catViewHome) catViewHome = {parent:view.parentNode, next:view.nextSibling};
+    if(main.firstChild !== view) main.insertBefore(view, main.firstChild);
+  }else if(catViewHome){
+    if(view.parentNode !== catViewHome.parent || view.nextSibling !== catViewHome.next)
+      catViewHome.parent.insertBefore(view, catViewHome.next);
+    catViewHome = null;
+  }
+}
 document.getElementById('globalSearch').addEventListener('input', function(){
   var cq=document.getElementById('catQuery'); if(cq) cq.value='';
   var v=this.value.trim();
-  document.getElementById('searchHint').textContent = v ? 'جارٍ البحث في الكتالوج — النتائج في تبويب الكتالوج الموحّد' : 'البحث يشمل الكتالوج الموحّد وكل الأكواد';
+  updateSearchHint('catalog');
+  placeCatalogForSearch(!!v);
   catState.page=1; renderCatalog();
   if(v) showTab('catalog');
 });
