@@ -300,6 +300,10 @@ button.card{font:inherit;color:inherit;text-align:start;width:100%;cursor:pointe
 button.card:hover{border-color:var(--accent)}
 button.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .card .more{display:block;margin-top:7px;color:var(--accent);font-size:.8rem;font-weight:700}
+.kpi-click{cursor:pointer}
+.kv>div.kpi-click:hover,.card.kpi-click:hover{border-color:var(--accent)}
+.kpi-click:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kpi-more{display:block;margin-top:4px;color:var(--accent);font-size:.78rem;font-weight:700}
 .legend .leg-btn{background:none;border:0;padding:2px 0;cursor:pointer;color:inherit;font:inherit;text-align:start}
 .legend .leg-btn:hover b,.legend .leg-btn:hover{text-decoration:underline}
 .legend .leg-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -3067,14 +3071,18 @@ function getDetailData(kind){
       note:'اضغط على أي صف لفتح تفاصيل القطعة كاملة.',
       stats:catStats(zIdxs), cols:CAT_COLS, rows:catDetailRows(zIdxs)};
   }
+  if(kind.indexOf('kpi:')===0) return kpiDetailData(kind.slice(4), detailState.kpiCtx);
   return {title:'', desc:'', note:'', stats:[], cols:[], rows:[]};
 }
-function openDetail(kind, from){
+function openDetail(kind, from, el){
   detailState.kind=kind; detailState.from=from||'dash'; detailState.page=1; detailState.query='';
+  detailState.kpiCtx = el ? {el:el} : null;
   var q=document.getElementById('detailQuery'); if(q) q.value='';
   detailState.data=getDetailData(kind);
-  document.getElementById('detailFrom').textContent = detailState.from==='pr' ? 'من تبويب: متابعة طلبات الشراء' : 'من: لوحة المتابعة';
-  document.getElementById('detailBack').innerHTML = detailState.from==='pr' ? '&#8594; رجوع إلى متابعة طلبات الشراء' : '&#8594; رجوع إلى لوحة المتابعة';
+  var _tabBtn=document.querySelector('[data-tab="'+detailState.from+'"]');
+  var _fromLbl=_tabBtn ? _tabBtn.textContent.trim() : (detailState.from==='pr' ? 'متابعة طلبات الشراء' : 'لوحة المتابعة');
+  document.getElementById('detailFrom').textContent = 'من تبويب: '+_fromLbl;
+  document.getElementById('detailBack').innerHTML = '&#8594; رجوع إلى '+esc(_fromLbl);
   renderDetail();
   showTab('detail');
 }
@@ -3113,7 +3121,7 @@ function renderDetail(){
   detailState.current=rows;
 }
 document.getElementById('detailQuery').addEventListener('input', function(){ detailState.query=this.value; detailState.page=1; renderDetail(); });
-document.getElementById('detailBack').addEventListener('click', function(){ showTab(detailState.from==='pr' ? 'pr' : 'dash'); });
+document.getElementById('detailBack').addEventListener('click', function(){ showTab(detailState.from || 'dash'); });
 document.getElementById('detailCsv').addEventListener('click', function(){
   var d=detailState.data; if(!d) return;
   var rows=(detailState.current||[]).map(function(r){ return r.text; });
@@ -8653,7 +8661,439 @@ function mfPrev(){
   renderMinfill();
 }
 
+
+/* ===== KPI cards clickable (Adora, 2026-12-18) =====
+   «اي تبويب فيه ارقام زي كده تكون نشطة لو ضغطت عليها تعرض الاصناف
+   اللي مكتوبة فيها» — every numeric stat card in every tab opens the
+   existing detail view with exactly the items behind its number.
+   Mechanism: a registry keyed by (view, label pattern). A decorator
+   marks matching .kv stat cells / non-button .card elements (and a
+   few named intro/count elements) as clickable; the click resolves
+   the item set at click time from the same predicates/helpers the
+   card's own render used, so the listed count equals the card count.
+   Sums (money/units) list their contributing items; pair counts
+   (item x machine / item x PR) list pair rows, one row per pair, so
+   rows == number. Static historical numbers (review % cards) and
+   pure scalars with no item set stay inert — see NOTES_AR.md. */
+function kpiAll(){ return CAT.map(function(c,i){ return i; }); }
+function kpiFilt(fn){ return kpiAll().filter(function(i){ return fn(CAT[i], i); }); }
+function kpiAlertIdx(){ return ALERTS.slice(); }
+function kpiPairRows(pairs){
+  /* pairs: [{ci, mach}] -> one detail row per pair */
+  return pairs.map(function(p){
+    var c = CAT[p.ci];
+    return {ci:p.ci, pr:null,
+      cells:[esc(c.name), esc(MACHINES[p.mach]), num(c.newsap), num(c.vendor), num(c.pcs), num(c.stock), num(c.ext), num(c.min), badge(c.status)],
+      text:[c.name, MACHINES[p.mach], c.newsap||'', c.vendor||'', (c.pcs==null?'':c.pcs), (c.stock==null?'':c.stock), (c.ext==null?'':c.ext), (c.min==null?'':c.min), STATUS_AR[c.status]||c.status||''],
+      search:((c.name||'')+' '+MACHINES[p.mach]+' '+(c.newsap||'')+' '+(c.vendor||'')).toLowerCase()};
+  });
+}
+var KPI_PAIR_COLS=[{l:'اسم القطعة',auto:1},{l:'الماكينة'},{l:'New SAP',ltr:1},{l:'كود المورّد',ltr:1},{l:'إجمالي PCS',num:1},{l:'المخزون',num:1},{l:'مخزون خارجي',num:1},{l:'الحد الأدنى',num:1},{l:'الحالة'}];
+function kpiMachineIdx(mi){ /* distinct CAT idx in machine mi via USAGE */
+  var seen={}, out=[];
+  USAGE.forEach(function(u){ if(u[1]===mi && !seen[u[0]]){ seen[u[0]]=1; out.push(u[0]); } });
+  return out;
+}
+function kpiMachineByName(name){
+  for(var i=0;i<MACHINES.length;i++) if(MACHINES[i]===name) return i;
+  return -1;
+}
+function kpiExtIdx(cov){
+  return kpiAll().filter(function(i){
+    var r = extRow(CAT[i], i);
+    if(cov==='have') return r.ext>0;
+    if(cov==='needhave') return r.alert && r.ext>0;
+    return r.cov===cov;
+  });
+}
+function kpiPricedAlertIdx(mode){
+  return kpiAlertIdx().filter(function(i){
+    var c=CAT[i], p=priceOf(c);
+    var usd = p ? Number(p.price_usd) : NaN;
+    if(mode==='usd') return !isNaN(usd);
+    if(mode==='eur') return !isNaN(usd) && !isNaN(Number(p.price_eur));
+    if(mode==='unpriced') return isNaN(usd) && !whHasPrice(c);
+    if(mode==='portal') return !p && whHasPrice(c);
+    return false;
+  });
+}
+
+function kpiReadyPairs(mode){
+  var pairs=[];
+  CAT.forEach(function(c,ci){
+    if(c.min===null||c.min===undefined) return;
+    (c.machines||[]).forEach(function(mi){
+      var ok = effStock(c) >= c.min;
+      if(mode==='crit' || (mode==='ok'&&ok) || (mode==='miss'&&!ok)) pairs.push({ci:ci, mach:mi});
+    });
+  });
+  return pairs;
+}
+function kpiPrLogCodes(){
+  var seen={}, out=[];
+  prLogData().groups.forEach(function(g){ g.items.forEach(function(it){ if(!seen[it.code]){ seen[it.code]=it; out.push(it); } }); });
+  return out;
+}
+
+function kpiMoney(v){ return (v===null||v===undefined||isNaN(Number(v))) ? '—' : '$'+fmtMoney(Number(v)); }
+function kpiExtRows(cov){
+  var list = kpiExtIdx(cov).map(function(i){ return extRow(CAT[i], i); });
+  var reqSum=0, leftSum=0, extSum=0;
+  list.forEach(function(r){ reqSum+=r.req; leftSum+=r.left; extSum+=r.ext; });
+  return {cols:[{l:'اسم القطعة',auto:1},{l:'New SAP',ltr:1},{l:'كود المورّد',ltr:1},{l:'المخزون',num:1},{l:'رصيد خارجي EXT',num:1},{l:'إجمالي PCS',num:1},{l:'الكمية المطلوبة',num:1},{l:'متبقي بعد الخارجي',num:1},{l:'الحالة'}],
+    stats:[{n:list.length.toLocaleString('en-US'),l:'صنف في هذه القائمة'},
+      {n:extSum.toLocaleString('en-US'),l:'إجمالي الرصيد الخارجي لهذه الأصناف'},
+      {n:reqSum.toLocaleString('en-US'),l:'مجموع الكميات المطلوبة (وحدات الطلب/المحفوظ من الخارجي)'},
+      {n:leftSum.toLocaleString('en-US'),l:'مجموع المتبقي بعد الخارجي'}],
+    rows:list.map(function(r){ var c=r.c; return {ci:r.ci, pr:null,
+      cells:[esc(c.name), num(c.newsap), num(c.vendor), effStock(c).toLocaleString('en-US'), r.ext.toLocaleString('en-US'), num(c.pcs), r.req.toLocaleString('en-US'), r.left.toLocaleString('en-US'), badge(c.status)],
+      text:[c.name,c.newsap||'',c.vendor||'',effStock(c),r.ext,(c.pcs==null?'':c.pcs),r.req,r.left,STATUS_AR[c.status]||c.status||''],
+      search:((c.name||'')+' '+(c.newsap||'')+' '+(c.vendor||'')).toLowerCase()}; })};
+}
+function kpiByMachAgg(){
+  /* current table search applies, like the table under the cards */
+  var qEl=document.getElementById('bymachQuery');
+  var q=qEl?qEl.value.trim():'';
+  var list=bymachFiltered();
+  return {list:list, q:q, note:q?('مفلترة ببحث الجدول الحالي «'+q+'» — أرقام الكروت نفسها قبل البحث.'):''};
+}
+function kpiByMachRows(mode){
+  var a=kpiByMachAgg(), list=a.list;
+  if(mode==='zero') list=list.filter(function(x){ return effStock(CAT[x.ci])===0; });
+  var pcsSum=0; list.forEach(function(x){ pcsSum+=x.pcs; });
+  return {note:a.note,
+    cols:[{l:'اسم القطعة',auto:1},{l:'New SAP',ltr:1},{l:'كود المورّد',ltr:1},{l:'PCS في هذه الماكينة',num:1},{l:'المخزون',num:1},{l:'الحد الأدنى',num:1},{l:'الحالة'},{l:'صفوف في ورقة الماكينة',num:1}],
+    stats:[{n:list.length.toLocaleString('en-US'),l:'صنف في هذه القائمة'},
+      {n:pcsSum.toLocaleString('en-US'),l:'إجمالي PCS داخل هذه الماكينة لهذه الأصناف'}],
+    rows:list.map(function(x){ var c=CAT[x.ci]; return {ci:x.ci, pr:null,
+      cells:[esc(c.name), num(c.newsap), num(c.vendor), x.hasPcs?x.pcs.toLocaleString('en-US'):'—', num(c.stock), num(c.min), badge(c.status), x.rows>1?String(x.rows):'—'],
+      text:[c.name,c.newsap||'',c.vendor||'',x.hasPcs?x.pcs:'',(c.stock==null?'':c.stock),(c.min==null?'':c.min),STATUS_AR[c.status]||c.status||'',x.rows],
+      search:((c.name||'')+' '+(c.newsap||'')+' '+(c.vendor||'')).toLowerCase()}; })};
+}
+function kpiIvRows(mode){
+  var list=invValueRows();
+  if(mode==='usd') list=list.filter(function(r){ return r.vUsd!==0; });
+  if(mode==='eur') list=list.filter(function(r){ return r.vEur!==0; });
+  var totUsd=0,totEur=0,totQty=0;
+  list.forEach(function(r){ totUsd+=r.vUsd; totEur+=r.vEur; totQty+=r.stock; });
+  return {cols:[{l:'اسم القطعة',auto:1},{l:'New SAP',ltr:1},{l:'المورّد',auto:1},{l:'المخزون الحالي',num:1},{l:'سعر الوحدة ($)',num:1},{l:'قيمة المخزون ($)',num:1},{l:'سعر الوحدة (€)',num:1},{l:'قيمة المخزون (€)',num:1}],
+    stats:[{n:list.length.toLocaleString('en-US'),l:'صنف في هذه القائمة'},
+      {n:totQty.toLocaleString('en-US'),l:'إجمالي القطع في المخزون لهذه الأصناف'},
+      {n:'$'+fmtMoney(totUsd),l:'إجمالي قيمة المخزون بالدولار لهذه الأصناف'},
+      {n:'€'+fmtMoney(totEur),l:'إجمالي قيمة المخزون باليورو لهذه الأصناف'}],
+    rows:list.map(function(r){ var c=r.c; return {ci:r.ci, pr:null,
+      cells:[esc(c.name), num(c.newsap), esc(r.supplier), r.stock.toLocaleString('en-US'), kpiMoney(r.usd), kpiMoney(r.vUsd), '€'+fmtMoney(r.eur), '€'+fmtMoney(r.vEur)],
+      text:[c.name,c.newsap||'',r.supplier,r.stock,r.usd,r.vUsd,r.eur,r.vEur],
+      search:((c.name||'')+' '+(c.newsap||'')+' '+r.supplier).toLowerCase()}; })};
+}
+function kpiOsRows(){
+  var list=osFiltered(), totStock=0, totSurplus=0;
+  list.forEach(function(o){ totStock+=o.stock; totSurplus+=o.surplus; });
+  return {cols:[{l:'اسم القطعة',auto:1},{l:'New SAP',ltr:1},{l:'كود المورّد',ltr:1},{l:'المخزون',num:1},{l:'الاحتياج (PCS)',num:1},{l:'الفائض فوق الاحتياج',num:1},{l:'مخزون/احتياج',num:1},{l:'الحالة'}],
+    stats:[{n:list.length.toLocaleString('en-US'),l:'صنف في هذه القائمة'},
+      {n:totStock.toLocaleString('en-US'),l:'إجمالي مخزون هذه الأصناف'},
+      {n:totSurplus.toLocaleString('en-US'),l:'إجمالي الفائض فوق الاحتياج'}],
+    rows:list.map(function(o){ var c=CAT[o.ci]; return {ci:o.ci, pr:null,
+      cells:[esc(c.name), num(c.newsap), num(c.vendor), o.stock.toLocaleString('en-US'), o.need.toLocaleString('en-US'), o.surplus.toLocaleString('en-US'), o.ratio===null?'بلا احتياج':'×'+(Math.round(o.ratio*10)/10).toLocaleString('en-US'), badge(c.status)],
+      text:[c.name,c.newsap||'',c.vendor||'',o.stock,o.need,o.surplus,o.ratio===null?'':o.ratio,STATUS_AR[c.status]||c.status||''],
+      search:((c.name||'')+' '+(c.newsap||'')+' '+(c.vendor||'')).toLowerCase()}; })};
+}
+function kpiSavingsRows(){
+  var list=savingsList(), tot=0;
+  list.forEach(function(o){ tot+=o.saving; });
+  return {cols:[{l:'اسم القطعة',auto:1},{l:'New SAP',ltr:1},{l:'آخر سعر ($)',num:1},{l:'مورّد آخر سعر',auto:1},{l:'تاريخ آخر سعر',ltr:1},{l:'أرخص سعر ($)',num:1},{l:'مورّد أرخص سعر',auto:1},{l:'تاريخ أرخص سعر',ltr:1},{l:'التوفير ($)',num:1},{l:'التوفير %',num:1}],
+    stats:[{n:list.length.toLocaleString('en-US'),l:'صنف في هذه القائمة'},
+      {n:'$'+fmtMoney(tot),l:'إجمالي التوفير المحتمل لهذه الأصناف'}],
+    rows:list.map(function(o){ var c=CAT[o.ci]; return {ci:o.ci, pr:null,
+      cells:[esc(c.name), num(c.newsap), kpiMoney(o.latest.price_usd), esc(o.latest.supplier||'—'), esc(o.latest.pr_date||'—'), kpiMoney(o.cheapest.price_usd), esc(o.cheapest.supplier||'—'), esc(o.cheapest.pr_date||'—'), kpiMoney(o.saving), fmtMoney(o.pct)+'%'],
+      text:[c.name,c.newsap||'',o.latest.price_usd,o.latest.supplier||'',o.latest.pr_date||'',o.cheapest.price_usd,o.cheapest.supplier||'',o.cheapest.pr_date||'',o.saving,o.pct],
+      search:((c.name||'')+' '+(c.newsap||'')).toLowerCase()}; })};
+}
+function kpiMgmtBuyRows(){
+  /* mirror mgmtData exactly: priority items with a PR price record,
+     missing/non-numeric USD contributes 0 (not excluded, not unpriced) */
+  var list=[], totUsd=0, totEur=0;
+  buildPriority().forEach(function(p){
+    var pr=priceOf(CAT[p.ci]); if(!pr) return;
+    var usd=Number(pr.price_usd)||0, eur=Number(pr.price_eur)||0;
+    totUsd+=usd*p.req; totEur+=eur*p.req;
+    list.push({ci:p.ci, req:p.req, usd:usd, eur:eur, rawUsd:pr.price_usd, rawEur:pr.price_eur});
+  });
+  return {cols:[{l:'اسم القطعة',auto:1},{l:'New SAP',ltr:1},{l:'الكمية المطلوبة',num:1},{l:'سعر الوحدة ($)',num:1},{l:'تكلفة البند ($)',num:1},{l:'سعر الوحدة (€)',num:1},{l:'تكلفة البند (€)',num:1}],
+    stats:[{n:list.length.toLocaleString('en-US'),l:'بند في هذه القائمة'},
+      {n:'$'+fmtMoney(totUsd),l:'إجمالي تكلفة قائمة الشراء بالدولار'},
+      {n:'€'+fmtMoney(totEur),l:'إجمالي تكلفة قائمة الشراء باليورو'}],
+    rows:list.map(function(r){ var c=CAT[r.ci]; return {ci:r.ci, pr:null,
+      cells:[esc(c.name), num(c.newsap), r.req.toLocaleString('en-US'), kpiMoney(r.rawUsd), kpiMoney(r.usd*r.req), isNaN(Number(r.rawEur))?'—':'€'+fmtMoney(r.eur), '€'+fmtMoney(r.eur*r.req)],
+      text:[c.name,c.newsap||'',r.req,r.usd,r.usd*r.req,r.eur,r.eur*r.req],
+      search:((c.name||'')+' '+(c.newsap||'')).toLowerCase()}; })};
+}
+
+var KPI_DEFS = [
+ /* --- EXT external stock (the screenshot tab) --- */
+ {key:'ext-have', view:'ext', re:/صنف ليه رصيد خارجي مسجل/, title:'أصناف ليها رصيد خارجي مسجل (EXT أكبر من صفر)', rows:function(){ return kpiExtRows('have'); }},
+ {key:'ext-needhave', view:'ext', re:/صنف ناقص \(داخل في تنبيهات المخزون\) وليه رصيد خارجي/, title:'أصناف ناقصة وليها رصيد خارجي ممكن يتسحب بدل الشراء', rows:function(){ return kpiExtRows('needhave'); }},
+ {key:'ext-full', view:'ext', re:/خارجيه بيغطي احتياجه بالكامل/, title:'أصناف خارجيها بيغطي احتياجها بالكامل', rows:function(){ return kpiExtRows('full'); }},
+ {key:'ext-part', view:'ext', re:/خارجيه بيغطي جزءاً من احتياجه/, title:'أصناف خارجيها بيغطي جزءاً من احتياجها بس', rows:function(){ return kpiExtRows('part'); }},
+ {key:'ext-zero', view:'ext', re:/صنف ناقص ورصيده الخارجي صفر/, title:'أصناف ناقصة ورصيدها الخارجي صفر — احتياجها كله شراء', rows:function(){ return kpiExtRows('zero'); }},
+ /* --- Risk --- */
+ {key:'risk-all', view:'risk', re:/صنف ناقص داخل في الترتيب/, title:'كل أصناف تنبيهات المخزون الداخلة في ترتيب المخاطر', idxs:kpiAlertIdx},
+ {key:'risk-top', view:'risk', re:/أخطر صنف الآن/, title:'أخطر صنف الآن', idxs:function(){ var r=riskRowsAll(); return r.length?[r[0].ci]:[]; }},
+ {key:'risk-veryhigh', view:'risk', re:/خطر جداً/, title:'أصناف «خطر جداً» (100 نقطة فأكتر)', idxs:function(){ return riskRowsAll().filter(function(r){ return r.score>=100; }).map(function(r){ return r.ci; }); }},
+ {key:'risk-zeronopr', view:'risk', re:/مخزونه صفر وبدون PR مسجل — أخطر/, title:'أصناف مخزونها صفر وبدون PR مسجل', idxs:function(){ return kpiAlertIdx().filter(function(i){ return effStock(CAT[i])===0 && !CAT[i].prs.length; }); }},
+ {key:'risk-max', view:'risk', re:/أعلى نقاط خطورة مسجلة/, title:'الأصناف صاحبة أعلى نقاط خطورة مسجلة حالياً', idxs:function(){ var r=riskRowsAll(); if(!r.length) return []; var m=r[0].score; return r.filter(function(x){ return x.score===m; }).map(function(x){ return x.ci; }); }},
+ /* --- No media --- */
+ {key:'nm-photo', view:'nomedia', re:/^صنف بلا صورة$/, title:'أصناف بلا صورة', idxs:function(){ return kpiFilt(function(c){ var m=mediaOf(c); return !m || !m.photo; }); }},
+ {key:'nm-ds', view:'nomedia', re:/^صنف بلا داتا شيت$/, title:'أصناف بلا داتا شيت', idxs:function(){ return kpiFilt(function(c){ var m=mediaOf(c); return !m || !m.datasheet; }); }},
+ {key:'nm-neither', view:'nomedia', re:/بلا أي وسائط/, title:'أصناف بلا أي وسائط (لا صورة ولا داتا شيت)', idxs:function(){ return kpiFilt(function(c){ return mediaOf(c)===null; }); }},
+ /* --- Successors --- */
+ {key:'succ-all', view:'succ', re:/صنف له بديل مسجّل/, title:'أصناف لها بديل مسجّل (Successor)', idxs:function(){ return succRows().map(function(r){ return r.ci; }); }},
+ {key:'succ-out', view:'succ', re:/منها نافدة الآن/, title:'أصناف لها بديل ونافدة الآن', idxs:function(){ return succRows().filter(function(r){ return r.out; }).map(function(r){ return r.ci; }); }},
+ {key:'succ-incat', view:'succ', re:/بديلها مسجّل كصنف في الكتالوج$/, title:'أصناف بديلها مسجّل كصنف في الكتالوج', idxs:function(){ return succRows().filter(function(r){ return !!r.t; }).map(function(r){ return r.ci; }); }},
+ {key:'succ-avail', view:'succ', re:/بديلها في الكتالوج وله مخزون متوفر/, title:'أصناف بديلها في الكتالوج وله مخزون متوفر', idxs:function(){ return succRows().filter(function(r){ return r.t && effStock(r.t)>0; }).map(function(r){ return r.ci; }); }},
+ {key:'succ-model', view:'succ', re:/بديلها رقم موديل فقط/, title:'أصناف بديلها رقم موديل فقط — غير مسجّل كصنف', idxs:function(){ return succRows().filter(function(r){ return !r.t; }).map(function(r){ return r.ci; }); }},
+ /* --- Critical no price (owner) --- */
+ {key:'cnp-crit', view:'critnp', re:/صنف حرج \(Critical\) بلا سعر/, title:'أصناف حرجة بلا سعر مسجّل', idxs:function(){ return kpiFilt(function(c){ return !hasAnyPrice(c) && c.status==='Critical'; }); }},
+ {key:'cnp-critbelow', view:'critnp', re:/حرج \+ تحت الحد الأدنى بلا سعر/, title:'حرج + تحت الحد الأدنى بلا سعر', idxs:function(){ return kpiFilt(function(c){ return !hasAnyPrice(c) && (c.status==='Critical'||c.status==='Below Min'); }); }},
+ {key:'cnp-alerts', view:'critnp', re:/بند في تنبيهات المخزون بلا سعر/, title:'بنود تنبيهات المخزون بلا سعر', idxs:function(){ return kpiAlertIdx().filter(function(i){ return !hasAnyPrice(CAT[i]); }); }},
+ /* --- Shared / shared-zero --- */
+ {key:'sh-all', view:'shared', re:/قطعة مشتركة \(في ماكينتين أو أكتر\)/, title:'قطع مشتركة (في ماكينتين أو أكتر)', idxs:function(){ return kpiFilt(function(c){ return (c.n_machines||0)>=2; }); }},
+ {key:'sh-alert', view:'shared', re:/منها ناقصة الآن/, title:'قطع مشتركة ناقصة الآن', idxs:function(){ return kpiFilt(function(c){ return (c.n_machines||0)>=2 && isAlert(c); }); }},
+ {key:'sh-top', view:'shared', re:/أكتر قطعة منتشرة/, title:'أكتر قطعة منتشرة', idxs:function(){ var a=sharedRowsAll(); return a.length?[a[0].ci]:[]; }},
+ {key:'sh-single', view:'shared', re:/صنف في ماكينة واحدة فقط/, title:'أصناف مش في قائمة المشتركة (أقل من ماكينتين)', idxs:function(){ return kpiFilt(function(c){ return (c.n_machines||0)<2; }); }},
+ {key:'sz-all', view:'shared0', re:/صنف مخزونه صفر ومسجل في ماكينتين أو أكتر/, title:'أصناف مخزونها صفر ومسجلة في ماكينتين أو أكتر', idxs:function(){ return kpiFilt(function(c){ return effStock(c)===0 && (c.n_machines||0)>=2; }); }},
+ {key:'sz-top', view:'shared0', re:/أكتر صنف ناقص انتشاراً/, title:'أكتر صنف ناقص انتشاراً', idxs:function(){ var a=shared0RowsAll(); return a.length?[a[0].ci]:[]; }},
+ {key:'sz-n10', view:'shared0', re:/منها في 10 ماكينات أو أكتر/, title:'أصناف ناقصة مشتركة في 10 ماكينات أو أكتر', idxs:function(){ return kpiFilt(function(c){ return effStock(c)===0 && (c.n_machines||0)>=10; }); }},
+ /* --- By machine (dynamic machine from the select) --- */
+ {key:'bymach-all', view:'bymachine', re:/صنف مختلف في/, title:'أصناف الماكينة المختارة', rows:function(){ return kpiByMachRows('all'); }},
+ {key:'bymach-pcs', view:'bymachine', re:/إجمالي PCS داخل هذه الماكينة/, title:'أصناف الماكينة المختارة — مجموع PCS داخل الماكينة هو الرقم', rows:function(){ return kpiByMachRows('pcs'); }},
+ {key:'bymach-rows', view:'bymachine', re:/صف مسجل في ورقة الماكينة/, title:'صفوف الماكينة المختارة في ورقتها (صف لكل تسجيل)', rows:function(){ var mi=+document.getElementById('bymachSelect').value; var a=kpiByMachAgg(); var keep={}; a.list.forEach(function(x){ keep[x.ci]=1; }); var rows=[]; USAGE.forEach(function(u){ if(u[1]!==mi || !keep[u[0]]) return; var c=CAT[u[0]]; rows.push({ci:u[0], pr:null, cells:[esc(c.name), esc(MACHINES[mi]), num(c.newsap), num(c.vendor), u[2]==null?'—':u[2].toLocaleString('en-US'), num(c.stock), num(c.ext), num(c.min), badge(c.status)], text:[c.name,MACHINES[mi],c.newsap||'',c.vendor||'',u[2]==null?'':u[2],(c.stock==null?'':c.stock),(c.ext==null?'':c.ext),(c.min==null?'':c.min),STATUS_AR[c.status]||c.status||''], search:((c.name||'')+' '+MACHINES[mi]+' '+(c.newsap||'')).toLowerCase()}); }); return {note:a.note, cols:[{l:'اسم القطعة',auto:1},{l:'الماكينة'},{l:'New SAP',ltr:1},{l:'كود المورّد',ltr:1},{l:'PCS في هذا الصف',num:1},{l:'المخزون',num:1},{l:'مخزون خارجي',num:1},{l:'الحد الأدنى',num:1},{l:'الحالة'}], rows:rows}; }},
+ {key:'bymach-zero', view:'bymachine', re:/^صنف مخزونه صفر$/, title:'أصناف الماكينة المختارة مخزونها صفر', rows:function(){ return kpiByMachRows('zero'); }},
+ /* --- Machine health --- */
+ {key:'mh-machines', view:'mhealth', re:/^ماكينة في الكتالوج$/, title:'ماكينات الكتالوج', rows:function(){ var h=machineHealthData(); return {cols:[{l:'الماكينة',auto:1},{l:'أصناف',num:1},{l:'ناقص',num:1},{l:'سليمة %',num:1}], rows:h.map(function(r){ return {ci:null, pr:null, cells:[esc(r.name), String(r.total), String(r.bad), r.pct.toLocaleString('en-US')+'%'], text:[r.name,r.total,r.bad,r.pct], search:String(r.name).toLowerCase()}; })}; }},
+ {key:'mh-totbad', view:'mhealth', re:/نواقص عبر كل الماكينات/, title:'النواقص عبر كل الماكينات (صف لكل صنف × ماكينة)', rows:function(){ var pairs=[]; machineHealthData().forEach(function(r){ r.badIdx.forEach(function(ci){ pairs.push({ci:ci, mach:r.mi}); }); }); return {cols:KPI_PAIR_COLS, rows:kpiPairRows(pairs)}; }},
+ {key:'mh-worst', view:'mhealth', re:/أسوأ ماكينة/, title:'نواقص أسوأ ماكينة', idxs:function(){ var h=machineHealthData(); return h.length?h[0].badIdx.slice():[]; }},
+ {key:'mh-best', view:'mhealth', re:/أحسن ماكينة/, title:'نواقص أحسن ماكينة', idxs:function(){ var h=machineHealthData(); return h.length?h[h.length-1].badIdx.slice():[]; }},
+ /* --- Readiness --- */
+ {key:'rd-tracked', view:'ready', re:/ماكينة لها قطع حرجة/, title:'ماكينات لها قطع حرجة (بحد أدنى مسجل)', rows:function(){ var a=readyData().filter(function(r){ return r.total>0; }); return {cols:[{l:'الماكينة',auto:1},{l:'قطع حرجة',num:1},{l:'متوفرة',num:1},{l:'ناقصة',num:1},{l:'جاهزية %',num:1}], rows:a.map(function(r){ return {ci:null, pr:null, cells:[esc(r.name), String(r.total), String(r.ok), String(r.miss), (r.pct===null?'—':r.pct.toLocaleString('en-US')+'%')], text:[r.name,r.total,r.ok,r.miss,r.pct], search:String(r.name).toLowerCase()}; })}; }},
+ {key:'rd-crit', view:'ready', re:/قطعة حرجة إجمالاً/, title:'القطع الحرجة إجمالاً (صف لكل صنف × ماكينة)', rows:function(){ return {cols:KPI_PAIR_COLS, rows:kpiPairRows(kpiReadyPairs('crit'))}; }},
+ {key:'rd-ok', view:'ready', re:/قطعة حرجة متوفرة/, title:'قطع حرجة متوفرة (صف لكل صنف × ماكينة)', rows:function(){ return {cols:KPI_PAIR_COLS, rows:kpiPairRows(kpiReadyPairs('ok'))}; }},
+ {key:'rd-miss', view:'ready', re:/قطعة حرجة ناقصة/, title:'قطع حرجة ناقصة (صف لكل صنف × ماكينة)', rows:function(){ return {cols:KPI_PAIR_COLS, rows:kpiPairRows(kpiReadyPairs('miss'))}; }},
+ {key:'rd-worst', view:'ready', re:/أقل ماكينة جاهزية/, title:'نواقص أقل ماكينة جاهزية', idxs:function(){ var a=readyData().filter(function(r){ return r.total>0; }); return a.length?a[0].missIdx.slice():[]; }},
+ {key:'rd-best', view:'ready', re:/أعلى ماكينة جاهزية/, title:'نواقص أعلى ماكينة جاهزية', idxs:function(){ var a=readyData().filter(function(r){ return r.total>0; }); return a.length?a[a.length-1].missIdx.slice():[]; }},
+ /* --- Fix cost (owner) --- */
+ {key:'fc-top', view:'fixcost', re:/أغلى ماكينة في سد النواقص/, title:'نواقص أغلى ماكينة في سد النواقص', idxs:function(){ var a=fixCostData(); return a.length?a[0].items.map(function(it){ return it.ci; }):[]; }},
+ {key:'fc-once-usd', view:'fixcost', re:/التكلفة الفعلية مرة واحدة/, title:'الأصناف الناقصة المسعّرة بالدولار الداخلة في التكلفة الفعلية', idxs:function(){ return kpiPricedAlertIdx('usd'); }},
+ {key:'fc-once-eur', view:'fixcost', re:/نفس التكلفة الفعلية باليورو/, title:'الأصناف الناقصة الداخلة في تكلفة اليورو', idxs:function(){ return kpiPricedAlertIdx('eur'); }},
+ {key:'fc-col', view:'fixcost', re:/مجموع عمود الماكينات/, title:'بنود مجموع عمود الماكينات (صف لكل صنف × ماكينة)', rows:function(){ var pairs=[]; fixCostData().forEach(function(r){ r.items.forEach(function(it){ if(it.usd!==null) pairs.push({ci:it.ci, mach:r.mi}); }); }); return {cols:KPI_PAIR_COLS, rows:kpiPairRows(pairs)}; }},
+ {key:'fc-unpriced', view:'fixcost', re:/صنف ناقص بلا سعر مسجل/, title:'أصناف ناقصة بلا سعر مسجل', idxs:function(){ return kpiPricedAlertIdx('unpriced'); }},
+ /* --- Inventory value (owner) --- */
+ {key:'iv-usd', view:'invvalue', re:/إجمالي قيمة المخزون الحالي \(بالدولار\)/, title:'الأصناف الداخلة في إجمالي قيمة المخزون بالدولار', rows:function(){ return kpiIvRows('usd'); }},
+ {key:'iv-eur', view:'invvalue', re:/إجمالي قيمة المخزون الحالي \(باليورو\)/, title:'الأصناف الداخلة في إجمالي قيمة المخزون باليورو', rows:function(){ return kpiIvRows('eur'); }},
+ {key:'iv-rows', view:'invvalue', re:/صنف له سعر PR ومخزون وداخل في الإجمالي/, title:'أصناف لها سعر PR ومخزون وداخلة في الإجمالي', rows:function(){ return kpiIvRows('rows'); }},
+ {key:'iv-qty', view:'invvalue', re:/إجمالي القطع في المخزون من أصناف سعر الـ PR/, title:'أصناف سعر الـ PR الداخلة في إجمالي القطع', rows:function(){ return kpiIvRows('qty'); }},
+ {key:'iv-suppliers', view:'invvalue', re:/مورّد له قيمة في المخزون/, title:'مورّدون لهم قيمة في المخزون', rows:function(){ var map=Object.create(null); invValueRows().forEach(function(r){ var k=r.supplier||'بدون مورّد مسجل في ملفات الأسعار'; if(!map[k]) map[k]={name:k,n:0}; map[k].n++; }); var a=Object.keys(map).map(function(k){ return map[k]; }); return {cols:[{l:'المورّد',auto:1},{l:'أصناف',num:1}], rows:a.map(function(g){ return {ci:null, pr:null, cells:[esc(g.name), String(g.n)], text:[g.name,g.n], search:String(g.name).toLowerCase()}; })}; }},
+ /* --- PR log (owner) --- */
+ {key:'prl-prs', view:'prlog', re:/طلب شراء \(PR\) مسجل في بيانات الأسعار/, title:'طلبات الشراء المسجلة في بيانات الأسعار', rows:function(){ var a=prLogData().groups; return {cols:[{l:'رقم PR',ltr:1},{l:'أصناف',num:1}], rows:a.map(function(g){ return {ci:null, pr:g.pr, cells:['<b>'+esc(g.pr)+'</b>', String(g.items.length)], text:[g.pr,g.items.length], search:String(g.pr).toLowerCase()}; })}; }},
+ {key:'prl-items', view:'prlog', re:/صنف مسعّر مرتبط برقم PR/, title:'أصناف مسعّرة مرتبطة برقم PR', rows:function(){ return {cols:[{l:'الكود',ltr:1},{l:'اسم القطعة',auto:1}], rows:kpiPrLogCodes().map(function(it){ var ci=it.ci>=0?it.ci:null; return {ci:ci, pr:null, cells:[esc(it.code), esc(ci!==null?CAT[ci].name:'— مش في الكتالوج')], text:[it.code, ci!==null?CAT[ci].name:''], search:(it.code+' '+(ci!==null?CAT[ci].name:'')).toLowerCase()}; })}; }},
+ {key:'prl-usd', view:'prlog', re:/مجموع أسعار وحدات كل الأصناف/, title:'أصناف مجموع أسعار الوحدات عبر كل الأوامر (صف لكل طلب × صنف)', rows:function(){ var rows=[]; prLogData().groups.forEach(function(g){ g.items.forEach(function(it){ if(it.usd===null) return; var ci=it.ci>=0?it.ci:null; rows.push({ci:ci, pr:null, cells:[esc(g.pr), esc(it.code), esc(ci!==null?CAT[ci].name:'—')], text:[g.pr,it.code,ci!==null?CAT[ci].name:''], search:(g.pr+' '+it.code).toLowerCase()}); }); }); return {cols:[{l:'رقم PR',ltr:1},{l:'الكود',ltr:1},{l:'اسم القطعة',auto:1}], rows:rows}; }},
+ {key:'prl-newest', view:'prlog', re:/أحدث طلب مسجل/, title:'أصناف أحدث طلب مسجل', rows:function(){ var d=prLogData(); var g=d.groups[0]; return {cols:[{l:'الكود',ltr:1},{l:'اسم القطعة',auto:1}], rows:(g?g.items:[]).map(function(it){ var ci=it.ci>=0?it.ci:null; return {ci:ci, pr:null, cells:[esc(it.code), esc(ci!==null?CAT[ci].name:'— مش في الكتالوج')], text:[it.code,ci!==null?CAT[ci].name:''], search:String(it.code).toLowerCase()}; })}; }},
+ {key:'prl-oldest', view:'prlog', re:/تاريخ أقدم طلب مسجل/, title:'أصناف أقدم طلب مسجل', rows:function(){ var d=prLogData(); var g=d.groups[d.groups.length-1]; return {cols:[{l:'الكود',ltr:1},{l:'اسم القطعة',auto:1}], rows:(g?g.items:[]).map(function(it){ var ci=it.ci>=0?it.ci:null; return {ci:ci, pr:null, cells:[esc(it.code), esc(ci!==null?CAT[ci].name:'— مش في الكتالوج')], text:[it.code,ci!==null?CAT[ci].name:''], search:String(it.code).toLowerCase()}; })}; }},
+ {key:'prl-nopr', view:'prlog', re:/سجل سعر من غير رقم PR/, title:'سجلات سعر من غير رقم PR', rows:function(){ var byCode={}; CAT.forEach(function(c,i){ if(c.newsap && !(String(c.newsap) in byCode)) byCode[String(c.newsap)]=i; }); var rows=[]; Object.keys(PRICES).forEach(function(code){ var rec=PRICES[code]; if(!rec||!Array.isArray(rec.prices)) return; rec.prices.forEach(function(pr){ if(pr && pr.pr_no) return; var ci=(code in byCode)?byCode[code]:null; rows.push({ci:ci, pr:null, cells:[esc(code), esc(ci!==null?CAT[ci].name:'— مش في الكتالوج'), esc(pr.supplier||'—'), esc(pr.pr_date||'—'), kpiMoney(pr.price_usd), isNaN(Number(pr.price_eur))?'—':'€'+fmtMoney(Number(pr.price_eur))], text:[code, ci!==null?CAT[ci].name:'', pr.supplier||'', pr.pr_date||'', pr.price_usd, pr.price_eur], search:(code+' '+(pr.supplier||'')).toLowerCase()}); }); }); return {cols:[{l:'الكود',ltr:1},{l:'اسم القطعة',auto:1},{l:'المورّد',auto:1},{l:'التاريخ',ltr:1},{l:'سعر الوحدة ($)',num:1},{l:'سعر الوحدة (€)',num:1}], rows:rows}; }},
+ /* --- Overstock (current filter) --- */
+ {key:'os-list', view:'overstock', re:/صنف زائد عن الاحتياج بالحدّ المختار/, title:'أصناف زائدة عن الاحتياج بالحدّ المختار', rows:function(){ return kpiOsRows(); }},
+ {key:'os-stock', view:'overstock', re:/إجمالي مخزون هذه الأصناف/, title:'الأصناف الزائدة — إجمالي مخزونها هو الرقم', rows:function(){ return kpiOsRows(); }},
+ {key:'os-surplus', view:'overstock', re:/إجمالي الفائض فوق الاحتياج/, title:'الأصناف الزائدة — إجمالي فائضها هو الرقم', rows:function(){ return kpiOsRows(); }},
+ /* --- Budget (owner) --- */
+ {key:'bud-total', view:'budget', re:/التكلفة الإجمالية للمشمول/, title:'الأصناف المشمولة في اقتراح الميزانية', idxs:function(){ var a=Number(document.getElementById('budgetAmount').value); if(isNaN(a)||a<0) return []; return computeBudget(a).included.map(function(e){ return e.ci; }); }},
+ {key:'bud-included', view:'budget', re:/صنف مشمول في الاقتراح/, title:'أصناف مشمولة في الاقتراح', idxs:function(){ var a=Number(document.getElementById('budgetAmount').value); if(isNaN(a)||a<0) return []; return computeBudget(a).included.map(function(e){ return e.ci; }); }},
+ /* --- Withdrawals log --- */
+ {key:'wd-all', view:'wdlog', re:/عملية سحب مسجلة \(الكل\)/, title:'عمليات السحب المسجلة (الكل)', rows:function(){ return kpiWdRows(wdAllRows()); }},
+ {key:'wd-qty', view:'wdlog', re:/إجمالي القطع المسحوبة/, title:'عمليات السحب — إجمالي قطعها هو الرقم', rows:function(){ return kpiWdRows(wdAllRows(), true); }},
+ {key:'wd-session', view:'wdlog', re:/سحب في هذه الجلسة/, title:'سحوبات هذه الجلسة', rows:function(){ return kpiWdRows(wdAllRows().filter(function(r){ return r.src==='session'; })); }},
+ {key:'wd-saved', view:'wdlog', re:/سحب محفوظ على السيرفر/, title:'سحوبات محفوظة على السيرفر', rows:function(){ return kpiWdRows(wdAllRows().filter(function(r){ return r.src==='saved'; })); }},
+ /* --- Variance --- */
+ {key:'var-all', view:'variance', re:/^صنف في المقارنة$/, title:'أصناف المقارنة الشهرية', rows:function(){ return kpiVarRows(VAR.rows); }},
+ {key:'var-changed', view:'variance', re:/صنف له فرق ظاهر$/, title:'أصناف لها فرق ظاهر', rows:function(){ return kpiVarRows(VAR.rows.filter(function(r){ return r.delta!==0; })); }},
+ {key:'var-up', view:'variance', re:/صنف فرقه الظاهر موجب/, title:'أصناف فرقها الظاهر موجب', rows:function(){ return kpiVarRows(VAR.rows.filter(function(r){ return r.delta>0; })); }},
+ {key:'var-down', view:'variance', re:/صنف فرقه الظاهر سالب/, title:'أصناف فرقها الظاهر سالب', rows:function(){ return kpiVarRows(VAR.rows.filter(function(r){ return r.delta<0; })); }},
+ {key:'var-net', view:'variance', re:/صافي الفرق الظاهر/, title:'أصناف المقارنة — صافي فرقها هو الرقم', rows:function(){ return kpiVarRows(VAR.rows); }},
+ {key:'var-catalog', view:'variance', re:/بند في الكتالوج الموحّد حالياً/, title:'الكتالوج الموحّد حالياً', idxs:kpiAll},
+ /* --- Chronic --- */
+ {key:'chr-crit', view:'chronic', re:/صنف حالته حرجة \(Critical\) دلوقتي/, title:'أصناف حالتها حرجة دلوقتي', idxs:function(){ return kpiFilt(function(c){ return c.status==='Critical'; }); }},
+ {key:'chr-alerts', view:'chronic', re:/بند في تنبيهات المخزون حالياً/, title:'بنود تنبيهات المخزون حالياً', idxs:kpiAlertIdx},
+ {key:'chr-rows', view:'chronic', re:/صنف ناقص مزمن/, title:'أصناف ناقصة مزمنة', idxs:function(){ var seen={}, out=[]; (chronicData().rows||[]).forEach(function(r){ if(!seen[r.ci]){ seen[r.ci]=1; out.push(r.ci); } }); return out; }},
+ {key:'chr-worst', view:'chronic', re:/أقدم ناقص مزمن/, title:'أقدم ناقص مزمن', idxs:function(){ var r=chronicData().rows||[]; return r.length?[r[0].ci]:[]; }},
+ /* --- History diff --- */
+ {key:'diff-added', view:'history', re:/صنف جديد ظهر في الكتالوج/, title:'أصناف جديدة ظهرت في الكتالوج', rows:function(){ return kpiDiffRows(LAST_DIFF?LAST_DIFF.added:[]); }},
+ {key:'diff-critical', view:'history', re:/صنف بقى حرجاً/, title:'أصناف بقت حرجة', rows:function(){ return kpiDiffRows(LAST_DIFF?LAST_DIFF.critical:[]); }},
+ {key:'diff-resolved', view:'history', re:/صنف اتحلّت مشكلته/, title:'أصناف اتحلّت مشكلتها', rows:function(){ return kpiDiffRows(LAST_DIFF?LAST_DIFF.resolved:[]); }},
+ {key:'diff-stock', view:'history', re:/تغيّر مخزون كبير/, title:'أصناف تغيّر مخزونها تغيّراً كبيراً', rows:function(){ return kpiDiffRows((LAST_DIFF?LAST_DIFF.stock:[]).map(function(x){ return x.item; })); }},
+ {key:'diff-removed', view:'history', re:/صنف اختفى من الكتالوج الجديد/, title:'أصناف اختفت من الكتالوج الجديد', rows:function(){ return kpiDiffRows(LAST_DIFF?LAST_DIFF.removed:[]); }},
+ {key:'hist-catalog', view:'history', re:/بند في الكتالوج الموحّد حالياً/, title:'الكتالوج الموحّد حالياً', idxs:kpiAll},
+ {key:'hist-alerts', view:'history', re:/بند في تنبيهات المخزون حالياً/, title:'بنود تنبيهات المخزون حالياً', idxs:kpiAlertIdx},
+ /* --- Management report cards + legend --- */
+ {key:'mgmt-total', view:'mgmt', re:/^بند في الكتالوج الموحّد$/, title:'الكتالوج الموحّد', idxs:kpiAll},
+ {key:'mgmt-healthy', view:'mgmt', re:/مخزون سليم \(/, title:'أصناف مخزونها سليم', idxs:function(){ return kpiFilt(function(c){ return c.status==='Healthy'; }); }},
+ {key:'mgmt-critical', view:'mgmt', re:/بند حرج — مخزونه صفر/, title:'بنود حرجة', idxs:function(){ return kpiFilt(function(c){ return c.status==='Critical'; }); }},
+ {key:'mgmt-prio', view:'mgmt', re:/بند في قائمة النواقص/, title:'بنود قائمة النواقص (تنبيهات المخزون)', idxs:kpiAlertIdx},
+ {key:'mgmt-priced', view:'mgmt', re:/صنف مسعّر — سعر PR أو بوابة/, title:'أصناف مسعّرة — سعر PR أو بوابة W&H', idxs:function(){ return kpiFilt(function(c){ return hasAnyPrice(c); }); }},
+ {key:'mgmt-buycost', view:'mgmt', re:/إجمالي تكلفة قائمة الشراء/, title:'بنود قائمة الشراء المسعّرة بالـ PR الداخلة في التكلفة', rows:function(){ return kpiMgmtBuyRows(); }},
+ {key:'mgmt-propencard', view:'mgmt', re:/طلب شراء \(PR\) مفتوح/, title:'طلبات شراء مفتوحة', detailKind:'pr-open'},
+ {key:'mgmt-prdonecard', view:'mgmt', re:/طلب شراء وصلت كل قطعه/, title:'طلبات وصلت كل قطعها', detailKind:'pr-done'},
+ /* --- Machine report cards (opened from by-machine; view id varies) --- */
+ {key:'mrep-total', re:/صنف مسجل للماكينة في الكتالوج الموحّد/, title:'أصناف الماكينة المسجلة في الكتالوج الموحّد', idxs:function(ctx){ return kpiMachineIdx(kpiMrepMi(ctx)); }},
+ {key:'mrep-ok', re:/صنف سليم — متوفر حالياً/, title:'أصناف الماكينة السليمة المتوفرة', idxs:function(ctx){ return kpiMachineIdx(kpiMrepMi(ctx)).filter(function(i){ return !isAlert(CAT[i]); }); }},
+ {key:'mrep-bad', re:/صنف ناقص الآن \(في تنبيهات المخزون\)/, title:'أصناف الماكينة الناقصة الآن', idxs:function(ctx){ return kpiMachineIdx(kpiMrepMi(ctx)).filter(function(i){ return isAlert(CAT[i]); }); }},
+ {key:'mrep-pct', re:/^صحة مخزون الماكينة$/, title:'أصناف الماكينة السليمة (بسط نسبة الصحة)', idxs:function(ctx){ return kpiMachineIdx(kpiMrepMi(ctx)).filter(function(i){ return !isAlert(CAT[i]); }); }},
+ {key:'mrep-cost', re:/تكلفة سد النواقص — لأصناف سعر الـ PR فقط/, title:'نواقص الماكينة المسعّرة بالـ PR الداخلة في التكلفة', idxs:function(ctx){ var mi=kpiMrepMi(ctx); return kpiMachineIdx(mi).filter(function(i){ var p=priceOf(CAT[i]); return isAlert(CAT[i]) && p && !isNaN(Number(p.price_usd)); }); }},
+ {key:'mrep-unpriced', re:/صنف ناقص بلا سعر مسجل — تكلفته غير معروفة ومش داخلة في أي إجمالي/, title:'نواقص الماكينة بلا سعر مسجل', idxs:function(ctx){ var mi=kpiMrepMi(ctx); return kpiMachineIdx(mi).filter(function(i){ var p=priceOf(CAT[i]); return isAlert(CAT[i]) && (!p || isNaN(Number(p.price_usd))) && !whHasPrice(CAT[i]); }); }},
+ {key:'savings-list', title:'أصناف يمكن توفير فرق سعرها', rows:function(){ return kpiSavingsRows(); }},
+ /* --- Detail-view stat subsets --- */
+ {key:'detail-withpr', view:'detail', re:/بند عليه رقم طلب شراء \(PR\)/, title:'بنود هذه القائمة اللي عليها رقم طلب شراء', idxs:function(){ return kpiDetailIdxs().filter(function(i){ return CAT[i].prs.length>0; }); }},
+ {key:'detail-withext', view:'detail', re:/بند له مخزون خارجي متوفر/, title:'بنود هذه القائمة اللي لها مخزون خارجي', idxs:function(){ return kpiDetailIdxs().filter(function(i){ return (CAT[i].ext||0)>0; }); }},
+ {key:'detail-list', view:'detail', re:/^بند في هذه القائمة$/, title:'بنود هذه القائمة', idxs:function(){ return kpiDetailIdxs(); }},
+ /* --- Dash kv + backup device-local + named prose sets --- */
+ {key:'dash-syncrows', view:'dash', re:/صفوف معاينة المزامنة/, title:'صفوف معاينة المزامنة', rows:function(){ var res=ciResolver(); return {cols:[{l:'الكود',ltr:1},{l:'اسم القطعة',auto:1},{l:'الحالة'}], rows:(DATA.sync_preview||[]).map(function(r){ var ci=resolveCi(res, r[0], r[4]); return {ci:(ci>=0?ci:null), pr:null, cells:[esc(r[0]||'—'), esc(r[4]||'—'), esc(r[7]||'—')], text:[r[0]||'',r[4]||'',r[7]||''], search:((r[0]||'')+' '+(r[4]||'')).toLowerCase()}; })}; }},
+ {key:'dash-searchterms', view:'dash', re:/مصطلحات بحث محفوظة/, title:'مصطلحات البحث المحفوظة في الشيت', rows:function(){ return {cols:[{l:'مصطلح البحث',auto:1}], rows:(DATA.search_history||[]).map(function(h){ return {ci:null, pr:null, cells:[esc(h[0])], text:[h[0]], search:String(h[0]).toLowerCase()}; })}; }},
+ {key:'bk-watch', re:/^عنصر في قائمة المراقبة$/, title:'أصناف قائمة المراقبة على هذا الجهاز', idxs:function(){ return wlResolve(); }},
+ {key:'bk-draft', re:/^عنصر في مسودة الطلبية$/, title:'أصناف مسودة الطلبية على هذا الجهاز', idxs:function(){ var d=(typeof draftLoad==='function'?draftLoad():{}); var res=ciResolver(); var seen={}, out=[]; Object.keys(d).forEach(function(k){ var i=resolveCi(res, null, null, k); if(i>=0 && !seen[i]){ seen[i]=1; out.push(i); } }); return out; }},
+ {key:'bk-templates', re:/^قالب طلبية محفوظ$/, title:'قوالب الطلبية المحفوظة على هذا الجهاز', rows:function(){ var a=(typeof tplLoad==='function'?tplLoad():[]); return {cols:[{l:'القالب',auto:1},{l:'أصناف',num:1}], rows:a.map(function(t){ return {ci:null, pr:null, cells:[esc(t.name||'—'), String(Object.keys(t.items||{}).length)], text:[t.name||'', Object.keys(t.items||{}).length], search:String(t.name||'').toLowerCase()}; })}; }},
+ {key:'bk-notes', re:/^ملاحظة على الأصناف$/, title:'ملاحظات الأصناف على هذا الجهاز', rows:function(){ var d=(typeof notesAll==='function'?notesAll():{}); var res=ciResolver(); var rows=[]; Object.keys(d).forEach(function(k){ var ci=resolveCi(res, null, null, k); (d[k]||[]).forEach(function(nt){ rows.push({ci:(ci>=0?ci:null), pr:null, cells:[esc(ci>=0?CAT[ci].name:k), esc(nt.text||'')], text:[ci>=0?CAT[ci].name:k, nt.text||''], search:((ci>=0?CAT[ci].name:k)+' '+(nt.text||'')).toLowerCase()}); }); }); return {cols:[{l:'الصنف',auto:1},{l:'الملاحظة',auto:1}], rows:rows}; }},
+ {key:'bk-mnotes', re:/^ملاحظة على الماكينات$/, title:'ملاحظات الماكينات على هذا الجهاز', rows:function(){ var d=(typeof mnotesAll==='function'?mnotesAll():{}); var rows=[]; Object.keys(d).forEach(function(k){ (d[k]||[]).forEach(function(nt){ rows.push({ci:null, pr:null, cells:[esc(k), esc(nt.text||'')], text:[k, nt.text||''], search:(k+' '+(nt.text||'')).toLowerCase()}); }); }); return {cols:[{l:'الماكينة',auto:1},{l:'الملاحظة',auto:1}], rows:rows}; }}
+];
+function kpiWdRows(list, qtyCard){
+  var totQty=0;
+  list.forEach(function(r){ if(typeof (r.w||{}).qty==='number') totQty+=r.w.qty; });
+  return {cols:[{l:'اسم القطعة',auto:1},{l:'New SAP',ltr:1},{l:'الكمية المسحوبة',num:1},{l:'التاريخ',ltr:1},{l:'المخزون بعد السحب',num:1},{l:'ملاحظة',auto:1},{l:'المصدر'}],
+    stats:[{n:list.length.toLocaleString('en-US'),l:'عملية سحب في هذه القائمة'},
+      {n:totQty.toLocaleString('en-US'),l:'إجمالي القطع المسحوبة'}],
+    titleSuffix:qtyCard?(' — إجمالي القطع '+totQty.toLocaleString('en-US')):'',
+    rows:list.map(function(r){ var w=r.w||{}; return {ci:(r.ci>=0?r.ci:null), pr:null,
+      cells:[esc(w.name||'—'), num(w.newsap), num(w.qty), w.date?esc(dayText(w.date)):'—', num(w.stock_after), esc(w.note||'—'), r.src==='session'?'هذه الجلسة':'محفوظة في GitHub'],
+      text:[w.name||'', w.newsap||'', (w.qty==null?'':w.qty), w.date||'', (w.stock_after==null?'':w.stock_after), w.note||'', r.src],
+      search:((w.name||'')+' '+(w.newsap||'')+' '+(w.note||'')).toLowerCase()}; })};
+}
+function kpiVarRows(list){
+  var res = ciResolver();
+  return {cols:[{l:'اسم القطعة',auto:1},{l:'الكود',ltr:1},{l:'مخزون أول الشهر',num:1},{l:'مخزون آخر الشهر',num:1},{l:'الفرق',num:1}],
+    rows:list.map(function(r){ var ci=resolveCi(res, r.code, r.name); return {ci:(ci>=0?ci:null), pr:null,
+      cells:[esc(r.name||'—'), esc(r.code||'—'), num(r.start), num(r.end), (r.delta>0?'+':'')+r.delta.toLocaleString('en-US')],
+      text:[r.name||'', r.code||'', r.start, r.end, r.delta],
+      search:((r.name||'')+' '+(r.code||'')).toLowerCase()}; })};
+}
+function kpiDiffRows(items){
+  var res = ciResolver();
+  return {cols:[{l:'اسم القطعة',auto:1},{l:'New SAP',ltr:1},{l:'المخزون',num:1},{l:'الحالة'}],
+    rows:items.map(function(c){ var ci=resolveCi(res, c.newsap||c.code, c.name); return {ci:(ci>=0?ci:null), pr:null,
+      cells:[esc(c.name||'—'), num(c.newsap), num(c.stock), badge(c.status)],
+      text:[c.name||'', c.newsap||'', (c.stock==null?'':c.stock), STATUS_AR[c.status]||c.status||''],
+      search:((c.name||'')+' '+(c.newsap||'')).toLowerCase()}; })};
+}
+function kpiDetailIdxs(){
+  var rows = detailState.data ? detailState.data.rows : [];
+  var seen={}, out=[];
+  rows.forEach(function(r){ if(r.ci!==null && r.ci!==undefined && !seen[r.ci]){ seen[r.ci]=1; out.push(r.ci); } });
+  return out;
+}
+function kpiMrepMi(ctx){
+  /* the report's own state is authoritative; the print-bar h2 is static
+     («تقرير ماكينة — ورقة واحدة») and must never be parsed as a name */
+  if(typeof mrepState!=='undefined' && mrepState && mrepState.mi!==null && mrepState.mi!==undefined && MACHINES[mrepState.mi]) return mrepState.mi;
+  var box = (ctx && ctx.el && ctx.el.closest) ? ctx.el.closest('#mrepView') : null;
+  if(box && box.querySelectorAll){
+    var hs=box.querySelectorAll('h2');
+    for(var i=0;i<hs.length;i++){
+      var t=hs[i].textContent.replace('تقرير ماكينة','').trim();
+      var mi=kpiMachineByName(t); if(mi>=0) return mi;
+    }
+  }
+  return +document.getElementById('bymachSelect').value;
+}
+function kpiDetailData(key, ctx){
+  var def=null;
+  for(var i=0;i<KPI_DEFS.length;i++) if(KPI_DEFS[i].key===key){ def=KPI_DEFS[i]; break; }
+  if(!def) return {title:'', desc:'', note:'', stats:[], cols:[], rows:[]};
+  if(def.detailKind) return getDetailData(def.detailKind);
+  var desc = 'الأصناف اللي ورا الرقم ده بالظبط، محسوبة بنفس تعريف الكارت وقت الضغط. اضغط على أي صف لفتح تفاصيل الصنف.';
+  if(def.rows){
+    var built = def.rows(ctx||{});
+    return {title:def.title+(built.titleSuffix||'')+' — '+built.rows.length.toLocaleString('en-US'), desc:desc,
+      note:built.note||'', stats:built.stats||[{n:built.rows.length.toLocaleString('en-US'), l:'صف في هذه القائمة'}],
+      cols:built.cols, rows:built.rows};
+  }
+  var idxs = def.idxs(ctx||{});
+  return {title:def.title+' — '+idxs.length.toLocaleString('en-US')+' صنف', desc:desc,
+    note:'', stats:catStats(idxs), cols:CAT_COLS, rows:catDetailRows(idxs)};
+}
+function kpiMatch(el){
+  var viewEl = el.closest('section.view');
+  var view = viewEl ? viewEl.id.replace('view-','') : '';
+  var lblEl = el.querySelector('.lbl') || el.querySelector('span:not(.num):not(.more)');
+  var label = (lblEl ? lblEl.textContent : el.textContent).trim();
+  for(var i=0;i<KPI_DEFS.length;i++){
+    var d=KPI_DEFS[i];
+    if(!d.re) continue;
+    if(d.view && d.view!==view) continue;
+    if(d.re.test(label)) return d;
+  }
+  return null;
+}
+function kpiDecorate(root){
+  (root||document).querySelectorAll('.kv > div, .cards > .card:not(button)').forEach(function(el){
+    if(el.dataset.kpi) return;
+    var d = kpiMatch(el);
+    if(!d) return;
+    el.dataset.kpi = d.key;
+    el.classList.add('kpi-click');
+    el.setAttribute('role','button');
+    el.setAttribute('tabindex','0');
+    el.setAttribute('title','اضغط لعرض الأصناف اللي ورا الرقم ده');
+    var more=document.createElement('span'); more.className='more kpi-more'; more.textContent='عرض الأصناف ←';
+    el.appendChild(more);
+  });
+  /* named prose/count elements that carry a number */
+  var named = [
+    ['alertIntro','alerts-intro','أصناف تنبيهات المخزون',kpiAlertIdx],
+    ['qualityIntro','quality-affected','أصناف بها مشكلة جودة واحدة على الأقل',function(){ var q=computeQuality(); return kpiAll().filter(function(i){ return (q.itemIssues[i]||[]).length>0; }); }],
+    ['watchCount','watch-pinned','أصناف مثبّتة في قائمة المراقبة',function(){ return wlResolve(); }],
+    ['savCount','savings-list','أصناف يمكن توفير فرق سعرها',function(){ return savingsList().map(function(o){ return o.ci; }); }],
+    ['cmpNote','compare-common','أصناف ناقصة في الماكينتين معاً',function(){ var a=+document.getElementById('cmpA').value, b=+document.getElementById('cmpB').value; if(a===b) return []; var h=machineHealthData(); var ra=h.filter(function(r){ return r.mi===a; })[0], rb=h.filter(function(r){ return r.mi===b; })[0]; if(!ra||!rb) return []; var set={}; rb.badIdx.forEach(function(i){ set[i]=1; }); return ra.badIdx.filter(function(i){ return set[i]; }); }],
+    ['healthPct','health-ok','أصناف برّه تنبيهات المخزون (بسط مؤشر الصحة)',function(){ return kpiFilt(function(c){ return !isAlert(c); }); }]
+  ];
+  named.forEach(function(n){
+    var el=document.getElementById(n[0]);
+    if(!el || el.dataset.kpi) return;
+    if(!KPI_DEFS.some(function(d){ return d.key===n[1]; }))
+      KPI_DEFS.push({key:n[1], title:n[2], idxs:n[3]});
+    el.dataset.kpi=n[1]; el.classList.add('kpi-click'); el.setAttribute('role','button'); el.setAttribute('tabindex','0');
+    el.setAttribute('title','اضغط لعرض الأصناف اللي ورا الرقم ده');
+  });
+}
+document.addEventListener('click', function(ev){
+  var el = ev.target.closest ? ev.target.closest('[data-kpi]') : null;
+  if(!el) return;
+  var viewEl = el.closest('section.view');
+  var from = viewEl ? viewEl.id.replace('view-','') : 'dash';
+  if(from==='detail') from = detailState.from || 'dash';
+  openDetail('kpi:'+el.dataset.kpi, from, el);
+});
+document.addEventListener('keydown', function(ev){
+  if(ev.key!=='Enter' && ev.key!==' ') return;
+  var el = ev.target.closest ? ev.target.closest('[data-kpi]') : null;
+  if(!el) return;
+  ev.preventDefault(); el.click();
+});
+if(window.MutationObserver){
+  var kpiObsTimer=null;
+  new MutationObserver(function(){
+    if(kpiObsTimer) return;
+    kpiObsTimer=setTimeout(function(){ kpiObsTimer=null; kpiDecorate(document); }, 60);
+  }).observe(document.body, {childList:true, subtree:true});
+}
+
 renderAll();
+kpiDecorate(document);
 openDeepLink();
 
 /* ===== Catalog merge (دمج الأصناف) =====
