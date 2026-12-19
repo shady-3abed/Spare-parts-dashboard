@@ -1098,16 +1098,10 @@ try{
     <h2>متابعة طلبات الشراء (PR)</h2>
     <p class="count-note" id="prIntro"></p>
     <div class="cards" id="prCards"></div>
-    <h3>طلبات مفتوحة — لم تصل كل قطعها بعد</h3>
+    <h3>طلبات لسه ما وصلتش</h3>
     <p class="count-note">مرتبة حسب عدد البنود التي مخزونها صفر. «مخزونها صفر» يشمل البنود التي مخزونها غير مسجّل في الشيت (تُعامل كصفر). اضغط على أي طلب لعرض بنوده.</p>
     <div class="table-wrap"><table id="prOpenTable">
       <thead><tr><th>رقم PR</th><th class="num">عدد البنود</th><th class="num">منها مخزونها صفر</th><th class="num">إجمالي PCS للبنود</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
-    <h3 style="margin-top:26px">طلبات وصلت كل قطعها</h3>
-    <p class="count-note">كل بنود هذه الطلبات مخزونها أكبر من صفر.</p>
-    <div class="table-wrap"><table id="prDoneTable">
-      <thead><tr><th>رقم PR</th><th class="num">عدد البنود</th><th>الإجراء المطلوب</th></tr></thead>
       <tbody></tbody>
     </table></div>
   </section>
@@ -1402,7 +1396,7 @@ try{
       <h2 style="margin:0">تقرير الإدارة — ملخص صفحة واحدة</h2>
       <button class="btn" id="mgmtPrint">معاينة الطباعة / حفظ التقرير</button>
     </div>
-    <p class="count-note">ملخص جاهز للإدارة من البيانات المعروضة حالياً: صحة المخزون، أهم 10 نواقص، حالة طلبات الشراء (المفتوحة والتي وصلت كل قطعها)، والنواقص حسب الماكينة، وعدد الأصناف المسعّرة وإجمالي تكلفة قائمة الشراء بالدولار واليورو، والأصناف اللي هتخلص قريب (تغطية أقل من 1×)، وأقل الماكينات جاهزية. اضغط «معاينة الطباعة / حفظ التقرير» لنسخة من صفحة واحدة جاهزة للطباعة أو الحفظ — الطباعة من المعاينة تطبع التقرير فقط.</p>
+    <p class="count-note">ملخص جاهز للإدارة من البيانات المعروضة حالياً: صحة المخزون، أهم 10 نواقص، حالة طلبات الشراء (اللي لسه ما وصلتش)، والنواقص حسب الماكينة، وعدد الأصناف المسعّرة وإجمالي تكلفة قائمة الشراء بالدولار واليورو، والأصناف اللي هتخلص قريب (تغطية أقل من 1×)، وأقل الماكينات جاهزية. اضغط «معاينة الطباعة / حفظ التقرير» لنسخة من صفحة واحدة جاهزة للطباعة أو الحفظ — الطباعة من المعاينة تطبع التقرير فقط.</p>
     <div id="mgmtBody"></div>
   </section>
 
@@ -3022,8 +3016,8 @@ function prDetailData(groups, title, desc){
   groups.forEach(function(g){ itemsTotal+=g.items.length; zeroTotal+=g.zero; });
   var rows=groups.map(function(g){
     return {ci:null, pr:g.pr,
-      cells:['<b>'+esc(g.pr)+'</b>', String(g.items.length), String(g.zero), g.pcs.toLocaleString('en-US'), g.arrived?'<span class="badge b-ClosePr">وصلت كل قطعه</span>':'<span class="badge b-BelowMin">مفتوح</span>'],
-      text:[g.pr, g.items.length, g.zero, g.pcs, g.arrived?'وصلت كل قطعه':'مفتوح'],
+      cells:['<b>'+esc(g.pr)+'</b>', String(g.items.length), String(g.zero), g.pcs.toLocaleString('en-US'), '<span class="badge b-BelowMin">لسه ما وصلش</span>'],
+      text:[g.pr, g.items.length, g.zero, g.pcs, 'لسه ما وصلش'],
       search:String(g.pr).toLowerCase()};
   });
   return {title:title, desc:desc,
@@ -3161,11 +3155,11 @@ function getDetailData(kind){
     if(kind==='pr-open') gs=gs.filter(function(g){ return !g.arrived; });
     if(kind==='pr-done') gs=gs.filter(function(g){ return g.arrived; });
     gs=gs.slice().sort(function(a,b){ return (b.zero-a.zero)||(b.items.length-a.items.length)||(a.pr<b.pr?-1:1); });
-    var titles={'pr':'أرقام طلبات الشراء المميزة','pr-open':'طلبات شراء مفتوحة','pr-done':'طلبات وصلت كل قطعها'};
+    var titles={'pr':'أرقام طلبات الشراء المميزة','pr-open':'طلبات شراء مفتوحة','pr-done':'طلبات لسه ما وصلتش'};
     var descs={
       'pr':'كل أرقام طلبات الشراء (PR) المميزة الظاهرة على بنود الكتالوج الموحّد، مع عدد بنود كل طلب وعدد ما مخزونه صفر منها.',
-      'pr-open':'طلبات الشراء التي لم تصل كل قطعها بعد (بند واحد على الأقل مخزونه صفر أو غير مسجل)، مرتبة حسب عدد البنود التي مخزونها صفر.',
-      'pr-done':'طلبات الشراء التي كل بنودها مخزونها أكبر من صفر — وصلت كل قطعها ويُقفل الطلب ويُمسح رقمه من القطع.'};
+      'pr-open':'كل طلبات الشراء اللي رقمها لسه في الشيت — يعني لسه ما وصلتش، حتى لو الصنف ليه رصيد قديم.',
+      'pr-done':'كل طلبات الشراء اللي رقمها لسه في الشيت — يعني لسه ما وصلتش.'};
     return prDetailData(gs, titles[kind]+' — '+gs.length.toLocaleString('en-US'), descs[kind]);
   }
   if(kind==='pr-zero-items'){
@@ -4290,11 +4284,10 @@ function prGroups(){
   CAT.forEach(function(c,i){ c.prs.forEach(function(p){ (map[p]=map[p]||[]).push(i); }); });
   return Object.keys(map).map(function(p){
     var items=map[p];
-    var zero=0, pcs=0, arrived=true;
+    var zero=0, pcs=0, arrived=false; /* PR موجود = لسه ما وصلش؛ الرصيد رصيد قديم */
     items.forEach(function(i){
       var c=CAT[i];
       if(effStock(c)===0) zero++;
-      if(!(c.stock!==null && c.stock!==undefined && c.stock>0)) arrived=false;
       pcs += (c.pcs||0);
     });
     return {pr:p, items:items, zero:zero, pcs:pcs, arrived:arrived};
@@ -4303,14 +4296,12 @@ function prGroups(){
 function renderPr(){
   var groups=prGroups();
   var open=groups.filter(function(g){ return !g.arrived; }).sort(function(a,b){ return (b.zero-a.zero) || (b.items.length-a.items.length) || (a.pr<b.pr?-1:1); });
-  var done=groups.filter(function(g){ return g.arrived; }).sort(function(a,b){ return a.pr<b.pr?-1:1; });
   var zeroTotal=open.reduce(function(s,g){ return s+g.zero; },0);
   document.getElementById('prIntro').textContent='تُحسب هذه القوائم لحظياً من بيانات الكتالوج الموحّد الحالية، فأي تحديث في الشيت يغيّرها تلقائياً.';
   document.getElementById('prCards').innerHTML = [
     {key:'pr', n:groups.length.toLocaleString('en-US'), l:'رقم طلب شراء (PR) مميز في الكتالوج'},
-    {key:'pr-open', n:open.length.toLocaleString('en-US'), l:'طلب مفتوح — لم تصل كل قطعه بعد', cls:'warn'},
+    {key:'pr-open', n:open.length.toLocaleString('en-US'), l:'طلب لسه ما وصلش', cls:'warn'},
     {key:'pr-zero-items', n:zeroTotal.toLocaleString('en-US'), l:'بند مخزونه صفر داخل الطلبات المفتوحة', cls:'warn'},
-    {key:'pr-done', n:done.length.toLocaleString('en-US'), l:'طلب وصلت كل قطعه — يُقفل ويُمسح رقمه'}
   ].map(function(c){ return '<button type="button" class="card '+(c.cls||'')+'" data-detail="'+c.key+'" aria-label="'+esc(c.l)+' — '+c.n+' — عرض التفاصيل والأصناف"><span class="num" style="display:block">'+c.n+'</span><span class="lbl" style="display:block">'+c.l+'</span><span class="more">عرض التفاصيل والأصناف &#8592;</span></button>'; }).join('');
   document.querySelectorAll('#prCards [data-detail]').forEach(function(b){
     b.addEventListener('click', function(){ openDetail(b.dataset.detail, 'pr'); });
@@ -4319,10 +4310,6 @@ function renderPr(){
     return '<tr class="clickable" data-pr="'+esc(g.pr)+'"><td class="ltr"><b>'+esc(g.pr)+'</b></td><td class="num">'+g.items.length+'</td><td class="num">'+g.zero+'</td><td class="num">'+g.pcs.toLocaleString('en-US')+'</td></tr>';
   }).join('') || '<tr><td colspan="4" class="empty">لا توجد طلبات مفتوحة</td></tr>';
   document.querySelectorAll('#prOpenTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(){ openPr(tr.dataset.pr); }); });
-  document.querySelector('#prDoneTable tbody').innerHTML = done.map(function(g){
-    return '<tr class="clickable" data-pr="'+esc(g.pr)+'"><td class="ltr"><b>'+esc(g.pr)+'</b></td><td class="num">'+g.items.length+'</td><td><span class="badge b-ClosePr">تُقفل ويُمسح رقمها من القطع</span></td></tr>';
-  }).join('') || '<tr><td colspan="3" class="empty">لا توجد طلبات مكتملة الوصول</td></tr>';
-  document.querySelectorAll('#prDoneTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(){ openPr(tr.dataset.pr); }); });
 }
 
 /* ===== PR receiving (owner only, pending request) =====
@@ -4333,23 +4320,39 @@ function renderPr(){
    الكامل/الجزئي إقرار المالك وقت الاستلام — مفيش كمية مطلوبة مخزنة. */
 function prReceiveCell(i, pr){
   if(!pricesVisible()) return '';
+  return '<button type="button" class="pr-recv-open" data-ci="' + i + '" data-pr="' + esc(pr) + '">استلام</button>'
+    + '<span class="pr-recv-status small" data-ci="' + i + '" role="status" style="display:block"></span>';
+}
+function prReceiveOpen(i, pr){
+  if(!pricesVisible()){ prReceiveStatus(i, 'الاستلام للمالك بس — سجّل دخول المالك في وضع التعديل.'); return; }
   var c = CAT[i];
   var prs = (c.prs && c.prs.length) ? c.prs : [pr];
-  var prSel = '';
-  if(prs.length > 1){
-    prSel = '<select class="pr-recv-pr" data-ci="' + i + '" aria-label="رقم الـPR المستلم">'
-      + prs.map(function(p){
-          return '<option value="' + esc(p) + '"' + (p === pr ? ' selected' : '') + '>PR ' + esc(p) + '</option>';
-        }).join('')
-      + '</select> ';
-  }
-  return '<div class="pr-recv" data-ci="' + i + '">' + prSel
-    + '<input class="pr-recv-qty" data-ci="' + i + '" type="number" min="0" step="any" inputmode="decimal" placeholder="الكمية المستلمة" aria-label="الكمية المستلمة" style="width:110px"> '
-    + '<select class="pr-recv-kind" data-ci="' + i + '" aria-label="استلام كامل أو جزئي">'
+  var old = document.getElementById('prRecvModal'); if(old) old.remove();
+  var prSel = prs.length > 1
+    ? '<label style="display:block;margin:8px 0">رقم الـPR<select class="pr-recv-pr" data-ci="' + i + '" style="display:block;width:100%;margin-top:4px">'
+      + prs.map(function(p){ return '<option value="' + esc(p) + '"' + (p === pr ? ' selected' : '') + '>PR ' + esc(p) + '</option>'; }).join('') + '</select></label>'
+    : '<p class="small">PR <span class="ltr">' + esc(pr) + '</span></p>';
+  var wrap = document.createElement('div');
+  wrap.id = 'prRecvModal';
+  wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-modal','true'); wrap.setAttribute('aria-label','استلام صنف');
+  wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  wrap.innerHTML = '<div style="background:var(--card,#1c2420);color:inherit;border-radius:14px;padding:18px;max-width:380px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.5)">'
+    + '<h3 style="margin:0 0 4px">استلام</h3><p dir="auto" style="margin:0">' + esc(c.name) + '</p>' + prSel
+    + '<label style="display:block;margin:8px 0">الكمية المستلمة<input class="pr-recv-qty" data-ci="' + i + '" type="number" min="0" step="any" inputmode="decimal" style="display:block;width:100%;margin-top:4px"></label>'
+    + '<label style="display:block;margin:8px 0">النوع<select class="pr-recv-kind" data-ci="' + i + '" style="display:block;width:100%;margin-top:4px">'
     + '<option value="full">استلام كامل (يمسح الـPR عند الاعتماد)</option>'
-    + '<option value="partial">استلام جزئي (يسيب الـPR)</option></select> '
-    + '<button type="button" class="pr-recv-btn" data-ci="' + i + '" data-pr="' + esc(pr) + '">استلام</button>'
-    + '<span class="pr-recv-status small" data-ci="' + i + '" role="status"></span></div>';
+    + '<option value="partial">استلام جزئي (يسيب الـPR)</option></select></label>'
+    + '<p class="small">بيتبعت طلب معلّق لموقع المخزن؛ الرصيد والـPR بيتغيروا بعد الاعتماد هناك.</p>'
+    + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">'
+    + '<button type="button" class="pr-recv-cancel">إلغاء</button>'
+    + '<button type="button" class="pr-recv-btn" data-ci="' + i + '" data-pr="' + esc(pr) + '">إرسال طلب الاستلام</button></div></div>';
+  document.body.appendChild(wrap);
+  wrap.querySelector('.pr-recv-cancel').addEventListener('click', function(){ wrap.remove(); });
+  wrap.addEventListener('click', function(ev){ if(ev.target === wrap) wrap.remove(); });
+  wrap.querySelector('.pr-recv-btn').addEventListener('click', function(ev){
+    ev.stopPropagation(); prReceiveSubmit(i, pr, ev.currentTarget);
+  });
+  var q = wrap.querySelector('.pr-recv-qty'); if(q) q.focus();
 }
 function prReceiveStatus(i, txt){
   var el = document.querySelector('.pr-recv-status[data-ci="' + i + '"]');
@@ -4391,6 +4394,7 @@ function prReceiveSubmit(i, pr, btn){
     p_qty: qty,
     p_is_full: isFull
   }, OWNER_TOKEN, 20000).then(function(){
+    var _m=document.getElementById('prRecvModal'); if(_m) _m.remove();
     prReceiveStatus(i, 'اتسجل طلب استلام معلّق ✓ — اعتمده من «طلبات الرصيد اليدوية» في موقع المخزن. الرصيد والـPR لسه زي ما هم هنا.');
   }).catch(function(err){
     prReceiveStatus(i, prReceiveErrorText(err));
@@ -4406,7 +4410,7 @@ function openPr(pr){
   if(!g) return;
   var items=g.items.slice().sort(function(a,b){ return (CAT[b].pcs||0)-(CAT[a].pcs||0); });
   var body='<div class="dialog-head"><div><h2 style="margin-bottom:2px">طلب شراء <span class="ltr">'+esc(pr)+'</span></h2>'
-    + '<p class="small">'+g.items.length+' بنداً · '+g.zero+' منها مخزونها صفر'+(g.arrived?' · <b>وصلت كل قطع هذا الطلب</b>':'')+'</p></div>'
+    + '<p class="small">'+g.items.length+' بنداً · '+g.zero+' منها مخزونها صفر'+' · لسه ما وصلش'+'</p></div>'
     + '<button class="close-x" id="prDlgClose" aria-label="إغلاق">✕</button></div>'
     + '<div class="table-wrap"><table><thead><tr><th>اسم القطعة</th><th>New SAP</th><th class="num">PCS</th><th class="num">المخزون</th><th class="num">مخزون خارجي</th><th>الحالة</th>' + (pricesVisible() ? '<th>استلام (مالك)</th>' : '') + '</tr></thead><tbody>'
     + items.map(function(i){
@@ -4420,8 +4424,8 @@ function openPr(pr){
   document.querySelectorAll('#prDialogBody tbody tr.clickable').forEach(function(tr){
     tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; var ci=+tr.dataset.ci; prDlg.close(); openPart(ci); });
   });
-  document.querySelectorAll('#prDialogBody .pr-recv-btn').forEach(function(b){
-    b.addEventListener('click', function(ev){ ev.stopPropagation(); prReceiveSubmit(+b.dataset.ci, b.dataset.pr, b); });
+  document.querySelectorAll('#prDialogBody .pr-recv-open').forEach(function(b){
+    b.addEventListener('click', function(ev){ ev.stopPropagation(); prReceiveOpen(+b.dataset.ci, b.dataset.pr); });
   });
   if(typeof prDlg.showModal==='function'){ prDlg.showModal(); } else { prDlg.setAttribute('open',''); }
 }
@@ -8505,8 +8509,7 @@ function mgmtInnerHtml(){
     {n:d.prio.length.toLocaleString('en-US'), l:'بند في قائمة النواقص (تنبيهات المخزون)', cls:'warn'},
     (pricesVisible() ? {n:d.priced.toLocaleString('en-US'), l:'صنف مسعّر — سعر PR أو بوابة W&H'} : null),
     (pricesVisible() ? {n:'$' + fmtMoney(d.buyUsd), l:'إجمالي تكلفة قائمة الشراء — وبالـيورو: €' + fmtMoney(d.buyEur) + ' (لبنود سعر الـ PR فقط' + (d.buyUnpriced ? ' · ' + d.buyUnpriced.toLocaleString('en-US') + ' بند بلا سعر مستثنى من الإجمالي' : '') + whExcludedText(d.buyPortalOnly) + ')', cls:'amber'} : null),
-    {n:d.prOpen.toLocaleString('en-US'), l:'طلب شراء (PR) مفتوح — لم تصل كل قطعه', cls:'amber'},
-    {n:d.prDone.toLocaleString('en-US'), l:'طلب شراء وصلت كل قطعه — يُقفل'}
+    {n:d.prOpen.toLocaleString('en-US'), l:'طلب شراء (PR) لسه ما وصلش', cls:'amber'}
   ];
   cards = cards.filter(function(c){ return !!c; });
   var html = '<div class="cards">' + cards.map(function(c){
@@ -8536,7 +8539,7 @@ function mgmtInnerHtml(){
       }).join('') || '<tr><td colspan="6" class="empty">لا توجد أصناف تغطيتها بين 0 و1 حالياً</td></tr>')
     + '</tbody></table></div>';
   html += '<h3>حالة طلبات الشراء (PR)</h3>'
-    + '<p class="count-note">' + d.prTotal.toLocaleString('en-US') + ' طلب شراء مميز في الكتالوج: ' + d.prOpen.toLocaleString('en-US') + ' مفتوحاً (' + d.zeroOpen.toLocaleString('en-US') + ' بنداً مخزونه صفر داخلها بانتظار الوصول)، و' + d.prDone.toLocaleString('en-US') + ' وصلت كل قطعه ويُقفل. أهم الطلبات المفتوحة (حسب عدد البنود التي مخزونها صفر):</p>'
+    + '<p class="count-note">' + d.prTotal.toLocaleString('en-US') + ' طلب شراء مميز في الكتالوج: ' + d.prOpen.toLocaleString('en-US') + ' لسه ما وصلش (' + d.zeroOpen.toLocaleString('en-US') + ' بنداً مخزونه صفر داخلها). أهم الطلبات (حسب عدد البنود التي مخزونها صفر):</p>'
     + '<div class="table-wrap"><table><thead><tr><th>رقم PR</th><th class="num">عدد البنود</th><th class="num">منها مخزونها صفر</th><th class="num">إجمالي PCS للبنود</th></tr></thead><tbody>'
     + (d.topOpen.map(function(g){
         return '<tr class="clickable" data-pr="' + esc(g.pr) + '"><td class="ltr"><b>' + esc(g.pr) + '</b></td><td class="num">' + g.items.length.toLocaleString('en-US') + '</td><td class="num">' + g.zero.toLocaleString('en-US') + '</td><td class="num">' + g.pcs.toLocaleString('en-US') + '</td></tr>';
@@ -9124,7 +9127,7 @@ var KPI_DEFS = [
  {key:'mgmt-priced', view:'mgmt', re:/صنف مسعّر — سعر PR أو بوابة/, title:'أصناف مسعّرة — سعر PR أو بوابة W&H', idxs:function(){ return kpiFilt(function(c){ return hasAnyPrice(c); }); }},
  {key:'mgmt-buycost', view:'mgmt', re:/إجمالي تكلفة قائمة الشراء/, title:'بنود قائمة الشراء المسعّرة بالـ PR الداخلة في التكلفة', rows:function(){ return kpiMgmtBuyRows(); }},
  {key:'mgmt-propencard', view:'mgmt', re:/طلب شراء \(PR\) مفتوح/, title:'طلبات شراء مفتوحة', detailKind:'pr-open'},
- {key:'mgmt-prdonecard', view:'mgmt', re:/طلب شراء وصلت كل قطعه/, title:'طلبات وصلت كل قطعها', detailKind:'pr-done'},
+ {key:'mgmt-prdonecard', view:'mgmt', re:/طلب شراء \(PR\) لسه ما وصلش/, title:'طلبات لسه ما وصلتش', detailKind:'pr-open'},
  /* --- Machine report cards (opened from by-machine; view id varies) --- */
  {key:'mrep-total', re:/صنف مسجل للماكينة في الكتالوج الموحّد/, title:'أصناف الماكينة المسجلة في الكتالوج الموحّد', idxs:function(ctx){ return kpiMachineIdx(kpiMrepMi(ctx)); }},
  {key:'mrep-ok', re:/صنف سليم — متوفر حالياً/, title:'أصناف الماكينة السليمة المتوفرة', idxs:function(ctx){ return kpiMachineIdx(kpiMrepMi(ctx)).filter(function(i){ return !isAlert(CAT[i]); }); }},
