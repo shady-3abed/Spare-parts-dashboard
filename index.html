@@ -1662,6 +1662,102 @@ window.__SPD_BRIDGE={get data(){return DATA;},get catalog(){return CAT;},
    Copying own keys into a null-prototype object keeps __proto__ as data. */
 function _nullKeyObj(src){ var o=Object.create(null); if(src && typeof src==='object' && !Array.isArray(src)) Object.keys(src).forEach(function(k){ o[k]=src[k]; }); return o; }
 var PRICES = Object.create(null);
+
+/* ===== Sheet PR numbers: owner-only restore (2026-12-19) =====
+   The public catalog carries prs: [] (publisher sanitization, 2026-12-12),
+   so the PR follow-up tab and every PR card read zero even for the owner.
+   The sheet PR numbers live server-side in inventory_live.items
+   meta.prNo (the same values the inventory owner view shows). They load
+   only inside edit mode + owner login, from
+   POST /rest/v1/rpc/dashboard_sheet_prs_owner {} with the owner's
+   Bearer token, exactly like prices. Rows: [{codes:[New SAP...], name,
+   prs:[...]}]. The overlay lives in this closure's memory ONLY (never
+   localStorage/sessionStorage/cookies) and is stripped from CAT on
+   owner logout, on leaving edit mode, and when the token expires --
+   all three paths run clearOwnerPrices(). A failed/absent RPC (SQL not
+   run yet) refuses sheet PRs only; prices and W&H are unaffected. */
+var SHEET_PRS = null; /* normalized rows, or null when not loaded */
+function sheetPrsNormalize(raw){
+  if(!Array.isArray(raw)) return null;
+  var out = [];
+  for(var i = 0; i < raw.length; i++){
+    var v = raw[i];
+    if(!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    if(!Array.isArray(v.codes) || !Array.isArray(v.prs) || !v.prs.length) return null;
+    if(typeof v.name !== 'string') return null;
+    var codes = [], prs = [], j, s;
+    for(j = 0; j < v.codes.length; j++){
+      s = v.codes[j];
+      if(typeof s !== 'string' || s === '' || s !== s.trim() || /[\u0000-\u001f]/.test(s)) return null;
+      if(codes.indexOf(s) < 0) codes.push(s);
+    }
+    for(j = 0; j < v.prs.length; j++){
+      s = v.prs[j];
+      if(typeof s !== 'string' || s === '' || s !== s.trim() || /[\u0000-\u001f]/.test(s)) return null;
+      if(prs.indexOf(s) < 0) prs.push(s);
+    }
+    if(!prs.length) return null;
+    out.push({codes:codes, name:v.name, prs:prs});
+  }
+  return out;
+}
+/* Overlay SHEET_PRS onto the current CAT. Idempotent: CAT is swapped by
+   data refreshes/merges, so renderAll() re-applies; rows already carrying
+   the overlay are left untouched. Matching: New SAP code first; a
+   codeless row matches by name ONLY when exactly one codeless catalog
+   row carries that name (ambiguous names stay empty, never guessed).
+   Returns the number of catalog rows carrying sheet PRs. */
+function applySheetPrs(){
+  if(!SHEET_PRS || typeof CAT === 'undefined' || !CAT) return 0;
+  if(typeof pricesVisible !== 'function' || !pricesVisible()) return 0;
+  var byCode = Object.create(null), codelessByName = Object.create(null), i, j, c;
+  for(i = 0; i < SHEET_PRS.length; i++){
+    for(j = 0; j < SHEET_PRS[i].codes.length; j++){
+      var k = SHEET_PRS[i].codes[j];
+      byCode[k] = byCode[k] ? byCode[k].concat(SHEET_PRS[i].prs) : SHEET_PRS[i].prs.slice();
+    }
+  }
+  for(i = 0; i < CAT.length; i++){
+    c = CAT[i];
+    if(c.newsap === null || c.newsap === undefined || c.newsap === ''){
+      var nm = String(c.name || '').trim().toLowerCase();
+      codelessByName[nm] = (codelessByName[nm] || 0) + 1;
+    }
+  }
+  var matched = 0;
+  for(i = 0; i < CAT.length; i++){
+    c = CAT[i];
+    if(c._sheetPrs){ matched++; continue; }
+    var prs = null;
+    if(c.newsap !== null && c.newsap !== undefined && c.newsap !== ''){
+      prs = byCode[String(c.newsap)] || null;
+    }else{
+      var key = String(c.name || '').trim().toLowerCase();
+      if(codelessByName[key] === 1){
+        for(j = 0; j < SHEET_PRS.length; j++){
+          if(!SHEET_PRS[j].codes.length &&
+             String(SHEET_PRS[j].name).trim().toLowerCase() === key){ prs = SHEET_PRS[j].prs; break; }
+        }
+      }
+    }
+    if(prs && prs.length){
+      var uniq = [];
+      for(j = 0; j < prs.length; j++) if(uniq.indexOf(prs[j]) < 0) uniq.push(prs[j]);
+      c.prs = uniq;
+      c._sheetPrs = true;
+      matched++;
+    }
+  }
+  return matched;
+}
+function clearSheetPrs(){
+  SHEET_PRS = null;
+  if(typeof CAT !== 'undefined' && CAT){
+    for(var i = 0; i < CAT.length; i++){
+      if(CAT[i]._sheetPrs){ CAT[i].prs = []; delete CAT[i]._sheetPrs; }
+    }
+  }
+}
 /* WH-PORTAL-BEGIN
    W&H portal prices: a separate dated EUR source keyed by the CATALOG
    W&H code (Adora, 2026-12-14: «اربط بكود W&H»), loaded only in edit
@@ -1896,7 +1992,7 @@ function syncPriceUI(){
 }
 function clearOwnerPrices(msg, render){
   var tok = OWNER_TOKEN;
-  OWNER_TOKEN = null; OWNER_EMAIL = ''; PRICES = Object.create(null); WH_PRICES = new Map(); WH_ALIASES = new Map();
+  OWNER_TOKEN = null; OWNER_EMAIL = ''; PRICES = Object.create(null); WH_PRICES = new Map(); WH_ALIASES = new Map(); clearSheetPrs();
   if(OWNER_TIMER){ clearTimeout(OWNER_TIMER); OWNER_TIMER = null; }
   var pw = document.getElementById('ownerPassword'); if(pw) pw.value = '';
   if(tok){ /* best-effort revoke; the local copy is already gone */
@@ -1932,16 +2028,23 @@ function ownerLogin(email, password){
          historical PR prices, and a bad payload refuses W&H only. */
       return spdRpc('dashboard_wh_prices_owner', {}, tok, 20000).then(
         function(wh){ return {raw:raw, wh:wh, whError:false}; },
-        function(){ return {raw:raw, wh:null, whError:true}; });
+        function(){ return {raw:raw, wh:null, whError:true}; }).then(function(b){
+        /* Sheet PRs are a separate owner-only source: absence/failure
+           (SQL not run yet) leaves PR cards at zero, prices unaffected. */
+        return spdRpc('dashboard_sheet_prs_owner', {}, tok, 20000).then(
+          function(sp){ b.sheet = sp; b.sheetError = false; return b; },
+          function(){ b.sheet = null; b.sheetError = true; return b; });
+      });
     });
   }).then(function(bundle){
     var data = prNormalize(bundle.raw);
     if(data === null) throw new Error('bad prices');
     var wh = bundle.whError ? null : whNormalize(bundle.wh);
+    var sheet = bundle.sheetError ? null : sheetPrsNormalize(bundle.sheet);
     var whBad = wh === null;
     if(whBad) wh = {byCode:new Map(), aliases:new Map()};
     if(!(typeof editMode !== 'undefined' && editMode)) throw new Error('edit mode left');
-    OWNER_TOKEN = tok; OWNER_EMAIL = email; PRICES = data; WH_PRICES = wh.byCode; WH_ALIASES = wh.aliases;
+    OWNER_TOKEN = tok; OWNER_EMAIL = email; PRICES = data; WH_PRICES = wh.byCode; WH_ALIASES = wh.aliases; SHEET_PRS = sheet; applySheetPrs();
     if(expiresIn > 0){
       OWNER_TIMER = setTimeout(function(){
         clearOwnerPrices('انتهت جلسة المالك — الأسعار اتمسحت من الصفحة. سجّل الدخول تاني لعرضهم.');
@@ -1952,7 +2055,9 @@ function ownerLogin(email, password){
     var n = Object.keys(PRICES).length;
     var priceMsg = n ? ('المالك مسجّل — الأسعار ظاهرة في وضع التعديل بس: ' + n.toLocaleString('en-US') + ' صنف مسعّر في أوامر الشراء')
                      : 'المالك مسجّل، لكن السيرفر رجّع أسعار أوامر شراء فاضية';
-    ownerStatus(priceMsg + (whBad ? ' — وأسعار بوابة W&H ما اتجابتش أو شكلها مرفوض، فمش معروضة.'
+    var sheetMsg = SHEET_PRS ? ('، وأرقام PR الشيت ظاهرة للمالك على ' + applySheetPrs().toLocaleString('en-US') + ' صنف.')
+                             : ' — وأرقام PR الشيت ما اتجابتش، فكروت PR لسه صفر.';
+    ownerStatus(priceMsg + sheetMsg + (whBad ? ' — وأسعار بوابة W&H ما اتجابتش أو شكلها مرفوض، فمش معروضة.'
                                   : '، و' + WH_PRICES.size.toLocaleString('en-US') + ' سعر بوابة W&H باليورو.'));
     try{ renderAll(); }catch(e){}
     OWNER_BUSY = false;
@@ -7598,6 +7703,7 @@ function itemHistoryHtml(ci){
 }
 
 function renderAll(){
+  applySheetPrs();
   renderMetaDates();
   renderDashboard();
   renderWatchlist(); renderOverstock();
