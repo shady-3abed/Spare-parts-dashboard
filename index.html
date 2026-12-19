@@ -1916,7 +1916,7 @@ function spdFetchJson(url, opts, timeoutMs){
         var data = null;
         if(text){ try{ data = JSON.parse(text); }catch(e){ data = null; } }
         if(!res.ok){
-          var code = (data && typeof data.message === 'string' && /^INVALID_PART(_SHAPE)?\b/.test(data.message)) ? data.message.split(':')[0] : '';
+          var code = (data && typeof data.message === 'string' && /^(INVALID_PART(_SHAPE)?|PR_RECEIPT_PENDING_EXISTS|PR_RECEIPT_NOT_PENDING|PR_NOT_ON_ITEM|AMBIGUOUS_ITEM|ITEM_NOT_FOUND|ITEM_GONE|INVALID_PR_RECEIPT|FORBIDDEN|STALE_VALUE|STALE_VERSION)\b/.test(data.message)) ? data.message.split(':')[0] : '';
           var err = new Error('HTTP ' + res.status + (code ? ' ' + code : ''));
           err.status = res.status; err.code = code || null;
           reject(err); return;
@@ -4324,6 +4324,81 @@ function renderPr(){
   }).join('') || '<tr><td colspan="3" class="empty">لا توجد طلبات مكتملة الوصول</td></tr>';
   document.querySelectorAll('#prDoneTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(){ openPr(tr.dataset.pr); }); });
 }
+
+/* ===== PR receiving (owner only, pending request) =====
+   «استلام» جنب الصنف في حوار الـPR: الكمية + كامل/جزئي (+ اختيار الـPR
+   لو الصنف عليه أكتر من واحد) وبيتبعت طلب معلّق لموقع المخزن عبر
+   pr_receipt_submit بتوكن المالك. مفيش تغيير محلي في الرصيد أو الـPR:
+   الاعتماد (زيادة الرصيد ومسح الـPR عند الكامل) بيتم في موقع المخزن.
+   الكامل/الجزئي إقرار المالك وقت الاستلام — مفيش كمية مطلوبة مخزنة. */
+function prReceiveCell(i, pr){
+  if(!pricesVisible()) return '';
+  var c = CAT[i];
+  var prs = (c.prs && c.prs.length) ? c.prs : [pr];
+  var prSel = '';
+  if(prs.length > 1){
+    prSel = '<select class="pr-recv-pr" data-ci="' + i + '" aria-label="رقم الـPR المستلم">'
+      + prs.map(function(p){
+          return '<option value="' + esc(p) + '"' + (p === pr ? ' selected' : '') + '>PR ' + esc(p) + '</option>';
+        }).join('')
+      + '</select> ';
+  }
+  return '<div class="pr-recv" data-ci="' + i + '">' + prSel
+    + '<input class="pr-recv-qty" data-ci="' + i + '" type="number" min="0" step="any" inputmode="decimal" placeholder="الكمية المستلمة" aria-label="الكمية المستلمة" style="width:110px"> '
+    + '<select class="pr-recv-kind" data-ci="' + i + '" aria-label="استلام كامل أو جزئي">'
+    + '<option value="full">استلام كامل (يمسح الـPR عند الاعتماد)</option>'
+    + '<option value="partial">استلام جزئي (يسيب الـPR)</option></select> '
+    + '<button type="button" class="pr-recv-btn" data-ci="' + i + '" data-pr="' + esc(pr) + '">استلام</button>'
+    + '<span class="pr-recv-status small" data-ci="' + i + '" role="status"></span></div>';
+}
+function prReceiveStatus(i, txt){
+  var el = document.querySelector('.pr-recv-status[data-ci="' + i + '"]');
+  if(el) el.textContent = txt || '';
+}
+function prReceiveErrorText(err){
+  var code = err && err.code;
+  if(code === 'PR_RECEIPT_PENDING_EXISTS') return 'فيه طلب استلام معلّق لنفس الصنف والـPR — احسمه في موقع المخزن الأول.';
+  if(code === 'PR_NOT_ON_ITEM') return 'الـPR ده مش على الصنف في المخزن دلوقتي — حدّث الصفحة وراجع.';
+  if(code === 'AMBIGUOUS_ITEM') return 'الصنف غامض في المخزن (أكتر من صنف بنفس الكود/الاسم) — الطلب ما اتبعتش.';
+  if(code === 'ITEM_NOT_FOUND') return 'الصنف مش موجود في المخزن — الطلب ما اتبعتش.';
+  if(code === 'FORBIDDEN') return 'جلسة المالك مش صالحة — سجّل دخول المالك تاني.';
+  if(code === 'INVALID_PR_RECEIPT') return 'بيانات الاستلام مرفوضة — راجع الكمية ورقم الـPR.';
+  return 'تعذّر إرسال طلب الاستلام — جرّب تاني. مفيش حاجة اتغيرت.';
+}
+function prReceiveSubmit(i, pr, btn){
+  if(!pricesVisible()){ prReceiveStatus(i, 'الاستلام للمالك بس — سجّل دخول المالك في وضع التعديل.'); return; }
+  var c = CAT[i];
+  var qtyEl = document.querySelector('.pr-recv-qty[data-ci="' + i + '"]');
+  var kindEl = document.querySelector('.pr-recv-kind[data-ci="' + i + '"]');
+  var prEl = document.querySelector('.pr-recv-pr[data-ci="' + i + '"]');
+  var chosenPr = prEl ? prEl.value : pr;
+  var qty = qtyEl ? Number(qtyEl.value) : NaN;
+  var isFull = !kindEl || kindEl.value !== 'partial';
+  if(!isFinite(qty) || qty <= 0){ prReceiveStatus(i, 'اكتب كمية مستلمة أكبر من صفر.'); return; }
+  if(!chosenPr){ prReceiveStatus(i, 'اختار رقم الـPR.'); return; }
+  var summary = 'طلب استلام معلّق لموقع المخزن:\n• الصنف: ' + c.name
+    + '\n• PR: ' + chosenPr + '\n• الكمية: ' + qty
+    + '\n• ' + (isFull ? 'استلام كامل — عند الاعتماد الرصيد يزيد والـPR يتمسح'
+                        : 'استلام جزئي — عند الاعتماد الرصيد يزيد والـPR يفضل')
+    + '\n\nالرصيد والـPR مش هيتغيروا هنا؛ الاعتماد من موقع المخزن. تبعت؟';
+  if(!window.confirm(summary)) return;
+  if(btn) btn.disabled = true;
+  prReceiveStatus(i, 'جارٍ إرسال طلب الاستلام…');
+  spdRpc('pr_receipt_submit', {
+    p_code: (c.newsap === null || c.newsap === undefined) ? '' : String(c.newsap),
+    p_name: String(c.name || ''),
+    p_pr_no: String(chosenPr),
+    p_qty: qty,
+    p_is_full: isFull
+  }, OWNER_TOKEN, 20000).then(function(){
+    prReceiveStatus(i, 'اتسجل طلب استلام معلّق ✓ — اعتمده من «طلبات الرصيد اليدوية» في موقع المخزن. الرصيد والـPR لسه زي ما هم هنا.');
+  }).catch(function(err){
+    prReceiveStatus(i, prReceiveErrorText(err));
+  }).then(function(){
+    if(btn) btn.disabled = false;
+  });
+}
+
 var prDlg = document.getElementById('prDialog');
 function openPr(pr){
   var g=null;
@@ -4333,10 +4408,10 @@ function openPr(pr){
   var body='<div class="dialog-head"><div><h2 style="margin-bottom:2px">طلب شراء <span class="ltr">'+esc(pr)+'</span></h2>'
     + '<p class="small">'+g.items.length+' بنداً · '+g.zero+' منها مخزونها صفر'+(g.arrived?' · <b>وصلت كل قطع هذا الطلب</b>':'')+'</p></div>'
     + '<button class="close-x" id="prDlgClose" aria-label="إغلاق">✕</button></div>'
-    + '<div class="table-wrap"><table><thead><tr><th>اسم القطعة</th><th>New SAP</th><th class="num">PCS</th><th class="num">المخزون</th><th class="num">مخزون خارجي</th><th>الحالة</th></tr></thead><tbody>'
+    + '<div class="table-wrap"><table><thead><tr><th>اسم القطعة</th><th>New SAP</th><th class="num">PCS</th><th class="num">المخزون</th><th class="num">مخزون خارجي</th><th>الحالة</th>' + (pricesVisible() ? '<th>استلام (مالك)</th>' : '') + '</tr></thead><tbody>'
     + items.map(function(i){
         var c=CAT[i];
-        return '<tr class="clickable" data-ci="'+i+'"><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="num">'+num(c.pcs)+'</td><td class="num">'+num(c.stock)+'</td><td class="num">'+num(c.ext)+'</td><td>'+badge(c.status)+'</td></tr>';
+        return '<tr class="clickable" data-ci="'+i+'"><td dir="auto">'+esc(c.name)+'</td><td class="ltr">'+num(c.newsap)+'</td><td class="num">'+num(c.pcs)+'</td><td class="num">'+num(c.stock)+'</td><td class="num">'+num(c.ext)+'</td><td>'+badge(c.status)+'</td>' + (pricesVisible() ? '<td>' + prReceiveCell(i, pr) + '</td>' : '') + '</tr>';
       }).join('')
     + '</tbody></table></div>'
     + '<p class="small">اضغط على أي بند لفتح تفاصيله الكاملة في الكتالوج الموحّد.</p>';
@@ -4344,6 +4419,9 @@ function openPr(pr){
   document.getElementById('prDlgClose').addEventListener('click', function(){ prDlg.close(); });
   document.querySelectorAll('#prDialogBody tbody tr.clickable').forEach(function(tr){
     tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; var ci=+tr.dataset.ci; prDlg.close(); openPart(ci); });
+  });
+  document.querySelectorAll('#prDialogBody .pr-recv-btn').forEach(function(b){
+    b.addEventListener('click', function(ev){ ev.stopPropagation(); prReceiveSubmit(+b.dataset.ci, b.dataset.pr, b); });
   });
   if(typeof prDlg.showModal==='function'){ prDlg.showModal(); } else { prDlg.setAttribute('open',''); }
 }
