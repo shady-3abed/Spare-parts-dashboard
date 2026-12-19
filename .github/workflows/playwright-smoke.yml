@@ -1,0 +1,68 @@
+name: Playwright smoke (4 live sites)
+
+# Read-only smoke: opens each live site, waits for a JS-rendered marker,
+# asserts published version.json where present, fails on blank page or
+# uncaught pageerror. No secrets, no login.
+# Cadence every 30 min during working hours 04:00-16:59 UTC
+# (06:00-18:59 Cairo winter; Cloudflare deploys don't push to this repo,
+# so a push trigger would miss 3 of 4 sites). workflow_dispatch = manual /
+# post-deploy run; repository_dispatch (type: smoke) = deploy hook and
+# covers deploys outside those hours. A deploy dispatch may pass exact
+# expected versions in client_payload, e.g.
+# {"event_type":"smoke","client_payload":{"expected_inventory_version":"inv-v61"}}
+# (and/or expected_tasks_version); they are forwarded to smoke.mjs as
+# EXPECTED_*_VERSION for an exact version.json match. Absent/empty =
+# pattern-only version check, so scheduled runs never false-fail.
+# Alerting: no external channel/secret by design — Muse checks workflow
+# runs and alerts Adora on failure; GitHub's scheduled-workflow failure
+# email to the last committer is the fallback.
+# NOTE: GitHub disables schedule after 60 days without repo activity.
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [smoke]
+  schedule:
+    - cron: '*/30 4-16 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-smoke
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: playwright-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-ms-playwright-${{ hashFiles('package-lock.json') }}
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: node smoke.mjs
+        env:
+          EXPECTED_INVENTORY_VERSION: ${{ github.event.client_payload.expected_inventory_version }}
+          EXPECTED_TASKS_VERSION: ${{ github.event.client_payload.expected_tasks_version }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: smoke-results
+          path: '**/results.json'
+          if-no-files-found: ignore
+          retention-days: 14
+
