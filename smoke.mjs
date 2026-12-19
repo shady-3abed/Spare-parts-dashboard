@@ -1,6 +1,8 @@
 // Playwright smoke test — 4 live sites, read-only, no login, no secrets.
 //
-// Pass per site: HTTP 200, JS-rendered ready elements present, body not
+// Pass per site: HTTP 200, JS-rendered ready elements present AND
+// visible (non-zero bounding box, not display:none/visibility:hidden/
+// opacity:0 — for the element and its required children), body not
 // blank, zero uncaught pageerrors, zero same-origin responses >= 400
 // (favicon excepted), and — where the site publishes version.json —
 // that file returns HTTP 200 with a well-formed version string.
@@ -32,12 +34,16 @@ const SITES = [
     versionUrl: 'https://inventory-live-deb.pages.dev/version.json',
     versionPattern: /^inv-v\d+$/,
     expectedVersion: process.env.EXPECTED_INVENTORY_VERSION || null },
+  // shift/tasks sit behind a login gate: the app containers render
+  // hidden pre-login, so the ready element is the member-name <select>
+  // on the visible login card — static shell has 1 (shift) / 0 (tasks)
+  // options; JS populates the roster (9 live). <option> children have
+  // no bounding box (native dropdown), hence visibleChildren:false;
+  // the <select> itself must be visible.
   { name: 'shift', url: 'https://shift-report-ahmed.pages.dev/',
-    ready: [{ selector: '#tpl-btns', minChildren: 1 },
-            { selector: '#date', hasValue: true }] },
+    ready: [{ selector: '#sr-mname', minChildren: 3, visibleChildren: false }] },
   { name: 'tasks', url: 'https://team-tasks-ahmed.pages.dev/',
-    ready: [{ selector: '#sum', minChildren: 1 },
-            { selector: '#list', minChildren: 1 }],
+    ready: [{ selector: '#mname', minChildren: 3, visibleChildren: false }],
     versionUrl: 'https://team-tasks-ahmed.pages.dev/version.json',
     versionPattern: /^tasks-v\d+$/,
     expectedVersion: process.env.EXPECTED_TASKS_VERSION || null },
@@ -80,13 +86,28 @@ async function checkSite(site) {
         { waitUntil: 'domcontentloaded', timeout: timeoutMs });
       status = resp ? resp.status() : null;
       const remaining = Math.max(1_000, timeoutMs - (Date.now() - started));
-      await page.waitForFunction(conds => conds.every(c => {
-        const el = document.querySelector(c.selector);
-        if (!el) return false;
-        if (c.minChildren != null && el.children.length < c.minChildren) return false;
-        if (c.hasValue && !el.value) return false;
-        return true;
-      }), site.ready, { timeout: remaining });
+      await page.waitForFunction(conds => {
+        const visible = el => {
+          if (!el) return false;
+          const r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return false;
+          const s = getComputedStyle(el);
+          return s.display !== 'none' && s.visibility !== 'hidden'
+            && s.visibility !== 'collapse' && Number(s.opacity) > 0;
+        };
+        return conds.every(c => {
+          const el = document.querySelector(c.selector);
+          if (!visible(el)) return false;
+          if (c.minChildren != null) {
+            const kids = c.visibleChildren === false
+              ? el.children.length
+              : [...el.children].filter(visible).length;
+            if (kids < c.minChildren) return false;
+          }
+          if (c.hasValue && !el.value) return false;
+          return true;
+        });
+      }, site.ready, { timeout: remaining });
       readyFound = true;
       await page.waitForTimeout(SETTLE_MS);
       title = await page.title();
