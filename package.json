@@ -1,0 +1,12 @@
+{
+  "name": "playwright-smoke",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "smoke": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.57.0"
+  }
+}
