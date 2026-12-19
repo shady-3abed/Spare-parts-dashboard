@@ -4332,10 +4332,12 @@ function prReceiveOpen(i, pr){
     ? '<label style="display:block;margin:8px 0">رقم الـPR<select class="pr-recv-pr" data-ci="' + i + '" style="display:block;width:100%;margin-top:4px">'
       + prs.map(function(p){ return '<option value="' + esc(p) + '"' + (p === pr ? ' selected' : '') + '>PR ' + esc(p) + '</option>'; }).join('') + '</select></label>'
     : '<p class="small">PR <span class="ltr">' + esc(pr) + '</span></p>';
-  var wrap = document.createElement('div');
+  var wrap = document.createElement('dialog');
   wrap.id = 'prRecvModal';
-  wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-modal','true'); wrap.setAttribute('aria-label','استلام صنف');
-  wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  wrap.setAttribute('aria-label','استلام صنف');
+  /* Native modal dialog: stacks in the top layer above #prDialog
+     (a plain div, whatever its z-index, paints under a showModal dialog). */
+  wrap.style.cssText = 'border:none;background:transparent;padding:0;max-width:min(380px,92vw);width:100%;overflow:visible';
   wrap.innerHTML = '<div style="background:var(--card,#1c2420);color:inherit;border-radius:14px;padding:18px;max-width:380px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.5)">'
     + '<h3 style="margin:0 0 4px">استلام</h3><p dir="auto" style="margin:0">' + esc(c.name) + '</p>' + prSel
     + '<label style="display:block;margin:8px 0">الكمية المستلمة<input class="pr-recv-qty" data-ci="' + i + '" type="number" min="0" step="any" inputmode="decimal" style="display:block;width:100%;margin-top:4px"></label>'
@@ -4343,10 +4345,14 @@ function prReceiveOpen(i, pr){
     + '<option value="full">استلام كامل (يمسح الـPR عند الاعتماد)</option>'
     + '<option value="partial">استلام جزئي (يسيب الـPR)</option></select></label>'
     + '<p class="small">بيتبعت طلب معلّق لموقع المخزن؛ الرصيد والـPR بيتغيروا بعد الاعتماد هناك.</p>'
+    + '<p class="pr-recv-modal-status small" role="status" style="min-height:1.2em;margin:4px 0 0"></p>'
     + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">'
     + '<button type="button" class="pr-recv-cancel">إلغاء</button>'
     + '<button type="button" class="pr-recv-btn" data-ci="' + i + '" data-pr="' + esc(pr) + '">إرسال طلب الاستلام</button></div></div>';
   document.body.appendChild(wrap);
+  if(typeof wrap.showModal === 'function'){ wrap.showModal(); }
+  else { wrap.setAttribute('open',''); wrap.style.cssText += ';position:fixed;inset:0;margin:auto;height:fit-content;z-index:9999'; }
+  wrap.addEventListener('close', function(){ wrap.remove(); });
   wrap.querySelector('.pr-recv-cancel').addEventListener('click', function(){ wrap.remove(); });
   wrap.addEventListener('click', function(ev){ if(ev.target === wrap) wrap.remove(); });
   wrap.querySelector('.pr-recv-btn').addEventListener('click', function(ev){
@@ -4357,6 +4363,8 @@ function prReceiveOpen(i, pr){
 function prReceiveStatus(i, txt){
   var el = document.querySelector('.pr-recv-status[data-ci="' + i + '"]');
   if(el) el.textContent = txt || '';
+  var ms = document.querySelector('#prRecvModal .pr-recv-modal-status');
+  if(ms) ms.textContent = txt || '';
 }
 function prReceiveErrorText(err){
   var code = err && err.code;
