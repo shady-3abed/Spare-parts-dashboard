@@ -3736,7 +3736,7 @@ function notesSectionHtml(c){
     + '<p class="draft-msg" id="noteMsg"></p>'
     + '<div id="notesList">'+notesListHtml(k)+'</div>';
 }
-function bindNoteDeletes(k){
+function bindNoteDeletes(k, ci){
   document.querySelectorAll('#notesList .note-del').forEach(function(b){
     b.addEventListener('click', function(){
       var all=(typeof notesAll==='function'?notesAll():Object.create(null));
@@ -3747,21 +3747,23 @@ function bindNoteDeletes(k){
         all[k].splice(idx,1);
         if(!all[k].length) delete all[k];
         if(!notesSaveAll(all)){
-          refreshNotesList(k);
+          refreshNotesList(k, ci);
           var msg=document.getElementById('noteMsg'); if(msg) msg.textContent=SPD_SAVE_FAIL_MSG;
           return;
         }
       }
-      refreshNotesList(k);
+      refreshNotesList(k, ci);
       renderCatalog();
     });
   });
 }
-function refreshNotesList(k){
+function refreshNotesList(k, ci){
   var box=document.getElementById('notesList');
-  if(!box) return;
-  box.innerHTML=notesListHtml(k);
-  bindNoteDeletes(k);
+  if(box){
+    box.innerHTML=notesListHtml(k);
+    bindNoteDeletes(k, ci);
+  }
+  if(ci !== undefined && ci !== null) refreshItemTimeline(ci);
 }
 function bindNotesSection(ci){
   var c=CAT[ci]; if(!c) return;
@@ -3775,13 +3777,13 @@ function bindNotesSection(ci){
     var all=(typeof notesAll==='function'?notesAll():Object.create(null));
     if(!all[k]) all[k]=[];
     all[k].push({text:txt, at:Date.now()});
-    if(!notesSaveAll(all)){ if(msg) msg.textContent=SPD_SAVE_FAIL_MSG; refreshNotesList(k); return; }
+    if(!notesSaveAll(all)){ if(msg) msg.textContent=SPD_SAVE_FAIL_MSG; refreshNotesList(k, ci); return; }
     if(ta) ta.value='';
     if(msg) msg.textContent='';
-    refreshNotesList(k);
+    refreshNotesList(k, ci);
     renderCatalog();
   });
-  bindNoteDeletes(k);
+  bindNoteDeletes(k, ci);
 }
 
 /* ===== Per-machine notes (machine tab) =====
@@ -7883,7 +7885,15 @@ document.getElementById('wdlCsv').addEventListener('click', function(){
 });
 wdLoad();
 
-/* ----- Per-item history (idea 4): stock changes per update + withdrawals ----- */
+/* ----- Per-item history (idea 4 + idea 6, 2026-12-20): ONE timeline in
+   the part dialog, newest first -- withdrawals + stock changes (idea 4),
+   this device's notes, and for the owner only price/PR records, the W&H
+   portal price and approved PR receipts. Owner sources are read only
+   through pricesVisible()/priceOf()/whMatchOf() and PR_TRACK (cleared
+   by clearPriceViews, which also closes open dialogs on logout/expiry/
+   leaving edit mode); PRICES/WH_PRICES are never read here directly.
+   External repairs live on the shift-reports site and are not keyed to
+   catalog items, so they cannot appear here -- the footer says so. ----- */
 function histMatchName(x, c){
   if(x===null||x===undefined) return false;
   if(typeof x==='object'){
@@ -7930,18 +7940,67 @@ function itemHistoryEvents(ci){
       if(Array.isArray(e.resolved)) e.resolved.forEach(function(x){ if(histMatchName(x, c)) ev.push({sort:when, date:when, html:'<b>اتحلّت مشكلته</b> في هذا التحديث (خرج من التنبيهات)'}); });
     });
   }
+  if(pricesVisible()){
+    var prec = priceOf(c);
+    if(prec && Array.isArray(prec.prices)) prec.prices.forEach(function(x){
+      if(!x || typeof x !== 'object') return;
+      var bits = [];
+      if(x.price_usd !== null && x.price_usd !== undefined && x.price_usd !== '' && isFinite(+x.price_usd)) bits.push('$' + fmtMoney(x.price_usd));
+      if(x.price_eur !== null && x.price_eur !== undefined && x.price_eur !== '' && isFinite(+x.price_eur)) bits.push('€' + fmtMoney(x.price_eur));
+      ev.push({sort:x.pr_date || '', date:x.pr_date || '',
+        html:'<b>' + (x.pr_no ? 'طلب شراء <span class="ltr">' + esc(x.pr_no) + '</span>' : 'سعر مسجل') + '</b>'
+          + (bits.length ? ' — سعر الوحدة <span class="ltr">' + bits.join(' · ') + '</span>' : '')
+          + (x.supplier ? ' عند <span dir="auto">' + esc(x.supplier) + '</span>' : '')
+          + ' <span class="small">(بيانات الأسعار — مالك بس)</span>'});
+    });
+    var whm = whMatchOf(c);
+    if(whm && whm.price) ev.push({sort:whm.price.fetched_on || '', date:whm.price.fetched_on || '',
+      html:'<b>سعر بوابة W&amp;H</b> — <span class="ltr">€' + fmtMoney(whm.price.price_eur) + '</span>'
+        + ' <span class="small">(تاريخ الجلب — مالك بس)</span>'});
+    if(typeof PR_TRACK !== 'undefined' && Array.isArray(PR_TRACK)
+       && CAT.filter(function(y){ return y.name === c.name; }).length === 1){
+      PR_TRACK.forEach(function(r){
+        if(r.name !== c.name) return;
+        ev.push({sort:r.decided || '', date:r.decided || '',
+          html:'<b>استلام PR <span class="ltr">' + esc(r.pr) + '</span> معتمد (' + (r.full ? 'كامل' : 'جزئي') + ')</b>'
+            + ' — الكمية ' + num(r.qty) + ' · الرصيد ' + num(r.before) + ' ← ' + (r.after === null ? '—' : num(r.after))
+            + ' <span class="small">(مستني تحديث الشيت — مالك بس)</span>'});
+      });
+    }
+  }
+  var myNotes = (typeof notesAll === 'function' ? notesAll() : Object.create(null))[itemKey(c)] || [];
+  myNotes.forEach(function(n){
+    var iso = n.at ? new Date(n.at).toISOString() : '';
+    ev.push({sort:iso, date:iso,
+      html:'<b>ملاحظة</b> — <span dir="auto">' + esc(n.text) + '</span> <span class="small">(محفوظة على هذا الجهاز)</span>'});
+  });
   ev.sort(function(a, b){ return String(b.sort).localeCompare(String(a.sort)); });
   return ev;
 }
 function itemHistoryHtml(ci){
-  var ev = itemHistoryEvents(ci);
-  var h = '<h3>سجل الصنف — تاريخه في مكان واحد</h3>';
-  if(!ev.length){
-    return h + '<p class="small">لا يوجد سجل مسجل لهذا الصنف بعد. السجل بيتبني تلقائياً من: سحوبات وضع التعديل (في الجلسة الحالية والمحفوظة في <span class="ltr">stock-changes.json</span> على GitHub)، وتغيّرات المخزون اللي بتظهر مع كل تحديث بيانات (مقارنة النسخ في «سجل التحديثات» وقوائم <span class="ltr">changelog.json</span> لما تحمل بيانات كل صنف). أول ما يحصل للصنف سحب أو تغيّر مخزون في تحديث، هيظهر هنا.</p>';
+  var c = CAT[ci], ev = itemHistoryEvents(ci);
+  var h = '<div id="itemTimeline"><h3>سجل الصنف — تاريخه في مكان واحد</h3>';
+  if(pricesVisible() && c && c.prs && c.prs.length){
+    h += '<p class="small"><b>طلبات شراء لسه في الشيت (ما وصلتش — مالك بس):</b> '
+      + c.prs.map(function(p){ return '<span class="tag ltr">' + esc(p) + '</span>'; }).join(' ')
+      + ' — الشيت مش مسجل تاريخ للطلبات دي، فهي مش حدث مؤرخ في الخط اللي تحت.</p>';
   }
-  return h + '<ul class="timeline">' + ev.slice(0, 40).map(function(e){
+  var foot = '<p class="small">المصادر: سحوبات وتغيّرات مخزون، وملاحظات هذا الجهاز'
+    + (pricesVisible() ? '، وللمالك بس أسعار وطلبات شراء واستلامات معتمدة' : '')
+    + '. الإصلاحات الخارجية متسجلة في موقع تقارير الورديات ومش مربوطة بالصنف هنا، فمش ظاهرة في السجل ده.</p></div>';
+  if(!ev.length){
+    return h + '<p class="small">لا يوجد سجل مسجل لهذا الصنف بعد. السجل بيتبني تلقائياً من: سحوبات وضع التعديل وتغيّرات المخزون مع كل تحديث بيانات، وملاحظاتك على هذا الجهاز'
+      + (pricesVisible() ? '، وأسعار وطلبات شراء الصنف المسجلة' : '')
+      + '. أول ما يحصل للصنف أي حدث من دول هيظهر هنا.</p>' + foot;
+  }
+  return h + '<p class="small" style="margin-bottom:0">الأحدث أولاً — ' + ev.length.toLocaleString('en-US') + ' حدث مسجل.</p>'
+    + '<ul class="timeline">' + ev.slice(0, 40).map(function(e){
     return '<li><span class="tl-dot" aria-hidden="true"></span><span class="tl-date">' + esc(e.date ? dayText(e.date) : '—') + '</span><div class="tl-diff">' + e.html + '</div></li>';
-  }).join('') + '</ul>' + (ev.length > 40 ? '<p class="small">…و ' + (ev.length - 40).toLocaleString('en-US') + ' حدث أقدم</p>' : '');
+  }).join('') + '</ul>' + (ev.length > 40 ? '<p class="small">…و ' + (ev.length - 40).toLocaleString('en-US') + ' حدث أقدم</p>' : '') + foot;
+}
+function refreshItemTimeline(ci){
+  var box = document.getElementById('itemTimeline');
+  if(box && CAT[ci]) box.outerHTML = itemHistoryHtml(ci);
 }
 
 function renderAll(){
