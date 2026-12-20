@@ -1910,7 +1910,7 @@ function spdFetchJson(url, opts, timeoutMs){
         var data = null;
         if(text){ try{ data = JSON.parse(text); }catch(e){ data = null; } }
         if(!res.ok){
-          var code = (data && typeof data.message === 'string' && /^(INVALID_PART(_SHAPE)?|PR_RECEIPT_PENDING_EXISTS|PR_RECEIPT_NOT_PENDING|PR_NOT_ON_ITEM|AMBIGUOUS_ITEM|ITEM_NOT_FOUND|ITEM_GONE|INVALID_PR_RECEIPT|FORBIDDEN|STALE_VALUE|STALE_VERSION)\b/.test(data.message)) ? data.message.split(':')[0] : '';
+          var code = (data && typeof data.message === 'string' && /^(INVALID_PART(_SHAPE)?|PR_RECEIPT_PENDING_EXISTS|PR_RECEIPT_NOT_PENDING|PR_RECEIPT_ALREADY_RECEIVED|PR_NOT_ON_ITEM|AMBIGUOUS_ITEM|ITEM_NOT_FOUND|ITEM_GONE|INVALID_PR_RECEIPT|FORBIDDEN|STALE_VALUE|STALE_VERSION)\b/.test(data.message)) ? data.message.split(':')[0] : '';
           var err = new Error('HTTP ' + res.status + (code ? ' ' + code : ''));
           err.status = res.status; err.code = code || null;
           reject(err); return;
@@ -4368,6 +4368,7 @@ function prReceiveStatus(i, txt){
 }
 function prReceiveErrorText(err){
   var code = err && err.code;
+  if(code === 'PR_RECEIPT_ALREADY_RECEIVED') return 'الـPR ده اتستلم واتعتمد قبل كده — الطلب ما اتبعتش ومفيش حاجة اتغيرت.';
   if(code === 'PR_RECEIPT_PENDING_EXISTS') return 'فيه طلب استلام معلّق لنفس الصنف والـPR — احسمه في موقع المخزن الأول.';
   if(code === 'PR_NOT_ON_ITEM') return 'الـPR ده مش على الصنف في المخزن دلوقتي — حدّث الصفحة وراجع.';
   if(code === 'AMBIGUOUS_ITEM') return 'الصنف غامض في المخزن (أكتر من صنف بنفس الكود/الاسم) — الطلب ما اتبعتش.';
