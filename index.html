@@ -1098,6 +1098,7 @@ try{
     <h2>متابعة طلبات الشراء (PR)</h2>
     <p class="count-note" id="prIntro"></p>
     <div class="cards" id="prCards"></div>
+    <div id="prTrackOwner" hidden></div>
     <h3>طلبات لسه ما وصلتش</h3>
     <p class="count-note">مرتبة حسب عدد البنود التي مخزونها صفر. «مخزونها صفر» يشمل البنود التي مخزونها غير مسجّل في الشيت (تُعامل كصفر). اضغط على أي طلب لعرض بنوده.</p>
     <div class="table-wrap"><table id="prOpenTable">
@@ -1938,9 +1939,10 @@ function ownerStatus(txt){
   if(el) el.textContent = txt || '';
 }
 function clearPriceViews(){
+  PR_TRACK = null; /* hoisted var, declared with the PR-track block below */
   ['fcStats','fcCount','budgetNote','budgetResults','savCount','savPager',
    'prlStats','prlCount','prlBody','cnpStats','cnpCount','cnpPager',
-   'ivStats','ivCount','ivNote','ivPager','reportSheet','mrepSheet'].forEach(function(id){
+   'ivStats','ivCount','ivNote','ivPager','reportSheet','mrepSheet','prTrackOwner'].forEach(function(id){
     var el = document.getElementById(id); if(el) el.innerHTML = '';
   });
   ['#fcTable tbody','#savTable tbody','#cnpTable tbody','#ivTable tbody','#ivSupTable tbody'].forEach(function(sel){
@@ -2026,8 +2028,13 @@ function ownerLogin(email, password){
         /* Sheet PRs are a separate owner-only source: absence/failure
            (SQL not run yet) leaves PR cards at zero, prices unaffected. */
         return spdRpc('dashboard_sheet_prs_owner', {}, tok, 20000).then(
-          function(sp){ b.sheet = sp; b.sheetError = false; return b; },
-          function(){ b.sheet = null; b.sheetError = true; return b; });
+          function(sp){ b.sheet = sp; b.sheetError = false; },
+          function(){ b.sheet = null; b.sheetError = true; }).then(function(){
+          /* Approved-but-unreflected receipts: same separate-source rule. */
+          return spdRpc('pr_receipt_list_approved_unreflected', {}, tok, 20000).then(
+            function(tr){ b.track = tr; b.trackError = false; return b; },
+            function(){ b.track = null; b.trackError = true; return b; });
+        });
       });
     });
   }).then(function(bundle){
@@ -2035,6 +2042,7 @@ function ownerLogin(email, password){
     if(data === null) throw new Error('bad prices');
     var wh = bundle.whError ? null : whNormalize(bundle.wh);
     var sheet = bundle.sheetError ? null : sheetPrsNormalize(bundle.sheet);
+    PR_TRACK = bundle.trackError ? 'error' : (prTrackNormalize(bundle.track) || 'error');
     var whBad = wh === null;
     if(whBad) wh = {byCode:new Map(), aliases:new Map()};
     if(!(typeof editMode !== 'undefined' && editMode)) throw new Error('edit mode left');
@@ -4306,10 +4314,153 @@ function renderPr(){
   document.querySelectorAll('#prCards [data-detail]').forEach(function(b){
     b.addEventListener('click', function(){ openDetail(b.dataset.detail, 'pr'); });
   });
+  var prOwner = pricesVisible();
+  var prDates = prOwner ? prTrackEarliestDates(PRICES) : null;
+  document.querySelector('#prOpenTable thead tr').innerHTML =
+    '<th>رقم PR</th><th class="num">عدد البنود</th><th class="num">منها مخزونها صفر</th><th class="num">إجمالي PCS للبنود</th>'
+    + (prOwner ? '<th>أقدم تاريخ مسجل (بيانات الأسعار)</th><th class="num">العمر (يوم)</th><th>الوصول المتوقع</th>' : '');
   document.querySelector('#prOpenTable tbody').innerHTML = open.map(function(g){
-    return '<tr class="clickable" data-pr="'+esc(g.pr)+'"><td class="ltr"><b>'+esc(g.pr)+'</b></td><td class="num">'+g.items.length+'</td><td class="num">'+g.zero+'</td><td class="num">'+g.pcs.toLocaleString('en-US')+'</td></tr>';
-  }).join('') || '<tr><td colspan="4" class="empty">لا توجد طلبات مفتوحة</td></tr>';
+    var extra = '';
+    if(prOwner){
+      var d0 = prDates[g.pr] || '';
+      var age = d0 ? prTrackAgeDays(d0, Date.now()) : null;
+      extra = '<td>' + (d0 ? esc(dayText(d0)) : '—') + '</td><td class="num">'
+        + (age === null ? '—' : age.toLocaleString('en-US')) + '</td><td>—</td>';
+    }
+    return '<tr class="clickable" data-pr="'+esc(g.pr)+'"><td class="ltr"><b>'+esc(g.pr)+'</b></td><td class="num">'+g.items.length+'</td><td class="num">'+g.zero+'</td><td class="num">'+g.pcs.toLocaleString('en-US')+'</td>'+extra+'</tr>';
+  }).join('') || '<tr><td colspan="'+(prOwner ? 7 : 4)+'" class="empty">لا توجد طلبات مفتوحة</td></tr>';
+  renderPrTrack();
   document.querySelectorAll('#prOpenTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(){ openPr(tr.dataset.pr); }); });
+}
+
+/* ===== PR tracking (owner only, 2026-12-20) =====
+   Approved receipts the workbook has not yet been proven to reflect
+   (pr_receipt_list_approved_unreflected, owner-gated server-side), loaded
+   at owner login like sheet PRs and cleared by clearPriceViews() on
+   logout / expiry / leaving edit mode. Memory only, never stored.
+   PR age in the open table = days since the earliest date recorded for
+   that PR in the owner price files (pr_date) -- not necessarily the PR
+   creation date, and labelled as such. No expected-arrival date exists
+   in any source (workbook, prices, receipt requests), so none is shown
+   or guessed. */
+/* PR-TRACK-PURE-BEGIN */
+var PR_TRACK = null; /* null = not loaded, 'error', or normalized rows */
+function prTrackNormalize(raw){
+  if(!Array.isArray(raw) || raw.length > 1000) return null;
+  var out = [];
+  for(var i = 0; i < raw.length; i++){
+    var v = raw[i];
+    if(!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    if(typeof v.pr_no !== 'string' || v.pr_no === '' || v.pr_no !== v.pr_no.trim()
+       || /[\u0000-\u001f]/.test(v.pr_no)) return null;
+    if(typeof v.item_name !== 'string' || /[\u0000-\u001f]/.test(v.item_name)) return null;
+    var qty = Number(v.qty), before = Number(v.stock_before);
+    var after = (v.stock_after === null || v.stock_after === undefined) ? null : Number(v.stock_after);
+    if(!isFinite(qty) || qty <= 0 || !isFinite(before)) return null;
+    if(after !== null && !isFinite(after)) return null;
+    if(typeof v.is_full !== 'boolean') return null;
+    var decided = (v.decided_at === null || v.decided_at === undefined) ? '' : String(v.decided_at);
+    if(decided && !isFinite(Date.parse(decided))) return null;
+    out.push({pr:v.pr_no, name:v.item_name, qty:qty, full:v.is_full,
+              before:before, after:after, decided:decided});
+  }
+  return out;
+}
+function prTrackAgeDays(iso, nowMs){
+  if(!iso) return null;
+  var t = Date.parse(iso);
+  if(!isFinite(t)) return null;
+  var d = Math.floor((nowMs - t) / 86400000);
+  return d < 0 ? 0 : d;
+}
+function prTrackEarliestDates(prices){
+  var map = Object.create(null);
+  if(!prices || typeof prices !== 'object') return map;
+  Object.keys(prices).forEach(function(code){
+    var rec = prices[code];
+    if(!rec || !Array.isArray(rec.prices)) return;
+    rec.prices.forEach(function(p){
+      if(!p || !p.pr_no || !p.pr_date) return;
+      var pr = String(p.pr_no), d = String(p.pr_date);
+      if(!/^\d{4}-\d{2}-\d{2}/.test(d)) return;
+      d = d.slice(0, 10);
+      if(!(pr in map) || d < map[pr]) map[pr] = d;
+    });
+  });
+  return map;
+}
+function prTrackTsv(rows, nowMs){
+  function cell(v){
+    var t = String(v === null || v === undefined ? '' : v).replace(/[\t\r\n]+/g, ' ');
+    if(/^[=+\-@]/.test(t)) t = "'" + t; /* Excel formula-injection guard */
+    return t;
+  }
+  var lines = [['PR','الصنف','الكمية المستلمة','النوع','الرصيد قبل','الرصيد بعد','تاريخ الاعتماد','مستني تحديث الشيت (يوم)'].join('\t')];
+  (rows || []).forEach(function(r){
+    var age = prTrackAgeDays(r.decided, nowMs);
+    lines.push([cell(r.pr), cell(r.name), r.qty, r.full ? 'كامل' : 'جزئي',
+      r.before, r.after === null ? '' : r.after,
+      r.decided ? r.decided.slice(0, 10) : '', age === null ? '' : age].join('\t'));
+  });
+  return lines.join('\n');
+}
+/* PR-TRACK-PURE-END */
+function renderPrTrack(){
+  var box = document.getElementById('prTrackOwner');
+  if(!box) return;
+  if(!pricesVisible()){ box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  var head = '<h3>استلامات معتمدة مستنية تحديث الشيت (مالك)</h3>';
+  var note = '<p class="count-note">دول اتعتمدوا في موقع المخزن والرصيد اتزود هناك، لكن الشيت لسه ما اتحدّثش بيهم أو لسه ما اترفعش. حدّث الشيت: زوّد الرصيد، ولو الاستلام كامل امسح رقم الـPR من العمود (الجزئي يسيبه). بيختفوا من هنا بعد أول مزامنة شيت تثبت إنهم اتعكسوا. عمر الـPR في جدول «طلبات لسه ما وصلتش» محسوب من أقدم تاريخ مسجل له في بيانات الأسعار — مش بالضرورة تاريخ إنشاء الـPR — و«—» يعني مفيش تاريخ مسجل؛ ومفيش تاريخ وصول متوقع مسجل في أي مصدر، فمش معروض رقم متخمن.</p>';
+  var btns = '<div class="filters"><button type="button" class="btn ghost" id="prTrackCopy">نسخ للإكسل (TSV)</button>'
+    + '<button type="button" class="btn ghost" id="prTrackRefresh">تحديث</button>'
+    + '<span class="small" id="prTrackStatus" role="status"></span></div>';
+  if(PR_TRACK === 'error' || PR_TRACK === null){
+    box.innerHTML = head + note + btns
+      + '<p class="empty" style="padding:10px">تعذّر جلب الاستلامات المعتمدة من السيرفر — جرّب «تحديث».</p>';
+  }else if(!PR_TRACK.length){
+    box.innerHTML = head + note + btns
+      + '<div class="kv"><div><b>0</b><span>استلام معتمد مستني تحديث الشيت — الشيت متزامن مع الاستلامات ✓</span></div></div>';
+  }else{
+    var now = Date.now();
+    box.innerHTML = head + note + btns
+      + '<div class="kv"><div><b>' + PR_TRACK.length.toLocaleString('en-US') + '</b><span>استلام معتمد مستني تحديث الشيت</span></div></div>'
+      + '<div class="table-wrap"><table><thead><tr><th>رقم PR</th><th>الصنف</th><th class="num">الكمية</th><th>النوع</th><th class="num">الرصيد قبل ← بعد</th><th>تاريخ الاعتماد</th><th class="num">مستني من (يوم)</th></tr></thead><tbody>'
+      + PR_TRACK.map(function(r){
+          var age = prTrackAgeDays(r.decided, now);
+          return '<tr><td class="ltr"><b>' + esc(r.pr) + '</b></td><td>' + esc(r.name) + '</td>'
+            + '<td class="num">' + esc(r.qty) + '</td><td>' + (r.full ? 'كامل' : 'جزئي') + '</td>'
+            + '<td class="num">' + esc(r.before) + ' ← ' + (r.after === null ? '—' : esc(r.after)) + '</td>'
+            + '<td>' + (r.decided ? esc(dayText(r.decided)) : '—') + '</td>'
+            + '<td class="num">' + (age === null ? '—' : age.toLocaleString('en-US')) + '</td></tr>';
+        }).join('')
+      + '</tbody></table></div>';
+  }
+  var copyBtn = document.getElementById('prTrackCopy');
+  if(copyBtn) copyBtn.addEventListener('click', function(){
+    if(!pricesVisible() || !Array.isArray(PR_TRACK) || !PR_TRACK.length){
+      var st = document.getElementById('prTrackStatus');
+      if(st) st.textContent = 'مفيش استلامات مستنية عشان تتنسخ.';
+      return;
+    }
+    copyPlainText(prTrackTsv(PR_TRACK, Date.now()), copyBtn, 'pr-unreflected.tsv');
+  });
+  var refBtn = document.getElementById('prTrackRefresh');
+  if(refBtn) refBtn.addEventListener('click', function(){
+    if(!pricesVisible()) return;
+    refBtn.disabled = true;
+    var st = document.getElementById('prTrackStatus');
+    if(st) st.textContent = 'جارٍ التحديث…';
+    spdRpc('pr_receipt_list_approved_unreflected', {}, OWNER_TOKEN, 20000).then(function(raw){
+      var rows = prTrackNormalize(raw);
+      if(rows === null) throw new Error('bad payload');
+      PR_TRACK = rows;
+      renderPrTrack();
+    }).catch(function(){
+      var st2 = document.getElementById('prTrackStatus');
+      if(st2) st2.textContent = 'تعذّر التحديث — اللي معروض زي ما هو.';
+    }).then(function(){ refBtn.disabled = false; });
+  });
 }
 
 /* ===== PR receiving (owner only, pending request) =====
