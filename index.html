@@ -690,6 +690,7 @@ try{
       <button class="btn ghost" id="bymachCsv">تصدير CSV</button>
       <button class="btn" id="bymachPrint">تقرير مطبوع للماكينة</button>
     </div>
+    <div id="machPassportBox"></div>
     <div class="kv" id="bymachStats"></div>
     <p class="count-note" id="bymachCount"></p>
     <div class="draft-bar" id="machNotesBar">
@@ -1940,6 +1941,7 @@ function ownerStatus(txt){
 }
 function clearPriceViews(){
   PR_TRACK = null; /* hoisted var, declared with the PR-track block below */
+  PASSPORT_CACHE = null; /* hoisted var, declared with the passport block below */
   ['fcStats','fcCount','budgetNote','budgetResults','savCount','savPager',
    'prlStats','prlCount','prlBody','cnpStats','cnpCount','cnpPager',
    'ivStats','ivCount','ivNote','ivPager','reportSheet','mrepSheet','prTrackOwner'].forEach(function(id){
@@ -3901,6 +3903,163 @@ function markModChips(){
 }
 /* ===== MODS-DISPLAY-END ===== */
 
+/* ===== Machine Passport (idea 5, 2026-12-20) =====
+   One card per machine at the top of the by-machine view.
+   Public part (no login, no prices): stock health + top shortages +
+   largest installed PCS, all from the embedded catalog; open-mod count
+   from the existing open_machine_modifications RPC card below.
+   Owner part (edit mode + owner session only, like prices): recent
+   faults, next PM due, most-consumed parts and closed-mod history from
+   machine_passport_owner(p_machine) -- owner-gated server-side via
+   inventory_live.owner(). Memory only, cleared by clearPriceViews().
+   Without the SQL / without owner login the card says so honestly and
+   never claims "no faults". Consumption note: shift part entries carry
+   no machine field, so parts from multi-machine reports come back
+   shared=true, shown separately from confirmed single-machine ones. */
+/* PASSPORT-PURE-BEGIN */
+var PASSPORT_CACHE = null;
+function passportAgg(usageRows, cat){
+  var agg = {}, order = [];
+  (usageRows || []).forEach(function(u){
+    if(!agg[u[0]]){ agg[u[0]] = {ci:u[0], pcs:0, hasPcs:false, rows:0}; order.push(agg[u[0]]); }
+    var a = agg[u[0]]; a.rows++;
+    if(u[2] !== null && u[2] !== undefined){ a.pcs += u[2]; a.hasPcs = true; }
+  });
+  var items = order, zero = 0, alert = 0, crit = 0;
+  items.forEach(function(a){
+    var c = cat[a.ci];
+    if(effStock(c) === 0) zero++;
+    if(isAlert(c)) alert++;
+    if(c.status === 'Critical') crit++;
+  });
+  var byPcs = items.slice().sort(function(x,y){ return y.pcs - x.pcs; });
+  return {
+    total: items.length, zero: zero, alert: alert, crit: crit,
+    healthyPct: items.length ? Math.round(100 * (items.length - alert) / items.length) : null,
+    topPcs: byPcs.slice(0, 5),
+    topShort: byPcs.filter(function(a){ return isAlert(cat[a.ci]); }).slice(0, 5)
+  };
+}
+function passportNormalize(raw){
+  if(!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  var keys = ['faults','pm','parts','mods'];
+  for(var i = 0; i < keys.length; i++){
+    if(!Array.isArray(raw[keys[i]]) || raw[keys[i]].length > 50) return null;
+  }
+  return raw;
+}
+function passportPmLabel(nextDue, todayStr){
+  if(!nextDue) return '—';
+  var d = Math.round((Date.parse(nextDue + 'T00:00:00Z') - Date.parse(todayStr + 'T00:00:00Z')) / 864e5);
+  if(isNaN(d)) return String(nextDue);
+  if(d < 0) return nextDue + ' (متأخرة ' + (-d) + ' يوم)';
+  if(d === 0) return nextDue + ' (مستحقة اليوم)';
+  return nextDue + ' (خلال ' + d + ' يوم)';
+}
+/* PASSPORT-PURE-END */
+function passportItemLi(a){
+  var c = CAT[a.ci];
+  return '<li class="clickable" data-ci="' + a.ci + '"><span dir="auto">' + esc(c.name) + '</span>'
+    + ' <span class="small">PCS ' + (a.hasPcs ? num(a.pcs) : '—') + ' · مخزون ' + num(c.stock)
+    + ' · حد أدنى ' + num(c.min) + '</span> ' + badge(c.status) + '</li>';
+}
+function passportOwnerHtml(machine){
+  if(!pricesVisible()){
+    return '<div class="small" style="margin-top:8px"><b>الأعطال الأخيرة + الصيانة الوقائية الجاية + أكتر قطع بتتستهلك:</b> '
+      + 'غير متاحة هنا من غير دخول المالك (وضع التعديل + تسجيل دخول المالك) — تقارير الورديات مقفولة على تسجيل الدخول. '
+      + '<a href="https://shift-report-ahmed.pages.dev/" target="_blank" rel="noopener">افتح موقع تقارير الورديات</a></div>';
+  }
+  var st = PASSPORT_CACHE && PASSPORT_CACHE.machine === machine ? PASSPORT_CACHE : null;
+  if(!st) return '<div class="small" style="margin-top:8px">جارٍ جلب أعطال وPM واستهلاك ' + esc(machine) + '…</div>';
+  if(st.error){
+    return '<div class="small" style="margin-top:8px"><b>تعذّر جلب بيانات المالك للماكينة دي</b> '
+      + '(ممكن SQL الباسبور لسه متشغّلش) — باقي الكارت شغال عادي. '
+      + '<button type="button" class="btn ghost" id="passportRetry">إعادة المحاولة</button></div>';
+  }
+  var d = st.data, today = new Date().toISOString().slice(0, 10), h = '';
+  h += '<div style="margin-top:8px"><b>آخر أعطال</b> <span class="small">(العطل المرحّل بين الورديات بيتحسب مرة واحدة)</span>';
+  h += d.faults.length ? '<ul>' + d.faults.map(function(f){
+      return '<li><span dir="auto">' + esc(f.desc || '—') + '</span> <span class="small">'
+        + esc(String(f.report_date || '')) + (f.open ? ' · لسه مفتوح' : '')
+        + (f.action ? ' · ' + esc(f.action) : '') + '</span></li>';
+    }).join('') + '</ul>'
+    : '<div class="small">مفيش أعطال مسجلة على الماكينة دي في تقارير الورديات.</div>';
+  h += '</div><div style="margin-top:8px"><b>الصيانة الوقائية الجاية</b>';
+  h += d.pm.length ? '<ul>' + d.pm.map(function(p){
+      return '<li><span dir="auto">' + esc(p.title || '—') + '</span> <span class="small">'
+        + esc(passportPmLabel(p.next_due, today))
+        + (p.assignee ? ' · ' + esc(p.assignee) : '') + '</span></li>';
+    }).join('') + '</ul>'
+    : '<div class="small">مفيش جدول صيانة وقائية مفعّل للماكينة دي.</div>';
+  h += '</div><div style="margin-top:8px"><b>أكتر قطع اتستهلكت (آخر 90 يوم)</b> '
+    + '<span class="small">سطر القطعة في التقرير مش مربوط بماكينة، فاللي من تقرير كذا ماكينة متعلم «مشترك» ومش مؤكد للماكينة دي.</span>';
+  h += d.parts.length ? '<ul>' + d.parts.map(function(p){
+      return '<li><span dir="auto">' + esc(p.name || p.code || '—') + '</span> <span class="small">'
+        + (p.code ? esc(p.code) + ' · ' : '') + 'كمية ' + num(p.qty) + (p.qty_unknown ? '+؟' : '')
+        + ' في ' + num(p.reports) + ' تقرير' + (p.shared ? ' · مشترك بين كذا ماكينة' : '') + '</span></li>';
+    }).join('') + '</ul>'
+    : '<div class="small">مفيش قطع مسجلة في تقارير مذكورة فيها الماكينة دي في آخر 90 يوم.</div>';
+  var closed = d.mods.filter(function(m){ return m.status !== 'open'; });
+  if(closed.length){
+    h += '</div><div style="margin-top:8px"><b>تعديلات مؤقتة اتقفلت قبل كده</b><ul>'
+      + closed.map(function(m){
+          return '<li><span dir="auto">' + esc(m.description || '—') + '</span> <span class="small">'
+            + esc(modTypeLabel(m.mod_type)) + ' · ' + esc(m.status || '')
+            + (m.closed_at ? ' · ' + esc(modWhen(m.closed_at)) : '') + '</span></li>';
+        }).join('') + '</ul>';
+  }
+  return h + '</div>';
+}
+function renderPassport(mi){
+  var box = document.getElementById('machPassportBox'); if(!box) return;
+  var machine = MACHINES[mi]; if(!machine){ box.innerHTML = ''; return; }
+  var st = passportAgg(usageByMach[mi] || [], CAT);
+  var h = '<div class="card"><b>باسبور الماكينة — <span dir="auto">' + esc(machine) + '</span></b>'
+    + '<div class="small" style="margin-top:4px">صحة المخزون ' + (st.healthyPct === null ? '—' : st.healthyPct + '%')
+    + ' · ' + st.total.toLocaleString('en-US') + ' صنف · نواقص ' + st.alert.toLocaleString('en-US')
+    + ' (منها مخزون صفر ' + st.zero.toLocaleString('en-US') + ' وحرجة ' + st.crit.toLocaleString('en-US') + ')'
+    + ' · <span id="passportModsCount">تعديلات مفتوحة: …</span></div>';
+  if(st.topShort.length){
+    h += '<div style="margin-top:8px"><b>أهم النواقص</b><ul>' + st.topShort.map(passportItemLi).join('') + '</ul></div>';
+  }
+  if(st.topPcs.length){
+    h += '<div style="margin-top:8px"><b>أكبر كميات مركّبة (PCS في الماكينة)</b> '
+      + '<span class="small">دي كمية التركيب في الشيت، مش استهلاك.</span><ul>'
+      + st.topPcs.map(passportItemLi).join('') + '</ul></div>';
+  }
+  h += '<div id="passportOwner">' + passportOwnerHtml(machine) + '</div></div>';
+  box.innerHTML = h;
+  box.querySelectorAll('li.clickable[data-ci]').forEach(function(li){
+    li.addEventListener('click', function(){ openPart(+li.dataset.ci); });
+  });
+  loadOpenModsOnce().then(function(rows){
+    var el = document.getElementById('passportModsCount');
+    if(el && MACHINES[mi] === machine){
+      el.textContent = 'تعديلات مؤقتة مفتوحة: ' + openModsForMachine(rows, machine).length
+        + ' (تفاصيلها في الكارت الأصفر تحت)';
+    }
+  });
+  if(pricesVisible() && !(PASSPORT_CACHE && PASSPORT_CACHE.machine === machine)){
+    var tok = OWNER_TOKEN;
+    PASSPORT_CACHE = {machine: machine, loading: true};
+    spdRpc('machine_passport_owner', {p_machine: machine}, tok, 20000).then(function(raw){
+      var data = passportNormalize(raw);
+      PASSPORT_CACHE = data ? {machine: machine, data: data} : {machine: machine, error: true};
+    }, function(){
+      PASSPORT_CACHE = {machine: machine, error: true};
+    }).then(function(){
+      if(pricesVisible() && MACHINES[+document.getElementById('bymachSelect').value] === machine){
+        var own = document.getElementById('passportOwner');
+        if(own){ own.innerHTML = passportOwnerHtml(machine); wirePassportRetry(mi); }
+      }
+    });
+  }
+  wirePassportRetry(mi);
+}
+function wirePassportRetry(mi){
+  var b = document.getElementById('passportRetry');
+  if(b) b.addEventListener('click', function(){ PASSPORT_CACHE = null; renderPassport(mi); });
+}
 function renderMachNotes(mi){setTimeout(function(){renderMachFaults(mi);},0);
   var box=document.getElementById('machNotesBox');
   if(!box) return;
@@ -4941,6 +5100,7 @@ function renderByMachine(){
   document.getElementById('bymachCount').textContent='ماكينة '+MACHINES[mi]+' — عرض '+items.length.toLocaleString('en-US')+' صنفاً';
   renderMachNotes(mi);
   renderMachMods(mi);
+  renderPassport(mi);
   document.querySelectorAll('#bymachTable tbody tr.clickable').forEach(function(tr){ tr.addEventListener('click', function(ev){ if(rowGuard(ev)) return; openPart(+tr.dataset.ci); }); });
   bymachState.page=renderPager(document.getElementById('bymachPager'), items.length, bymachState.page, function(p){ bymachState.page=p; renderByMachine(); });
   bymachState.current=items;
