@@ -1749,6 +1749,37 @@ function clearSheetPrs(){
     }
   }
 }
+/* Refetch sheet PRs on data refresh (2026-12-21): they used to load only
+   at owner login, so a PR added by a workbook upload while the owner
+   stayed logged in never appeared until logout/login -- applyRemote
+   swaps CAT and renderAll re-applied the stale in-memory list. The
+   live-data block calls window.__spdRefreshSheetPrs() after a manual
+   data refresh and after an automatic apply; it is a no-op unless edit
+   mode + owner login are active. A failed/bad response keeps the
+   current list (never blanks PRs on a network hiccup); a response that
+   lands after logout/expiry or a newer refetch is discarded. */
+var SHEET_PR_REFETCH_SEQ = 0;
+function refreshSheetPrs(manual){
+  if(typeof pricesVisible !== 'function' || !pricesVisible()) return Promise.resolve(false);
+  var tok = OWNER_TOKEN, seq = ++SHEET_PR_REFETCH_SEQ;
+  return spdRpc('dashboard_sheet_prs_owner', {}, tok, 20000).then(function(raw){
+    if(seq !== SHEET_PR_REFETCH_SEQ) return false; /* superseded by a newer refetch */
+    if(!pricesVisible() || OWNER_TOKEN !== tok) return false; /* logged out / expired meanwhile */
+    var sheet = sheetPrsNormalize(raw);
+    if(sheet === null){ ownerStatus('تعذّر تحديث أرقام PR الشيت — المعروض آخر قائمة اتجابت.'); return false; }
+    clearSheetPrs(); /* strip the old overlay first, so changed/removed PRs do not linger on rows already flagged _sheetPrs */
+    SHEET_PRS = sheet;
+    var n = applySheetPrs();
+    if(manual) ownerStatus('أرقام PR الشيت اتحدثت — ظاهرة للمالك على ' + n.toLocaleString('en-US') + ' صنف.');
+    try{ renderAll(); }catch(e){}
+    return true;
+  }, function(){
+    if(seq === SHEET_PR_REFETCH_SEQ && pricesVisible() && OWNER_TOKEN === tok)
+      ownerStatus('تعذّر تحديث أرقام PR الشيت — المعروض آخر قائمة اتجابت.');
+    return false;
+  });
+}
+try{ window.__spdRefreshSheetPrs = refreshSheetPrs; }catch(e){}
 /* WH-PORTAL-BEGIN
    W&H portal prices: a separate dated EUR source keyed by the CATALOG
    W&H code (Adora, 2026-12-14: «اربط بكود W&H»), loaded only in edit
@@ -11324,6 +11355,13 @@ document.getElementById('wdForm').addEventListener('submit', function(e){
       else if(manual) statusLive(' — أنت على أحدث بيانات، لا جديد على السيرفر.');
       else statusLive('');
       if(manual) fetchLiveInventoryOverlay(); else setTimeout(appendLiveBadge, 60);
+      /* Sheet PRs ride along with every data refresh while the owner is
+         logged in (manual tap always; automatic only when new data was
+         actually applied), so a workbook-upload PR appears without
+         logout/login. No-op outside edit+owner. */
+      if((manual || r === 'applied') && window.__spdRefreshSheetPrs){
+        try{ window.__spdRefreshSheetPrs(manual); }catch(e){}
+      }
     }).catch(function(err){
       inFlight = false;
       var diag = '';
