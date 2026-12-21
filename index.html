@@ -2664,14 +2664,11 @@ function buildXlsx(sheetName, headers, rows, widths){
   var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
     + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
     + '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
-    + '<dimension ref="A1:' + lastCol + lastRow + '"/>'
     + '<sheetViews><sheetView workbookViewId="0" rightToLeft="1">'
     + '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
-    + '<selection pane="bottomLeft" activeCell="A2" sqref="A2"/>'
     + '</sheetView></sheetViews>'
-    + '<sheetFormatPr defaultRowHeight="15"/>'
     + '<cols>' + headers.map(function(h, i){
-        var w = (widths && widths[i]) ? widths[i] : Math.max(13, Math.min(38, String(h).length * 1.4 + 8));
+        var w = Math.round(((widths && widths[i]) ? widths[i] : Math.max(13, Math.min(38, String(h).length * 1.4 + 8))) * 10) / 10;
         return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
       }).join('') + '</cols>'
     + '<sheetData>'
@@ -2716,8 +2713,6 @@ function buildXlsx(sheetName, headers, rows, widths){
   var workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
     + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
     + '<sheets><sheet name="' + xlsxEsc(safeName) + '" sheetId="1" r:id="rId1"/></sheets>'
-    + '<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">\''
-    + xlsxEsc(safeName).replace(/'/g, "''") + '\'!$1:$1</definedName></definedNames>'
     + '</workbook>';
   var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
     + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
@@ -2802,7 +2797,7 @@ function buildMultiSheetXlsx(sheets){
       + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
       + '<sheetViews><sheetView rightToLeft="1" workbookViewId="0">'
       + '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
-      + '<selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>'
+      + '</sheetView></sheetViews>'
       + '<cols>' + colsXml + '</cols>'
       + '<sheetData>' + rXml.join('') + '</sheetData>'
       + '<tableParts count="1"><tablePart r:id="rId1"/></tableParts>'
