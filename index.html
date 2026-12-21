@@ -3376,7 +3376,7 @@ function mediaSectionHtml(c){
   var m = mediaOf(c);
   if(!m) return '';
   var h = '<h3>الصورة والداتا شيت</h3><div class="media-box">';
-  var photoUrl = httpsUrl(m.photo), dsUrl = httpsUrl(m.datasheet);
+  var photoUrl = httpsUrl(m.photo) || (/^data:image\/(jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(m.photo||'') ? m.photo : ''), dsUrl = httpsUrl(m.datasheet);
   if(photoUrl){
     h += '<div class="media-photo"><a href="'+esc(photoUrl)+'" target="_blank" rel="noopener" title="فتح الصورة بحجمها الكامل"><img src="'+esc(photoUrl)+'" alt="'+esc(c.name)+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'"></a>'
       + (m.photo_src ? '<p class="small" style="margin:4px 0 0">مصدر الصورة: <span dir="auto">'+esc(m.photo_src)+'</span></p>' : '')
