@@ -642,7 +642,7 @@ try{
     </div>
     <div class="filters">
       <label>بحث داخل هذه القائمة<input type="search" id="detailQuery" placeholder="اسم أو كود أو ماكينة…"></label>
-      <button class="btn ghost" id="detailCsv">تصدير CSV</button>
+      <button class="btn ghost" id="detailCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="detailCount"></p>
     <div class="table-wrap"><table id="detailTable">
@@ -666,7 +666,6 @@ try{
       <button type="button" class="btn ghost voice-btn" id="voiceCatBtn" aria-label="بحث صوتي في الكتالوج"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 19v3"></path></svg><span>بحث صوتي</span></button>
       <span class="voice-note" id="voiceCatNote" role="status" aria-live="polite"></span>
       <label class="check price-only"><input type="checkbox" id="catPricedOnly">الأصناف اللي ليها سعر فقط</label>
-      <button class="btn ghost" id="catCsv">تصدير CSV</button>
       <button class="btn" id="catXlsx">تصدير Excel (.xlsx)</button>
       <button class="btn" id="catLabels">طباعة ملصقات الرف</button>
     </div>
@@ -687,7 +686,7 @@ try{
       <label>الماكينة<select id="bymachSelect"></select></label>
       <label>الترتيب<select id="bymachSort"><option value="pcs">PCS في الماكينة — الأكبر أولاً</option><option value="name">الاسم أبجدياً</option><option value="stock">المخزون — الأقل أولاً</option></select></label>
       <label>بحث داخل الماكينة<input type="search" id="bymachQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="bymachCsv">تصدير CSV</button>
+      <button class="btn ghost" id="bymachCsv">تصدير Excel (.xlsx)</button>
       <button class="btn" id="bymachPrint">تقرير مطبوع للماكينة</button>
     </div>
     <div id="machPassportBox"></div>
@@ -712,7 +711,7 @@ try{
     <div class="kv" id="mhStats"></div>
     <div class="filters">
       <label>بحث باسم الماكينة<input type="search" id="mhQuery" placeholder="اسم الماكينة…"></label>
-      <button class="btn ghost" id="mhCsv">تصدير CSV</button>
+      <button class="btn ghost" id="mhCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="mhCount"></p>
     <div class="table-wrap"><table id="mhTable">
@@ -729,7 +728,7 @@ try{
     <div class="kv" id="rdStats"></div>
     <div class="filters">
       <label>بحث باسم الماكينة<input type="search" id="rdQuery" placeholder="اسم الماكينة…"></label>
-      <button class="btn ghost" id="rdCsv">تصدير CSV</button>
+      <button class="btn ghost" id="rdCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="rdCount"></p>
     <div class="table-wrap"><table id="rdTable">
@@ -757,7 +756,7 @@ try{
         <option value="ok">المتوفرة فقط (مش في التنبيهات)</option>
       </select></label>
       <label>بحث<input type="search" id="shQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="shCsv">تصدير CSV</button>
+      <button class="btn ghost" id="shCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="shCount"></p>
     <div class="table-wrap"><table id="shTable">
@@ -781,7 +780,7 @@ try{
         <option value="10">10 ماكينات أو أكتر</option>
       </select></label>
       <label>بحث<input type="search" id="szQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="szCsv">تصدير CSV</button>
+      <button class="btn ghost" id="szCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="szCount"></p>
     <div class="table-wrap"><table id="szTable">
@@ -799,7 +798,7 @@ try{
     <div class="kv" id="fcStats"></div>
     <div class="filters">
       <label>بحث باسم الماكينة<input type="search" id="fcQuery" placeholder="اسم الماكينة…"></label>
-      <button class="btn ghost" id="fcCsv">تصدير CSV</button>
+      <button class="btn ghost" id="fcCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="fcCount"></p>
     <div class="table-wrap"><table id="fcTable">
@@ -822,7 +821,7 @@ try{
         <option value="100">100 نقطة فأكتر — خطر جداً</option>
       </select></label>
       <label>بحث<input type="search" id="rkQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="rkCsv">تصدير CSV</button>
+      <button class="btn ghost" id="rkCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="rkCount"></p>
     <div class="table-wrap"><table id="rkTable">
@@ -861,7 +860,7 @@ try{
         <option value="zero">ناقصة ورصيدها الخارجي صفر</option>
       </select></label>
       <label>بحث<input type="search" id="extQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="extCsv">تصدير CSV</button>
+      <button class="btn ghost" id="extCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="extCount"></p>
     <div class="table-wrap"><table id="extTable">
@@ -881,7 +880,6 @@ try{
       <label>طلب الشراء (PR)<select id="alPr"><option value="">الكل</option><option value="with">عليها PR</option><option value="without">بدون PR</option></select></label>
       <label>المخزون الخارجي<select id="alExt"><option value="">الكل</option><option value="yes">متوفر خارجي</option><option value="no">غير متوفر خارجي</option></select></label>
       <label>بحث<input type="search" id="alQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="alCsv">تصدير CSV</button>
       <button class="btn" id="alXlsx">تصدير Excel (.xlsx)</button>
       <button class="btn" id="alPrint">طباعة قائمة الشراء</button>
     </div>
@@ -906,7 +904,7 @@ try{
         <option value="zero">بلا احتياج مسجل (PCS = 0) ولها مخزون</option>
       </select></label>
       <label>بحث<input type="search" id="osQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="osCsv">تصدير CSV</button>
+      <button class="btn ghost" id="osCsv">تصدير Excel (.xlsx)</button>
     </div>
     <div class="kv" id="osStats"></div>
     <p class="count-note" id="osCount"></p>
@@ -927,7 +925,6 @@ try{
       <label>مستوى الأولوية<select id="prioTier"><option value="">كل المستويات</option><option value="1">قصوى — نفدت ولم تُطلب</option><option value="2">عالية — نفدت ومطلوبة (PR)</option><option value="3">متوسطة — تحت الحد الأدنى</option><option value="4">منخفضة — بلا احتياج PCS مثبت</option></select></label>
       <label>الماكينة<select id="prioMachine"><option value="">كل الماكينات</option></select></label>
       <label>بحث<input type="search" id="prioQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="prioCsv">تصدير CSV</button>
       <button class="btn" id="prioXlsx">تصدير Excel (.xlsx)</button>
       <button class="btn" id="prioWa">مشاركة النواقص على واتساب</button>
       <button class="btn ghost" id="prioCopy">نسخ قائمة النواقص</button>
@@ -949,7 +946,6 @@ try{
     <div class="filters">
       <label>المورّد<select id="buySupplier"><option value="">كل المورّدين</option></select></label>
       <label>بحث<input type="search" id="buyQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="buyCsv">تصدير CSV</button>
       <button class="btn" id="buyXlsx">تصدير Excel (.xlsx)</button>
       <button class="btn" id="buyRfqXlsx" title="ملف Excel متعدد الأوراق: ورقة منفصلة لكل مورّد جاهزة لطلب عرض سعر">📑 تصدير RFQ حسب المورّد (.xlsx)</button>
       <button class="btn" id="buyWa">مشاركة على واتساب</button>
@@ -1017,7 +1013,7 @@ try{
     <div class="filters">
       <label>المورّد<select id="ivSupplier"><option value="">كل المورّدين</option></select></label>
       <label>بحث<input type="search" id="ivQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="ivCsv">تصدير CSV</button>
+      <button class="btn ghost" id="ivCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="ivCount"></p>
     <div class="table-wrap"><table id="ivTable">
@@ -1035,7 +1031,6 @@ try{
     <p class="count-note">يقارن آخر سعر مسجل بأرخص سعر مسجل لنفس الصنف من أوامر الشراء</p>
     <p class="count-note">ملحوظة: الأسعار بتتجاب من السيرفر بجلسة المالك بس (وضع التعديل + دخول المالك) ومش موجودة في ملف الصفحة — تحديث البيانات العامة يحدّث المخزون والكتالوج فقط.</p>
     <div class="filters">
-      <button class="btn ghost" id="savCsv">تصدير CSV</button>
       <button class="btn" id="savXlsx">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="savCount"></p>
@@ -1060,7 +1055,7 @@ try{
         <option value="notincat">بديلها غير مسجّل كصنف في الكتالوج</option>
       </select></label>
       <label>بحث<input type="search" id="succQuery" placeholder="اسم أو كود أو موديل البديل…"></label>
-      <button class="btn ghost" id="succCsv">تصدير CSV</button>
+      <button class="btn ghost" id="succCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="succCount"></p>
     <div class="table-wrap"><table id="succTable">
@@ -1084,7 +1079,7 @@ try{
         <option value="alerts">كل تنبيهات المخزون بلا سعر</option>
       </select></label>
       <label>بحث<input type="search" id="cnpQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="cnpCsv">تصدير CSV</button>
+      <button class="btn ghost" id="cnpCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="cnpCount"></p>
     <div class="table-wrap"><table id="cnpTable">
@@ -1121,7 +1116,7 @@ try{
         <option value="value-desc">الأعلى قيمة (مجموع أسعار الوحدات)</option>
         <option value="items-desc">الأكثر أصنافاً</option>
       </select></label>
-      <button class="btn ghost" id="prlCsv">تصدير CSV</button>
+      <button class="btn ghost" id="prlCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="prlCount"></p>
     <div id="prlBody"></div>
@@ -1132,7 +1127,7 @@ try{
   <section class="view" id="view-reports">
     <h2>ملخص PCS — أعلى القطع استخداماً</h2>
     <p class="count-note">مرتبة حسب إجمالي PCS عبر كل الماكينات، مع عدد الماكينات التي تستخدم القطعة.</p>
-    <div class="filters"><button class="btn ghost" id="pcsCsv">تصدير CSV (أعلى 100)</button></div>
+    <div class="filters"><button class="btn ghost" id="pcsCsv">تصدير Excel (.xlsx) (أعلى 100)</button></div>
     <div class="table-wrap"><table id="pcsTable">
       <thead><tr><th>#</th><th>اسم القطعة</th><th>New SAP</th><th class="num">إجمالي PCS</th><th class="num">عدد الماكينات</th><th class="num">المخزون</th><th>الحالة</th></tr></thead>
       <tbody></tbody>
@@ -1143,7 +1138,7 @@ try{
     <div class="filters">
       <label>الحالة<select id="saStatus"><option value="">كل الحالات</option></select></label>
       <label>بحث بالكود أو الاسم<input type="search" id="saQuery" placeholder="كود أو اسم…"></label>
-      <button class="btn ghost" id="saCsv">تصدير CSV</button>
+      <button class="btn ghost" id="saCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="saCount"></p>
     <div class="table-wrap"><table id="saTable">
@@ -1161,7 +1156,7 @@ try{
     <div class="filters">
       <label>نوع المشكلة<select id="intType"><option value="">كل الأنواع</option></select></label>
       <label>الورقة<select id="intSheet"><option value="">كل الأوراق</option></select></label>
-      <button class="btn ghost" id="intCsv">تصدير CSV</button>
+      <button class="btn ghost" id="intCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="intCount"></p>
     <div class="table-wrap"><table id="intTable">
@@ -1188,7 +1183,7 @@ try{
 
     <h2 style="margin-top:28px">سجل التعديلات — آخر النشاطات</h2>
     <p class="count-note">إجمالي سجل التعديلات في الشيت 9,514 تعديلاً (28 فبراير ← 23 نوفمبر 2026). أكثر الأوراق تعديلاً: <span class="ltr">Kampf S03</span> ‏(967)، <span class="ltr">Kampf S06</span> ‏(962)، <span class="ltr">Mdo3</span> ‏(707)، <span class="ltr">Mdo1</span> ‏(683). المعروض هنا أحدث 300 تعديل.</p>
-    <div class="filters"><button class="btn ghost" id="logCsv">تصدير CSV</button></div>
+    <div class="filters"><button class="btn ghost" id="logCsv">تصدير Excel (.xlsx)</button></div>
     <div class="table-wrap"><table id="logTable">
       <thead><tr><th>التاريخ</th><th>المستخدم</th><th>الورقة</th><th>الخلية</th><th>الكود</th><th>القيمة القديمة</th><th>القيمة الجديدة</th><th>العمود</th></tr></thead>
       <tbody></tbody>
@@ -1204,7 +1199,7 @@ try{
     <div class="filters">
       <label>نوع المشكلة<select id="qType"><option value="">كل المشاكل</option></select></label>
       <label>بحث<input type="search" id="qQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="qCsv">تصدير CSV</button>
+      <button class="btn ghost" id="qCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="qCount"></p>
     <div class="table-wrap"><table id="qTable">
@@ -1226,7 +1221,7 @@ try{
         <option value="neither">بلا الاتنين</option>
       </select></label>
       <label>بحث<input type="search" id="nmQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="nmCsv">تصدير CSV</button>
+      <button class="btn ghost" id="nmCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="nmCount"></p>
     <div class="table-wrap"><table id="nmTable">
@@ -1347,7 +1342,7 @@ try{
       <label>الشهر<select id="varMonth"></select></label>
       <label><input type="checkbox" id="varChangedOnly" checked> المتغيرة فقط</label>
       <label>بحث<input type="search" id="varQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="varCsv">تصدير CSV</button>
+      <button class="btn ghost" id="varCsv">تصدير Excel (.xlsx)</button>
       <button class="btn ghost" id="varRetry" hidden>إعادة تحميل القائمة</button>
     </div>
     <p class="count-note" id="varCount"></p>
@@ -1365,7 +1360,7 @@ try{
     <div class="kv" id="chrStats"></div>
     <div class="filters">
       <label>بحث<input type="search" id="chrQuery" placeholder="اسم أو كود…"></label>
-      <button class="btn ghost" id="chrCsv">تصدير CSV</button>
+      <button class="btn ghost" id="chrCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="chrCount"></p>
     <div id="chrBody"></div>
@@ -1384,7 +1379,7 @@ try{
         <option value="saved">المحفوظة على السيرفر فقط</option>
       </select></label>
       <label>بحث<input type="search" id="wdlQuery" placeholder="اسم الصنف أو الكود أو الملاحظة…"></label>
-      <button class="btn ghost" id="wdlCsv">تصدير CSV</button>
+      <button class="btn ghost" id="wdlCsv">تصدير Excel (.xlsx)</button>
     </div>
     <p class="count-note" id="wdlCount"></p>
     <div id="wdlBody"></div>
@@ -1442,7 +1437,7 @@ try{
     <p class="count-note" id="icmSiteMeta"></p>
     <div class="filters">
       <button class="btn" id="icmRun">قارن الآن</button>
-      <button class="btn ghost" id="icmCsv" disabled>تصدير CSV — جدول الفروقات</button>
+      <button class="btn ghost" id="icmCsv" disabled>تصدير Excel (.xlsx) — جدول الفروقات</button>
     </div>
     <p class="count-note">المطابقة تتم أولاً بكود <span class="ltr">New SAP</span>، وعند غياب الكود تُستخدم مطابقة الاسم بالظبط. المقارنة تُجرى عند الضغط على «قارن الآن» فقط، ونتيجتها في ذاكرة الصفحة لهذا التشغيل فقط ولا تُحفظ في أي مكان.</p>
     <p class="export-msg" id="icmMsg" role="status"></p>
@@ -1651,7 +1646,7 @@ window.__SPD_BRIDGE={get data(){return DATA;},get catalog(){return CAT;},
    the refresh token is discarded, and token + PRICES are cleared and
    the page re-rendered on owner logout, on leaving edit mode, and
    when the token expires. priceOf() itself is gated, so every price
-   reader (details, totals, CSV/XLSX/RFQ, print, WhatsApp, pr: search)
+   reader (details, totals, XLSX/RFQ, print, WhatsApp, pr: search)
    sees no price outside edit+owner. */
 /* External-string maps: Map/Set for pure lookup; null-prototype objects
    where JSON/localStorage shape or Object.keys order is existing behaviour.
@@ -2447,14 +2442,13 @@ function exportMsg(txt, ok){
 }
 function saveExtHint(){
   var f=(exportState.filename||''); var ext=f.slice(f.lastIndexOf('.')+1).toLowerCase();
-  if(ext==='csv') return 'بامتداد .csv ليفتح في Excel';
   if(ext==='json') return 'بامتداد .json';
   return 'بنفس اسم الملف وامتداده';
 }
 function shareSupported(){
   try{
     if(!navigator.share || !navigator.canShare) return false;
-    return navigator.canShare({files:[new File(['x'],'x.csv',{type:'text/csv'})]});
+    return navigator.canShare({files:[new File(['x'],'x.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})]});
   }catch(e){ return false; }
 }
 function openExportPanel(filename, text, mime, info){
@@ -2501,14 +2495,6 @@ function openExportBlob(filename, blob, info){
   if(typeof dlg.showModal==='function'){ if(!dlg.open) dlg.showModal(); } else { dlg.setAttribute('open',''); }
 }
 
-/* CSV export */
-function downloadCSV(filename, headers, rows){
-  function cell(v){ /* formula injection: TEXT starting =+-@|% tab/CR gets an apostrophe; numbers stay numbers */
-    if(typeof v==='string' && /^[=+\-@|%\t\r]/.test(v)) v="'"+v;
-    v=(v===null||v===undefined)?'':String(v); return '"'+v.replace(/"/g,'""')+'"'; }
-  var txt = '﻿' + headers.map(cell).join(',') + '\n' + rows.map(function(r){ return r.map(cell).join(','); }).join('\n');
-  exportFile(filename, txt, 'text/csv;charset=utf-8', rows.length.toLocaleString('en-US')+' صف · '+headers.length+' عمود — يفتح مباشرة في Excel');
-}
 (function(){
   var dlg=document.getElementById('exportDialog');
   document.getElementById('exportClose').addEventListener('click', function(){ dlg.close(); });
@@ -2628,6 +2614,40 @@ function colLetter(i){
   while(i > 0){ var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); }
   return s;
 }
+/* Dynamic Excel Table (ListObject): structured range + filters that expand
+   when Adora types new rows under the export — not just formatted cells.
+   Header names are made unique/non-empty first because Excel requires table
+   column names to match the header cells exactly. */
+function xlsxUniqueHeaders(headers){
+  var seen = Object.create(null);
+  return headers.map(function(h, i){
+    var name = String(h === null || h === undefined ? '' : h).trim() || ('Column ' + (i + 1));
+    if(/^[A-Za-z]{1,3}[0-9]+$/.test(name)) name += '_';
+    var base = name, k = 2;
+    while(seen[name.toLowerCase()]){ name = base + ' ' + (k++); }
+    seen[name.toLowerCase()] = 1;
+    return name;
+  });
+}
+function xlsxTableXml(id, name, headers, ref){
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    + '<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="' + id
+    + '" name="' + name + '" displayName="' + name + '" ref="' + ref + '" totalsRowShown="0">'
+    + '<autoFilter ref="' + ref + '"/>'
+    + '<tableColumns count="' + headers.length + '">'
+    + headers.map(function(h, i){
+        return '<tableColumn id="' + (i + 1) + '" name="' + xlsxEsc(h) + '"/>';
+      }).join('')
+    + '</tableColumns>'
+    + '<tableStyleInfo name="TableStyleMedium2" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/>'
+    + '</table>';
+}
+function xlsxTableRels(target){
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="' + target + '"/>'
+    + '</Relationships>';
+}
 function buildXlsx(sheetName, headers, rows, widths){
   var ssMap = new Map(), ssList = [], ssCount = 0;
   function ssIdx(s){
@@ -2635,11 +2655,12 @@ function buildXlsx(sheetName, headers, rows, widths){
     if(!ssMap.has(s)){ ssMap.set(s, ssList.length); ssList.push(s); }
     return ssMap.get(s);
   }
+  headers = xlsxUniqueHeaders(headers);
   var nCols = headers.length;
   var lastCol = colLetter(nCols - 1);
   var lastRow = rows.length + 1;
   var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-    + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
     + '<sheetPr><pageSetupPr fitToPage="1"/></sheetPr>'
     + '<dimension ref="A1:' + lastCol + lastRow + '"/>'
     + '<sheetViews><sheetView workbookViewId="0" rightToLeft="1">'
@@ -2648,7 +2669,7 @@ function buildXlsx(sheetName, headers, rows, widths){
     + '</sheetView></sheetViews>'
     + '<sheetFormatPr defaultRowHeight="15"/>'
     + '<cols>' + headers.map(function(h, i){
-        var w = (widths && widths[i]) ? widths[i] : 16;
+        var w = (widths && widths[i]) ? widths[i] : Math.max(13, Math.min(38, String(h).length * 1.4 + 8));
         return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
       }).join('') + '</cols>'
     + '<sheetData>'
@@ -2667,9 +2688,9 @@ function buildXlsx(sheetName, headers, rows, widths){
         }).join('') + '</row>';
       }).join('')
     + '</sheetData>'
-    + '<autoFilter ref="A1:' + lastCol + lastRow + '"/>'
     + '<pageSetup paperSize="9" orientation="' + (nCols > 6 ? 'landscape' : 'portrait') + '" fitToWidth="1" fitToHeight="0"/>'
     + '<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'
+    + '<tableParts count="1"><tablePart r:id="rId1"/></tableParts>'
     + '</worksheet>';
   var shared = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
     + '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="' + ssCount + '" uniqueCount="' + ssList.length + '">'
@@ -2714,6 +2735,7 @@ function buildXlsx(sheetName, headers, rows, widths){
     + '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
     + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
     + '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>'
+    + '<Override PartName="/xl/tables/table1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/>'
     + '</Types>';
   return zipStore([
     {name:'[Content_Types].xml', data:utf8Bytes(contentTypes)},
@@ -2721,6 +2743,8 @@ function buildXlsx(sheetName, headers, rows, widths){
     {name:'xl/workbook.xml', data:utf8Bytes(workbook)},
     {name:'xl/_rels/workbook.xml.rels', data:utf8Bytes(wbRels)},
     {name:'xl/worksheets/sheet1.xml', data:utf8Bytes(sheet)},
+    {name:'xl/worksheets/_rels/sheet1.xml.rels', data:utf8Bytes(xlsxTableRels('../tables/table1.xml'))},
+    {name:'xl/tables/table1.xml', data:utf8Bytes(xlsxTableXml(1, 'ExportTable', headers, 'A1:' + lastCol + lastRow))},
     {name:'xl/styles.xml', data:utf8Bytes(styles)},
     {name:'xl/sharedStrings.xml', data:utf8Bytes(shared)}
   ]);
@@ -2751,7 +2775,7 @@ function buildMultiSheetXlsx(sheets){
   sheets.forEach(function(sh, idx){
     var sNum = idx + 1;
     var sName = safeName(sh.name, usedNames);
-    var headers = sh.headers || [], rows = sh.rows || [], widths = sh.widths || [];
+    var headers = xlsxUniqueHeaders(sh.headers || []), rows = sh.rows || [], widths = sh.widths || [];
     var colsXml = headers.map(function(_, ci){
       return '<col min="' + (ci+1) + '" max="' + (ci+1) + '" width="' + (widths[ci] || 18) + '" customWidth="1"/>';
     }).join('');
@@ -2770,13 +2794,20 @@ function buildMultiSheetXlsx(sheets){
       }).join('');
       rXml.push('<row r="' + rn + '">' + cells + '</row>');
     });
+    var tRef = 'A1:' + colLetter(Math.max(0, headers.length - 1)) + (rows.length + 1);
     var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-      + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-      + '<sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews>'
+      + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+      + '<sheetViews><sheetView rightToLeft="1" workbookViewId="0">'
+      + '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
+      + '<selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>'
       + '<cols>' + colsXml + '</cols>'
       + '<sheetData>' + rXml.join('') + '</sheetData>'
+      + '<tableParts count="1"><tablePart r:id="rId1"/></tableParts>'
       + '</worksheet>';
     files.push({name:'xl/worksheets/sheet' + sNum + '.xml', data:utf8Bytes(xml)});
+    files.push({name:'xl/worksheets/_rels/sheet' + sNum + '.xml.rels', data:utf8Bytes(xlsxTableRels('../tables/table' + sNum + '.xml'))});
+    files.push({name:'xl/tables/table' + sNum + '.xml', data:utf8Bytes(xlsxTableXml(sNum, 'ExportTable' + sNum, headers, tRef))});
+    ctOverrides.push('<Override PartName="/xl/tables/table' + sNum + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/>');
     wbSheets.push('<sheet name="' + xlsxEsc(sName) + '" sheetId="' + sNum + '" r:id="rId' + sNum + '"/>');
     wbRels.push('<Relationship Id="rId' + sNum + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + sNum + '.xml"/>');
     ctOverrides.push('<Override PartName="/xl/worksheets/sheet' + sNum + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>');
@@ -2889,7 +2920,7 @@ function exportXlsx(filename, sheetName, headers, rows, widths){
     openExportBlob(filename, blob, rows.length.toLocaleString('en-US') + ' صف · ' + headers.length + ' عمود — ملف Excel منسّق بعناوين عربية واتجاه يمين-ليسار، جاهز للطباعة (A4)');
   }catch(e){
     if(window.console && console.error) console.error('تعذّر إنشاء ملف Excel:', e);
-    downloadCSV(filename.replace(/\.xlsx$/i, '.csv'), headers, rows);
+    alert('تعذّر إنشاء ملف Excel — جرّب تاني، ولو استمرت المشكلة بلّغني.');
   }
 }
 document.getElementById('catXlsx').addEventListener('click', function(){
@@ -3234,7 +3265,7 @@ document.getElementById('detailBack').addEventListener('click', function(){ show
 document.getElementById('detailCsv').addEventListener('click', function(){
   var d=detailState.data; if(!d) return;
   var rows=(detailState.current||[]).map(function(r){ return r.text; });
-  downloadCSV('detail-'+detailState.kind+'.csv', d.cols.map(function(c){ return c.l; }), rows);
+  exportXlsx('detail-'+detailState.kind+'.xlsx', 'التفاصيل', d.cols.map(function(c){ return c.l; }), rows);
 });
 
 /* fill selects */
@@ -4342,12 +4373,6 @@ document.getElementById('globalSearch').addEventListener('input', function(){
   catState.page=1; renderCatalog();
   if(v) showTab('catalog');
 });
-document.getElementById('catCsv').addEventListener('click', function(){
-  var rows=(catState.current||[]).map(function(i){ var c=CAT[i]; var pr=priceOf(c); return [c.name,c.newsap,c.sap,c.vendor,c.vtype,c.pcs,c.stock,c.ext,c.min,STATUS_AR[c.status]||c.status,c.n_machines,c.machines.map(function(m){return MACHINES[m];}).join(' | '),c.succ,c.prs.join(' | '),pr? pr.price_usd : '',pr? pr.supplier||'' : '']; });
-  var heads=['Name','New SAP','SAP','Vendor Code','Vendor Type','Total PCS','Stock','EXT Stock','Min Stock','Status','Machines Count','Machines','Successor','PR Numbers','Unit Price ($)','Price Supplier'];
-  if(!pricesVisible()){ rows=spdDropCols(rows,[14,15]); heads=heads.slice(0,14); }
-  downloadCSV('catalog.csv', heads, rows);
-});
 
 /* ===== Alerts ===== */
 var ALERTS = [];
@@ -4412,10 +4437,6 @@ function renderAlerts(){
 }
 ['alMachine','alPr','alExt'].forEach(function(id){ document.getElementById(id).addEventListener('change', function(){ alState.page=1; renderAlerts(); }); });
 document.getElementById('alQuery').addEventListener('input', function(){ alState.page=1; renderAlerts(); });
-document.getElementById('alCsv').addEventListener('click', function(){
-  var rows=(alState.current||[]).map(function(i){ var c=CAT[i]; return [c.name,c.newsap,c.vendor,c.vtype,c.pcs,effStock(c),c.ext,c.min,STATUS_AR[c.status]||c.status,c.prs.join(' | '),c.n_machines]; });
-  downloadCSV('stock-alerts.csv', ['Name','New SAP','Vendor Code','Vendor Type','PCS','Stock','EXT Stock','Min Stock','Status','PR Numbers','Machines Count'], rows);
-});
 /* Print the currently filtered purchase list (all filtered rows, not just the visible page) */
 document.getElementById('alPrint').addEventListener('click', function(){
   var idxs=alFiltered();
@@ -4886,7 +4907,7 @@ document.getElementById('prlCsv').addEventListener('click', function(){
   var rows = (prlState.current || []).map(function(g){
     return [g.pr, g.date, g.suppliers.join(' | '), g.items.length, g.hasUsd ? Math.round(g.sumUsd * 100) / 100 : '', g.hasEur ? Math.round(g.sumEur * 100) / 100 : ''];
   });
-  downloadCSV('purchase-orders-log.csv', ['PR', 'Date', 'Suppliers', 'Priced Items', 'Unit Price Sum USD', 'Unit Price Sum EUR'], rows);
+  exportXlsx('purchase-orders-log.xlsx', 'سجل أوامر الشراء', ['PR', 'Date', 'Suppliers', 'Priced Items', 'Unit Price Sum USD', 'Unit Price Sum EUR'], rows);
 });
 function openPrLog(pr){
   if(!pricesVisible()) return;
@@ -4936,7 +4957,7 @@ function renderPcs(){
 }
 document.getElementById('pcsCsv').addEventListener('click', function(){
   var rows=TOPPCS.slice(0,100).map(function(i,k){ var c=CAT[i]; return [k+1,c.name,c.newsap,c.pcs,c.n_machines,c.stock,STATUS_AR[c.status]||c.status]; });
-  downloadCSV('pcs-summary-top100.csv', ['Rank','Name','New SAP','Total PCS','Machines Count','Stock','Status'], rows);
+  exportXlsx('pcs-summary-top100.xlsx', 'ملخص PCS', ['Rank','Name','New SAP','Total PCS','Machines Count','Stock','Status'], rows);
 });
 
 /* ===== Reports: Stock analysis ===== */
@@ -4967,7 +4988,7 @@ document.getElementById('saStatus').addEventListener('change', function(){ saSta
 document.getElementById('saQuery').addEventListener('input', function(){ saState.page=1; renderSa(); });
 document.getElementById('saCsv').addEventListener('click', function(){
   var rows=(saState.current||[]).map(function(r){ return [r.code,r.name,r.pcs,r.stock,r.min,STATUS_AR[r.status]||r.status]; });
-  downloadCSV('stock-analysis.csv', ['Code','Name','PCS','Stock','Min Stock','Status'], rows);
+  exportXlsx('stock-analysis.xlsx', 'تحليل المخزون', ['Code','Name','PCS','Stock','Min Stock','Status'], rows);
 });
 
 /* ===== Reports: Integrity ===== */
@@ -5009,7 +5030,7 @@ function renderInt(){
 }
 ['intType','intSheet'].forEach(function(id){ document.getElementById(id).addEventListener('change', function(){ intState.page=1; renderInt(); }); });
 document.getElementById('intCsv').addEventListener('click', function(){
-  downloadCSV('data-integrity.csv', ['Sheet','Row','Source','Code','Issue'], intState.current||[]);
+  exportXlsx('data-integrity.xlsx', 'سلامة البيانات', ['Sheet','Row','Source','Code','Issue'], intState.current||[]);
 });
 
 /* ===== Reports: Watchlist / Sync / Changelog ===== */
@@ -5050,7 +5071,7 @@ function renderLog(){
   logState.page = renderPager(document.getElementById('logPager'), rows.length, logState.page, function(p){ logState.page=p; renderLog(); });
 }
 document.getElementById('logCsv').addEventListener('click', function(){
-  downloadCSV('changelog-recent.csv', ['Date','User','Sheet','Cell','Code','Old Value','New Value','Column'], DATA.changelog_recent);
+  exportXlsx('changelog-recent.xlsx', 'سجل التعديلات', ['Date','User','Sheet','Cell','Code','Old Value','New Value','Column'], DATA.changelog_recent);
 });
 
 /* ===== By machine, grouped by catalog item =====
@@ -5111,7 +5132,7 @@ document.getElementById('bymachQuery').addEventListener('input', function(){ bym
 document.getElementById('bymachCsv').addEventListener('click', function(){
   var mi=+document.getElementById('bymachSelect').value;
   var rows=(bymachState.current||[]).map(function(a){ var c=CAT[a.ci]; return [c.name,c.newsap,c.vendor,a.hasPcs?a.pcs:null,c.stock,c.min,STATUS_AR[c.status]||c.status,c.succ,a.rows]; });
-  downloadCSV('machine-items-'+MACHINES[mi].replace(/\s+/g,'_')+'.csv', ['Name','New SAP','Vendor Code','PCS in this machine','Stock','Min Stock','Status','Successor','Rows in machine'], rows);
+  exportXlsx('machine-items-'+MACHINES[mi].replace(/\s+/g,'_')+'.xlsx', MACHINES[mi], ['Name','New SAP','Vendor Code','PCS in this machine','Stock','Min Stock','Status','Successor','Rows in machine'], rows);
 });
 
 /* ===== Shortage priority =====
@@ -5184,14 +5205,6 @@ function renderPriority(){
 }
 ['prioTier','prioMachine'].forEach(function(id){ document.getElementById(id).addEventListener('change', function(){ prioState.page=1; renderPriority(); }); });
 document.getElementById('prioQuery').addEventListener('input', function(){ prioState.page=1; renderPriority(); });
-document.getElementById('prioCsv').addEventListener('click', function(){
-  var mi=document.getElementById('prioMachine').value;
-  var headers=['Rank','Name','New SAP','Priority','Stock','Min Stock','Total PCS'];
-  if(mi!=='') headers.push('PCS in '+(MACHINES[+mi]||'Machine'));
-  headers.push('Required Qty','PR Numbers','Machines Count');
-  var rows=(prioState.current||[]).map(function(p,k){ var c=CAT[p.ci]; var r=[k+1,c.name,c.newsap,PRIO_LABEL[p.tier],effStock(c),c.min,c.pcs]; if(mi!=='') r.push(machPcs(p.ci,+mi)); r.push(p.req,c.prs.join(' | '),c.n_machines); return r; });
-  downloadCSV('shortage-priority.csv', headers, rows);
-});
 
 /* ===== Purchase list grouped by supplier + WhatsApp sharing =====
    The same shortage items as the alerts/priority tabs (buildPriority),
@@ -5328,13 +5341,6 @@ function renderBuy(){
 }
 document.getElementById('buySupplier').addEventListener('change', function(){ buyState.page=1; renderBuy(); });
 document.getElementById('buyQuery').addEventListener('input', function(){ buyState.page=1; renderBuy(); });
-document.getElementById('buyCsv').addEventListener('click', function(){
-  var rows=[];
-  (buyState.current||[]).forEach(function(g){ g.items.forEach(function(p){ var c=CAT[p.ci]; var pr=priceOf(c); rows.push([g.name,c.name,c.newsap,c.vendor,effStock(c),c.min,c.pcs,p.req,pr? pr.price_usd : '',pr? Math.round(pr.price_usd*p.req*100)/100 : '',PRIO_LABEL[p.tier],c.prs.join(' | ')]); }); });
-  var heads=['Supplier','Name','New SAP','Vendor Code','Stock','Min Stock','Total PCS','Suggested Order Qty','Unit Price USD','Total Cost USD','Priority','PR Numbers'];
-  if(!pricesVisible()){ rows=spdDropCols(rows,[8,9]); heads=spdDropCols([heads],[8,9])[0]; }
-  downloadCSV('purchase-by-supplier.csv', heads, rows);
-});
 
 /* WhatsApp-ready shortage text: item name + codes + required quantity,
    with totals. Capped so the wa.me URL stays within length limits; the
@@ -6181,7 +6187,7 @@ document.getElementById('qQuery').addEventListener('input', function(){ qState.p
 document.getElementById('qCsv').addEventListener('click', function(){
   var qual=qState.qual;
   var rows=(qState.current||[]).map(function(i){ var c=CAT[i]; var iss=(qual.itemIssues[i]||[]).map(function(k){ var t=Q_TYPES.filter(function(x){ return x.key===k; })[0]; return t?t.l:k; }).join(' | '); return [c.name,c.newsap,c.sap,c.vendor,c.min,STATUS_AR[c.status]||c.status,iss]; });
-  downloadCSV('data-quality.csv', ['Name','New SAP','SAP','Vendor Code','Min Stock','Status','Issues'], rows);
+  exportXlsx('data-quality.xlsx', 'جودة البيانات', ['Name','New SAP','SAP','Vendor Code','Min Stock','Status','Issues'], rows);
 });
 
 /* header dates: "آخر تحديث للوحة" comes from DATA.generated and "آخر مزامنة"
@@ -6476,7 +6482,7 @@ document.getElementById('osCsv').addEventListener('click', function(){
     var c = CAT[o.ci];
     return [c.name, c.newsap, c.vendor, c.vtype, o.stock, o.need, o.surplus, o.ratio === null ? 'No recorded need' : Math.round(o.ratio * 10) / 10, c.min, STATUS_AR[c.status] || c.status, c.n_machines];
   });
-  downloadCSV('overstock.csv', ['Name','New SAP','Vendor Code','Vendor Type','Stock','Need (Total PCS)','Surplus','Stock/Need Ratio','Min Stock','Status','Machines Count'], rows);
+  exportXlsx('overstock.xlsx', 'فائض المخزون', ['Name','New SAP','Vendor Code','Vendor Type','Stock','Need (Total PCS)','Surplus','Stock/Need Ratio','Min Stock','Status','Machines Count'], rows);
 });
 
 /* ===== Savings opportunities (idea 2) =====
@@ -6531,10 +6537,6 @@ function savExportRows(){
   });
 }
 var SAV_HEADERS = ['Name','New SAP','Latest Price ($)','Latest Supplier','Latest Date','Cheapest Price ($)','Cheapest Supplier','Cheapest Date','Saving ($)','Saving (%)'];
-document.getElementById('savCsv').addEventListener('click', function(){
-  if(!pricesVisible()) return;
-  downloadCSV('savings-opportunities.csv', SAV_HEADERS, savExportRows());
-});
 document.getElementById('savXlsx').addEventListener('click', function(){
   if(!pricesVisible()) return;
   exportXlsx('savings-opportunities.xlsx', 'فرص التوفير', SAV_HEADERS, savExportRows(), [46,13,13,24,12,13,24,12,11,11]);
@@ -6723,7 +6725,7 @@ document.getElementById('icmRun').addEventListener('click', icmRun);
 document.getElementById('icmRetry').addEventListener('click', icmRun);
 document.getElementById('icmCsv').addEventListener('click', function(){
   var rows = icmState.diffs.map(function(d){ return [d.name, d.code, d.dash, d.site, d.diff]; });
-  downloadCSV('store-match-diffs.csv', ['اسم الصنف','New SAP','مخزون اللوحة','مخزون الموقع','الفرق'], rows);
+  exportXlsx('store-match-diffs.xlsx', 'فروقات المطابقة', ['اسم الصنف','New SAP','مخزون اللوحة','مخزون الموقع','الفرق'], rows);
 });
 
 /* ===== Shelf card (printable) ===== */
@@ -6923,7 +6925,7 @@ function renderMhealth(){
 document.getElementById('mhQuery').addEventListener('input', function(){ renderMhealth(); });
 document.getElementById('mhCsv').addEventListener('click', function(){
   var rows = (mhState.current || []).map(function(r){ return [r.name, r.pct, r.total, r.ok, r.bad]; });
-  downloadCSV('machine-health.csv', ['Machine', 'Health %', 'Total Items', 'Healthy Items', 'Shortage Items'], rows);
+  exportXlsx('machine-health.xlsx', 'صحة الماكينات', ['Machine', 'Health %', 'Total Items', 'Healthy Items', 'Shortage Items'], rows);
 });
 var mhDlg = document.getElementById('mhDialog');
 function openMachineShortages(mi){
@@ -7028,7 +7030,7 @@ function renderReady(){
 document.getElementById('rdQuery').addEventListener('input', function(){ renderReady(); });
 document.getElementById('rdCsv').addEventListener('click', function(){
   var rows = (rdState.current || []).map(function(r){ return [r.name, r.pct === null ? '' : r.pct, r.total, r.ok, r.miss]; });
-  downloadCSV('machine-readiness.csv', ['Machine', 'Readiness %', 'Critical Items', 'Available (>= Min)', 'Missing (< Min)'], rows);
+  exportXlsx('machine-readiness.xlsx', 'جاهزية الماكينات', ['Machine', 'Readiness %', 'Critical Items', 'Available (>= Min)', 'Missing (< Min)'], rows);
 });
 function openReadyShortages(mi){
   var r = null;
@@ -7129,7 +7131,7 @@ document.getElementById('ivQuery').addEventListener('input', function(){ ivState
 document.getElementById('ivCsv').addEventListener('click', function(){
   if(!pricesVisible()) return;
   var rows = (ivState.current || []).map(function(r){ return [r.c.name, r.c.newsap, r.supplier, r.stock, r.usd, Math.round(r.vUsd * 100) / 100, Math.round(r.vEur * 100) / 100]; });
-  downloadCSV('inventory-value.csv', ['Name', 'New SAP', 'Supplier', 'Stock', 'Unit Price USD', 'Value USD', 'Value EUR'], rows);
+  exportXlsx('inventory-value.xlsx', 'قيمة المخزون', ['Name', 'New SAP', 'Supplier', 'Stock', 'Unit Price USD', 'Value USD', 'Value EUR'], rows);
 });
 
 /* ----- Ideas list #5, batch 1: shared parts + per-machine fix cost -----
@@ -7201,7 +7203,7 @@ document.getElementById('shCsv').addEventListener('click', function(){
     var c = r.c;
     return [c.name, c.newsap, c.vendor, c.n_machines, c.pcs, effStock(c), c.min, STATUS_AR[c.status] || c.status, r.alert ? 'Yes' : 'No', (c.machines || []).map(function(mi){ return MACHINES[mi]; }).join(' | ')];
   });
-  downloadCSV('shared-parts.csv', ['Name', 'New SAP', 'Vendor Code', 'Machines Count', 'Total PCS', 'Stock', 'Min Stock', 'Status', 'Short Now', 'Machines'], rows);
+  exportXlsx('shared-parts.xlsx', 'قطع مشتركة', ['Name', 'New SAP', 'Vendor Code', 'Machines Count', 'Total PCS', 'Stock', 'Min Stock', 'Status', 'Short Now', 'Machines'], rows);
 });
 function openSharedMachines(ci){
   var c = CAT[ci]; if(!c) return;
@@ -7286,7 +7288,7 @@ document.getElementById('szCsv').addEventListener('click', function(){
     var c = r.c;
     return [c.name, c.newsap, c.vendor, c.n_machines, (c.machines || []).map(function(mi){ return MACHINES[mi]; }).join(' | '), c.pcs, effStock(c), c.min, r.gap];
   });
-  downloadCSV('shared-shortages.csv', ['Name', 'New SAP', 'Vendor Code', 'Machines Count', 'Machines', 'Total PCS', 'Stock', 'Min Stock', 'Gap'], rows);
+  exportXlsx('shared-shortages.xlsx', 'نواقص مشتركة', ['Name', 'New SAP', 'Vendor Code', 'Machines Count', 'Machines', 'Total PCS', 'Stock', 'Min Stock', 'Gap'], rows);
 });
 
 /* ----- Missing media: no photo and/or no datasheet (v6.4) ----- */
@@ -7330,7 +7332,7 @@ document.getElementById('nmCsv').addEventListener('click', function(){
     var c = r.c, m = mediaOf(c);
     return [c.name, c.newsap, c.vendor, (m && m.photo) ? 'Yes' : 'No', (m && m.datasheet) ? 'Yes' : 'No', effStock(c), c.n_machines];
   });
-  downloadCSV('missing-media.csv', ['Name', 'New SAP', 'Vendor Code', 'Has Photo', 'Has Datasheet', 'Stock', 'Machines Count'], rows);
+  exportXlsx('missing-media.xlsx', 'وسائط ناقصة', ['Name', 'New SAP', 'Vendor Code', 'Has Photo', 'Has Datasheet', 'Stock', 'Machines Count'], rows);
 });
 
 /* ----- Per-machine shortage fix cost ----- */
@@ -7403,7 +7405,7 @@ document.getElementById('fcQuery').addEventListener('input', function(){ renderF
 document.getElementById('fcCsv').addEventListener('click', function(){
   if(!pricesVisible()) return;
   var rows = (fcState.current || []).map(function(r){ return [r.name, Math.round(r.costUsd * 100) / 100, Math.round(r.costEur * 100) / 100, r.n, r.priced, r.unpriced]; });
-  downloadCSV('machine-fix-cost.csv', ['Machine', 'Fix Cost USD', 'Fix Cost EUR', 'Shortage Items', 'Priced Items', 'Unpriced Items'], rows);
+  exportXlsx('machine-fix-cost.xlsx', 'تكلفة الإصلاح', ['Machine', 'Fix Cost USD', 'Fix Cost EUR', 'Shortage Items', 'Priced Items', 'Unpriced Items'], rows);
 });
 function openMachineFixCost(mi){
   if(!pricesVisible()) return;
@@ -7529,7 +7531,7 @@ document.getElementById('rkCsv').addEventListener('click', function(){
     var c = r.c;
     return [c.name, c.newsap, r.score, riskLevel(r.score).t, r.parts.map(function(p){ return p.e + ' +' + p.p; }).join(' | '), effStock(c), c.pcs, c.n_machines, STATUS_AR[c.status] || c.status];
   });
-  downloadCSV('risk-ranking.csv', ['Name', 'New SAP', 'Risk Score', 'Risk Level', 'Score Detail', 'Stock', 'PCS', 'Machines', 'Status'], rows);
+  exportXlsx('risk-ranking.xlsx', 'ترتيب المخاطر', ['Name', 'New SAP', 'Risk Score', 'Risk Level', 'Score Detail', 'Stock', 'PCS', 'Machines', 'Status'], rows);
 });
 
 /* ----- Compare two machines ----- */
@@ -7743,7 +7745,7 @@ document.getElementById('extCsv').addEventListener('click', function(){
     var c = r.c;
     return [c.name, c.newsap, c.vendor, effStock(c), r.ext, c.pcs, r.req, extCovTxt(r), r.alert ? r.left : '', c.n_machines, STATUS_AR[c.status] || c.status];
   });
-  downloadCSV('ext-stock.csv', ['Name', 'New SAP', 'Vendor Code', 'Internal Stock', 'EXT Stock', 'PCS Need', 'Required Qty', 'EXT Coverage', 'Remaining After EXT', 'Machines', 'Status'], rows);
+  exportXlsx('ext-stock.xlsx', 'المخزون الخارجي', ['Name', 'New SAP', 'Vendor Code', 'Internal Stock', 'EXT Stock', 'PCS Need', 'Required Qty', 'EXT Coverage', 'Remaining After EXT', 'Machines', 'Status'], rows);
 });
 
 /* ----- Successors (idea 3): items with a registered successor -----
@@ -7829,7 +7831,7 @@ document.getElementById('succMode').addEventListener('change', function(){ succS
 document.getElementById('succQuery').addEventListener('input', function(){ succState.page = 1; renderSucc(); });
 document.getElementById('succCsv').addEventListener('click', function(){
   var rows = (succState.current || []).map(function(r){ return [r.c.name, r.c.newsap, effStock(r.c), STATUS_AR[r.c.status] || r.c.status, r.c.succ, r.t ? r.t.name : '', r.t ? effStock(r.t) : '', r.t ? (STATUS_AR[r.t.status] || r.t.status) : '']; });
-  downloadCSV('successors.csv', ['Name', 'New SAP', 'Stock', 'Status', 'Successor Code', 'Successor In Catalog', 'Successor Stock', 'Successor Status'], rows);
+  exportXlsx('successors.xlsx', 'البدائل', ['Name', 'New SAP', 'Stock', 'Status', 'Successor Code', 'Successor In Catalog', 'Successor Stock', 'Successor Status'], rows);
 });
 
 /* ----- Critical items with no recorded price (idea 6) -----
@@ -7889,7 +7891,7 @@ document.getElementById('cnpQuery').addEventListener('input', function(){ cnpSta
 document.getElementById('cnpCsv').addEventListener('click', function(){
   if(!pricesVisible()) return;
   var rows = (cnpState.current || []).map(function(i){ var c = CAT[i]; return [c.name, c.newsap, c.vendor, c.pcs, effStock(c), c.min, STATUS_AR[c.status] || c.status, c.prs.join(' | '), c.n_machines]; });
-  downloadCSV('critical-no-price.csv', ['Name', 'New SAP', 'Vendor Code', 'PCS', 'Stock', 'Min Stock', 'Status', 'PR Numbers', 'Machines Count'], rows);
+  exportXlsx('critical-no-price.xlsx', 'حرج بلا سعر', ['Name', 'New SAP', 'Vendor Code', 'PCS', 'Stock', 'Min Stock', 'Status', 'PR Numbers', 'Machines Count'], rows);
 });
 
 /* ===== Batch 3 of ideas list #4: withdrawals log tab (idea 7) + per-item
@@ -8041,7 +8043,7 @@ document.getElementById('wdlSource').addEventListener('change', function(){ wdlS
 document.getElementById('wdlQuery').addEventListener('input', function(){ wdlState.page = 1; renderWdLog(); });
 document.getElementById('wdlCsv').addEventListener('click', function(){
   var rows = (wdlState.current || []).map(function(r){ var w = r.w; return [w.name, w.newsap, w.qty, w.date, w.stock_after, w.note || '', r.src === 'session' ? 'Session' : 'GitHub']; });
-  downloadCSV('withdrawals-log.csv', ['Name', 'New SAP', 'Qty', 'Date', 'Stock After', 'Note', 'Source'], rows);
+  exportXlsx('withdrawals-log.xlsx', 'سجل السحب', ['Name', 'New SAP', 'Qty', 'Date', 'Stock After', 'Note', 'Source'], rows);
 });
 wdLoad();
 
@@ -8654,7 +8656,7 @@ document.getElementById('varChangedOnly').addEventListener('change', function(){
 document.getElementById('varQuery').addEventListener('input', function(){ VAR.page=1; renderVariance(); });
 document.getElementById('varCsv').addEventListener('click', function(){
   var rows=varFiltered().map(function(r){ return [r.name, r.code, (r.start===null||r.start===undefined?'':r.start), (r.end===null||r.end===undefined?'':r.end), r.delta, r.added?'جديد':(r.removed?'محذوف':(r.delta===0?'بدون تغيير':(r.delta>0?'زيادة':'نقص')))]; });
-  downloadCSV('stock-variance-'+VAR.month+'.csv', ['Name','Code','Stock Start','Stock End','Difference','Status'], rows);
+  exportXlsx('stock-variance-'+VAR.month+'.xlsx', 'فروقات المخزون', ['Name','Code','Stock Start','Stock End','Difference','Status'], rows);
 });
 document.getElementById('varRetry').addEventListener('click', function(){ VAR._started=false; VAR.state='loading'; VAR.months=[]; VAR.month=''; renderVariance(); });
 
@@ -8839,7 +8841,7 @@ document.getElementById('chrCsv').addEventListener('click', function(){
     var c = r.c;
     return [c.name, c.newsap, r.sinceDate, r.span, r.apps, r.kind, effStock(c), c.pcs];
   });
-  downloadCSV('chronic-shortages.csv', ['Name', 'New SAP', 'Critical Since', 'Updates While Critical', 'Times Became Critical', 'Type', 'Current Stock', 'PCS'], rows);
+  exportXlsx('chronic-shortages.xlsx', 'نواقص مزمنة', ['Name', 'New SAP', 'Critical Since', 'Updates While Critical', 'Times Became Critical', 'Type', 'Current Stock', 'PCS'], rows);
 });
 
 /* ----- Management one-page report ----- */
